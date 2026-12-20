@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0c0b09" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>GEFRE - ACADEMY</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ზედა პანელი: სათაური (მთავარი ლინკი), სარჩევი, ავტორიზაცია/ადმინი და კატეგორიები -->
+    <header class="top-bar">
+      <div class="brand-row">
+        <h1 class="brand-heading">
+          <a href="#all" id="brandHomeLink" class="brand-title" title="მთავარ გვერდზე დაბრუნება (მთავარი • All)">
+            GEFRE - ACADEMY
+          </a>
+        </h1>
+        <div class="brand-actions">
+          <button id="contentsBtn" class="chip-btn" type="button" aria-haspopup="dialog" title="ქვეკატეგორიები და სარჩევი">
+            სარჩევი
+          </button>
+          <button id="authMenuBtn" class="chip-btn auth-chip-btn" type="button" title="ანგარიში და ადმინის მენიუ">
+            🔒 შესვლა
+          </button>
+        </div>
+      </div>
+
+      <div class="category-row">
+        <div id="categoryBar" class="category-bar" aria-label="კატეგორიები"></div>
+        <button id="addCategoryBtn" class="add-cat-btn hidden" type="button" title="ახალი კატეგორიის დამატება (Admin)">
+          +
+        </button>
+      </div>
+    </header>
+
+    <main id="streamView" class="stream-view" style="touch-action:pinch-zoom">
+      <article class="video-slide is-active">
+        <div class="media-stage" id="lessonStage" style="cursor:auto"></div>
+      </article>
+    </main>
+    <!-- შენახული გაკვეთილების და პირადი ჩანიშვნების ხედი -->
+    <section id="savedView" class="saved-view hidden">
+      <div class="saved-toolbar">
+        <input
+          id="savedSearchInput"
+          type="search"
+          class="text-input"
+          placeholder="მოძებნე შენახულებში ან ჩანიშვნებში..."
+        />
+        <div id="savedFilterLabel" class="takeaway-status" style="margin-top: 6px;"></div>
+      </div>
+      <div id="savedList" class="saved-list"></div>
+    </section>
+
+    <!-- გაზიარების ბმულის კოპირების შეტყობინება -->
+    <div id="shareToast" class="share-toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- ქვედა ნავიგაციის პანელი: მთავარი / შენახულები / დინამიური მთავარი ღილაკი -->
+    <footer class="bottom-bar">
+      <nav class="nav-tabs" aria-label="მთავარი ნავიგაცია">
+        <button id="viewToggle" class="tab-btn active" type="button">შენახულები (0)</button>
+        <div id="categoryPad" class="tab-btn" role="group" aria-label="კატეგორიის შეცვლა">
+          <button id="subjectPrev" type="button" aria-label="წინა კატეგორია">←</button>
+          <span id="subjectName" aria-live="polite" aria-atomic="true">All</span>
+          <button id="subjectNext" type="button" aria-label="შემდეგი კატეგორია">→</button>
+        </div>
+      </nav>
+
+      <button id="bottomActionBtn" class="primary-btn" type="button">
+        ☆ შენახვა
+      </button>
+    </footer>
+  </div>
+
+  <!-- გაკვეთილის შენახვისა და ჩანიშვნის მოდალური ფანჯარა (მომხმარებლებისთვის) -->
+  <div id="saveVideoModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="saveModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="saveModalTitle">რისი შენახვა გინდა?</h2>
+        <button id="closeSaveModalBtn" class="icon-btn" type="button" aria-label="დახურვა">✕</button>
+      </div>
+
+      <form id="saveVideoForm" class="modal-form">
+        <div id="saveModalVideoPreview" class="save-video-preview"></div>
+        <div class="scope" role="group" aria-label="შენახვის არჩევანი">
+          <button id="saveOne" type="button" class="secondary-btn">მხოლოდ ეს სლაიდი</button>
+          <button id="saveAll" type="button" class="secondary-btn">მთელი გაკვეთილი</button>
+        </div>
+
+        <label class="field-group">
+          <span>ჩანიშვნა ან საკვანძო სიტყვა საძიებლად (არასავალდებულო)</span>
+          <textarea
+            id="saveModalNoteInput"
+            rows="3"
+            class="text-input"
+            placeholder="მაგ: მთავარი აზრი, თემა ან საკვანძო სიტყვა, რომ შენახულებში მარტივად მოძებნო..."
+          ></textarea>
+        </label>
+
+        <div class="modal-actions save-modal-actions">
+          <button id="unsaveFromModalBtn" class="danger-btn hidden" type="button">შენახულებიდან ამოღება</button>
+          <button id="cancelSaveModalBtn" class="secondary-btn" type="button">გაუქმება</button>
+          <button id="confirmSaveVideoBtn" class="primary-btn" type="submit">შენახვა</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ავტორიზაციისა და ადმინის მოდალური ფანჯარა -->
+  <div id="authModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="authModalTitle">ანგარიში</h2>
+        <button id="closeAuthModalBtn" class="icon-btn" type="button" aria-label="დახურვა">✕</button>
+      </div>
+
+      <!-- არაავტორიზებული მდგომარეობა -->
+      <div id="authGuestSection">
+        <div class="auth-mode-tabs">
+          <button id="authTabLogin" class="auth-mode-btn active" type="button">შესვლა</button>
+          <button id="authTabRegister" class="auth-mode-btn" type="button">რეგისტრაცია</button>
+        </div>
+
+        <form id="authForm" class="modal-form">
+          <label id="authEmailField" class="field-group">
+            <span>ელ-ფოსტა</span>
+            <input
+              id="authEmailInput"
+              type="email"
+              class="text-input"
+              placeholder="name@example.com"
+              autocomplete="email"
+              required
+            />
+          </label>
+
+          <label class="field-group">
+            <span id="authPasswordLabel">პაროლი</span>
+            <input
+              id="authPasswordInput"
+              type="password"
+              class="text-input"
+              placeholder="••••••••"
+              autocomplete="current-password"
+              required
+            />
+          </label>
+
+          <p id="authErrorText" class="form-error hidden"></p>
+          <p id="authSuccessText" class="form-success hidden"></p>
+
+          <div class="modal-actions">
+            <button id="cancelAuthModalBtn" class="secondary-btn" type="button">დახურვა</button>
+            <button id="authSubmitBtn" class="primary-btn" type="submit">შესვლა</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- ავტორიზებული მდგომარეობა (მომხმარებელი ან ადმინი) -->
+      <div id="authUserSection" class="hidden">
+        <div class="account-info-card">
+          <div id="authUserRoleBadge" class="category-pill">👤 მომხმარებელი</div>
+          <div id="authUserEmail" class="account-email"></div>
+        </div>
+
+        <!-- მხოლოდ ადმინისთვის: კატეგორიების მართვა -->
+        <div id="adminCategoryManager" class="admin-panel-box hidden">
+          <div class="admin-panel-title">კატეგორიების მართვა</div>
+          <div id="adminCategoryList" class="admin-cat-list"></div>
+        </div>
+
+        <div class="modal-actions" style="margin-top: 14px;">
+          <button id="closeAccountDoneBtn" class="secondary-btn" type="button">დახურვა</button>
+          <button id="logoutBtn" class="danger-btn" type="button">გასვლა</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <template id="lessonTemplate">
+    <link rel="stylesheet" href="lessons.css">
+    <section id="reader" aria-label="სასწავლო მასალა">
+      <div id="meta">
+        <button id="category" title="თემების ძიება"></button>
+        <button id="pin" aria-label="სანიშნის ჩადება" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4Z"/></svg></button>
+        <button id="more" title="სლაიდის მენიუ" aria-label="სლაიდის მენიუ" aria-haspopup="dialog">•••</button>
+        <button id="account" hidden aria-label="გაკვეთილების სტუდია" title="სტუდია">✎</button>
+      </div>
+      <article id="page" aria-live="polite"></article>
+      <div id="controls">
+        <button id="prev" aria-label="წინა სლაიდი">‹</button>
+        <button id="order" type="button" hidden>≡ რიგით</button>
+        <span id="count"></span>
+        <button id="next" aria-label="შემდეგი სლაიდი">›</button>
+      </div>
+      <div id="track"></div>
+    </section>
+    <dialog id="panel"></dialog><dialog id="zoom"></dialog><div id="toast" role="status"></div>
+  </template>
+  <script src="app.js"></script>
+  <script src="lessons.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="connectAccount()"></script>
+</body></html>
