@@ -1375,11 +1375,11 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh}
 }
 
 #lobby #homeLogo.brand-title,#mainApp #brandHomeLink{
- display:inline-flex;align-items:center;justify-content:flex-start;gap:.08em;
+ display:inline-flex;align-items:center;justify-content:flex-start;gap:.045em;
  white-space:nowrap;padding:0;line-height:1.14;flex-shrink:1;letter-spacing:.025em;
  background:none;overflow:visible
 }
-.brand-title .crest{height:1.84em;width:1.31em;flex:none;background:var(--crest) center/contain no-repeat}
+.brand-title .crest{height:.96em;width:1.09em;flex:none;background:var(--crest) center/contain no-repeat}
 .brand-title .name{background:linear-gradient(100deg,var(--silver),var(--gold-bright) 55%,var(--sun));background-clip:text;-webkit-background-clip:text}
 #lobby #appearance{display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--border);border-radius:50%;color:var(--gold)}
 #lobby header>button:not(#homeLogo){flex:none}
@@ -1396,7 +1396,7 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh}
  #mainApp #brandHomeLink{font-size:11px}
  .name .tail{display:block}
  .name .dash{display:none}
- #mainApp .brand-title .crest{height:2.25em;width:1.6em}
+ #mainApp .brand-title .crest{height:1.24em;width:1.41em}
 }
 html[data-theme=dark] .moon,html[data-theme=light] .sun{display:none}
 html[data-theme=light]{
@@ -1430,7 +1430,7 @@ html[data-theme=light]{
 [data-theme=light] #gefreLaunch{background:radial-gradient(ellipse,#fffefd,#fff5e1)}
 [data-theme=light] #gefreLaunch .artboard{filter:brightness(.74) saturate(1.23)}
 [data-theme=light] :is(.video-slide,.saved-card)::before,[data-theme=light] :is(.video-slide,.saved-card)::after{filter:brightness(.72) saturate(1.3)}
-.brand-title .name{transform:translateY(-.1em)}
+.brand-title .name{transform:translateY(.015em)}
 [data-theme=light] #gefreLaunch .wordmark{filter:brightness(.64)}
 
 [data-theme=light]{--surface-card:#ffedc9}
