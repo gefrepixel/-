@@ -1434,3 +1434,57 @@ html[data-theme=light]{
 [data-theme=light] #gefreLaunch .wordmark{filter:brightness(.64)}
 
 [data-theme=light]{--surface-card:#ffedc9}
+
+/* Guided course */
+#lobby .courseCard,#lobby .unitRow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:13px;align-items:center;width:100%;font-size:14px;line-height:1.45}
+#lobby .courseCard{margin-top:12px;padding:13px 15px;border-radius:18px;background:linear-gradient(115deg,var(--surface-2),var(--surface));border:1px solid var(--border)}
+#lobby .courseCard small{margin:0 0 4px;color:var(--gold-bright)}
+#lobby .courseCard svg,#lobby .unitRow svg{width:18px;height:18px;color:var(--gold)}
+#lobby .courseCount{position:relative;display:grid;place-items:center;width:48px;height:48px;color:var(--gold-bright);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+#lobby .courseCount svg{position:absolute;inset:0;height:100%;width:100%;stroke-width:3}
+#lobby .courseHero{border-radius:22px;border:1px solid var(--border);padding:20px;background:radial-gradient(ellipse at top right,#e9b35422,transparent 65%),var(--surface)}
+#lobby .courseHero h1{margin:8px 0 15px;font-size:clamp(20px,5.5vw,27px);line-height:1.35}
+#lobby .courseHero small{color:var(--gold-bright);margin:0}
+#lobby .courseHero p{font-size:13px;color:var(--muted);line-height:1.6;margin:14px 0}
+#lobby .unitMeter{display:flex;gap:4px}
+#lobby .unitMeter i{flex:1;height:5px;border-radius:4px;background:var(--border)}
+#lobby .unitMeter .filled{background:var(--gold)}
+#lobby .startUnit{width:100%;padding:12px 8px;text-align:center;background:linear-gradient(110deg,#ffe1a2,#efb344);border-radius:13px;color:#281b09;font-weight:700;font-size:14px}
+#lobby .unitList{list-style:none;padding:0;margin:13px 0;isolation:isolate}
+#lobby .unitList li{position:relative}
+#lobby .unitList li:not(:last-child)::after{content:'';position:absolute;left:28px;top:50%;height:100%;width:1px;background:var(--border);z-index:-1}
+#lobby .unitRow{padding:13px 10px;border:1px solid transparent;border-radius:15px}
+#lobby .unitRow[aria-current]{border-color:var(--border);background:#e6b85c0d}
+#lobby .unitNo{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--surface);border:1px solid var(--border);color:var(--muted);font-weight:600}
+#lobby .unitRow[aria-current] .unitNo{background:#f5c66d;color:#261906}
+#lobby .unitRow[data-status=done] .unitNo{color:var(--success);border-color:currentColor}
+#lobby .unitRow[data-status=retry] small{color:var(--danger)}
+#lobby .unitRow[data-status=done] small{color:var(--success)}
+#lobby .courseCard:focus-visible,#lobby .unitRow:focus-visible{outline:2px solid var(--gold)}
+#lobby .dailyCard{width:100%;margin:15px 0 0;display:grid;grid-template-columns:1fr auto auto;gap:8px 12px;align-items:center;color:var(--text);font-size:14px;padding:10px 0}
+#lobby .dailyCard svg{grid-column:3;grid-row:1;height:16px}
+#lobby .dailyCard strong,#lobby .dailyCard svg{color:var(--gold-bright)}
+#lobby .dueText{grid-column:1/-1;font-size:12px;color:var(--muted)}
+#lobby .dailyLine{display:block;grid-column:1/-1;background:var(--border);border-radius:5px;height:5px}
+#lobby .dailyLine i{display:block;background:var(--gold);height:100%;border-radius:inherit}
+#lobby .goalOptions{display:flex;gap:8px}
+#lobby .goalChoice{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--border);text-align:center;background:var(--surface)}
+#lobby .goalChoice[aria-pressed=true]{color:#241705;background:#efbe61;font-weight:700}
+#lobby .week{margin:18px 0 12px;border-radius:17px;padding:15px 12px;background:var(--surface);border:1px solid var(--border)}
+#lobby .week h3{font-size:16px}
+#lobby .weekBars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:12px}
+#lobby .weekDay{display:grid;justify-items:center;gap:7px;padding:8px 0;font-size:12px;color:var(--muted);border-radius:10px;font-variant-numeric:tabular-nums}
+#lobby .dayTrack{width:8px;height:58px;border-radius:6px;display:flex;align-items:end;background:var(--border)}
+#lobby .dayTrack i{background:var(--gold);border-radius:inherit;width:100%}
+#lobby .weekDay[aria-pressed=true]{background:#e5af501f;color:var(--gold-bright);font-weight:bold}
+#lobby .week p{font-size:12px;line-height:1.6;margin-top:12px;text-align:center;color:var(--muted);min-height:1.6em}
+#lobby .courseHero.finished{text-align:center;background:radial-gradient(ellipse at top,#e1a13224,transparent 65%),var(--surface)}
+#lobby .courseHero.finished h1{font-size:20px}
+#lobby .courseSeal{width:60px;height:65px;display:block;margin:0 auto 10px;color:var(--gold);stroke-width:2;filter:drop-shadow(0 3px 9px #d19d3633)}
+#lobby .courseSeal .ribbons{fill:var(--gold);fill-opacity:.24}
+#lobby .courseSeal circle:first-of-type{fill:var(--surface)}
+#lobby .courseSeal .tick{stroke-width:4}
+@media(prefers-reduced-motion:no-preference){
+ #lobby .courseSeal .tick{stroke-dasharray:40;animation:courseCheck .65s ease-out both}
+ @keyframes courseCheck{from{stroke-dashoffset:40}to{stroke-dashoffset:0}}
+}

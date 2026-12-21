@@ -56,6 +56,7 @@ examples.push(
  page('გაერთმნიშვნელიანება','5/3⁴ = (5 × 3)/(3⁴ × 3) = 15/3⁵\n\nახლა ორივე წილადს ერთი და იგივე მნიშვნელი აქვს.'),
  quiz('რას უდრის სხვაობა?',['4/3⁵','14/3⁵','14/3⁴'],1,'(15 − 1)/3⁵ = 14/243.')]});
 function art(kind){
+ if(kind==='power-grid'||kind==='fraction-bars')return mathFigure(kind);
  if(!kind)return '';
  const formula=kind==='power'?'3⁻² = ⅑':kind==='speed'?'v = s / t':'';
  const earth=kind==='earth', ring=kind==='planet';
@@ -210,6 +211,54 @@ examples.find(x=>x.id==='powers').related='zero-power,fraction-sub';
 examples.find(x=>x.id==='fraction-sub').related='powers';
 examples.find(x=>x.id==='zero-power').related='powers';
 examples.push(workshop);
+// Each course points at normal lessons. No parallel copy of learner progress.
+const powersCourse={
+ title:'ხარისხები და წილადები',
+ ids:['power-basics','power-product','zero-power','powers','fraction-base','fraction-sub','power-check']
+};
+const mathLesson=(id,name,slides,subcategory='ხარისხები')=>({id,cat:'მათემატიკა',subcategory,name,slides});
+examples.push(
+ mathLesson('power-basics','ფუძე და მაჩვენებელი',[
+  page('რა განსხვავებაა 3 × 4-სა და 3⁴-ს შორის?','3 × 4 ნიშნავს ოთხი სამიანის შეკრებას.\n3 + 3 + 3 + 3 = 12\n\n3⁴ ნიშნავს ოთხი სამიანის გამრავლებას.\n3 × 3 × 3 × 3 = 81'),
+  page('რას გვეუბნება პატარა ოთხიანი?','3⁴-ში ფუძეა 3, მაჩვენებელი კი 4. ის გვიჩვენებს, რამდენჯერ გვხვდება 3 მამრავლად.','power-grid'),
+  quiz('რამდენია 2⁴?',['6','8','16'],2,'2 × 2 × 2 × 2 = 16. ოთხი ორიანი გვაქვს მამრავლად.')
+ ]),
+ mathLesson('power-product','ერთი და იმავე ფუძის ხარისხები',[
+  page('შეგიძლია ისე გადააჯგუფო, როგორც გირჩევნია','4 × 3³ = 4 × 3 × 3 × 3\n\nპირველი ორი მამრავლი ერთად ავიღოთ, შემდეგ დანარჩენი ორი.\n\n(4 × 3) × (3 × 3) = 12 × 9 = 108'),
+  page('რატომ ვკრებთ მაჩვენებლებს?','3² × 3³ = (3 × 3) × (3 × 3 × 3)\n\nსულ ხუთი სამიანი მივიღეთ. ამიტომ 3² × 3³ = 3⁵. ამ წესისთვის ფუძეები ერთნაირი უნდა იყოს.'),
+  quiz('რომელი გამოსახულებაა 2³ × 2⁴-ის ტოლი?',['2⁷','2¹²','4⁷'],0,'სამი ორიანი და კიდევ ოთხი ორიანი სულ შვიდი მამრავლია.')
+ ]),
+ mathLesson('fraction-base','ტოლი წილადები',[
+  page('ერთი და იგივე ნაწილი','შეცვალე ქვედა ზოლის დაყოფა. ორი მეოთხედი, სამი მეექვსედი და ოთხი მერვედი ზუსტად იმავე სიგრძეს იკავებს, რასაც ნახევარი.','fraction-bars'),
+  page('როგორ შევცვალოთ მნიშვნელი?','თუ მრიცხველსაც და მნიშვნელსაც ერთსა და იმავე არანულოვან რიცხვზე გავამრავლებთ, წილადის მნიშვნელობა იგივე დარჩება.\n\n2/3 = (2 × 3)/(3 × 3) = 6/9'),
+  quiz('რისი ტოლია 5/9, თუ მნიშვნელი 27 უნდა გახდეს?',['5/27','15/27','10/27'],1,'9 × 3 = 27. მრიცხველიც 3-ზე უნდა გავამრავლოთ, ამიტომ 5 × 3 = 15.')
+ ],'წილადები'),
+ mathLesson('power-check','შემაჯამებელი ტესტი',[
+  quiz('რა არის 4 × 3³-ის სწორი ჩანაწერი?',['(4 × 3)³','(4 × 3) × (3 × 3)','4 × 3 × 3'],1,'მაჩვენებელი 3 მხოლოდ სამიანს ეკუთვნის. ოთხიანი ერთხელ გვხვდება.'),
+  quiz('რას უდრის 2⁰ + 2⁻²?',['1/4','5','5/4'],2,'2⁰ = 1, ხოლო 2⁻² = 1/4. მივიღეთ 4/4 + 1/4 = 5/4.'),
+  quiz('რას უდრის 3/2² − 1/2³?',['5/8','2/8','1/4'],0,'3/4 = 6/8. გავაკლოთ 1/8 და დაგვრჩება 5/8.')
+ ],'შემოწმება')
+);
+const tips={
+ 'power-basics':['დაწერე ოთხი ორიანი და მათ შორის გამრავლების ნიშნები ჩასვი.'],
+ 'power-product':['დაითვალე, სულ რამდენჯერ შეგხვდება 2 მამრავლად.'],
+ 'zero-power':['გაიხსენე 12¹ და გაყავი ფუძეზე.'],
+ 'fraction-base':['რამდენზე გაამრავლე 9, რომ 27 მიგეღო? იგივე გააკეთე მრიცხველშიც.'],
+ 'fraction-sub':['ჯერ 5 გაამრავლე 3-ზე. გამოკლებისას საერთო მნიშვნელი უცვლელი რჩება.'],
+ 'power-check':['დააკვირდი, რომელ რიცხვს უწერია მაჩვენებელი.','ჯერ ცალ-ცალკე გამოთვალე ორივე ხარისხი.','ორივე წილადი მერვედებში გადაიყვანე.']
+};
+for(const l of examples)l.slides.filter(graded).forEach((s,i)=>{
+ if(tips[l.id]?.[i])s.hint=tips[l.id][i];
+});
+const barRow=(n,y,label)=>'<text x="4" y="'+(y+22)+'" fill="currentColor" font-size="17">'+label+'</text>'+
+  Array.from({length:n},(_,i)=>'<rect x="'+(52+i*240/n)+'" y="'+y+'" width="'+(240/n-3)+'" height="32" rx="5" fill="currentColor" fill-opacity="'+(i<n/2?'.87':'.1')+'" stroke="currentColor" stroke-opacity=".5"/>').join('');
+function mathFigure(kind){
+ const bars=kind==='fraction-bars';
+ const content=bars?barRow(2,10,'1/2')+barRow(4,58,'2/4'):
+  [0,1,2,3].map(i=>'<rect x="'+(8+76*i)+'" y="18" width="48" height="48" rx="12" fill="currentColor" fill-opacity=".11" stroke="currentColor"/><text x="'+(32+76*i)+'" y="50" font-size="24" text-anchor="middle" fill="currentColor">3</text>'+(i<3?'<text x="'+(70+76*i)+'" y="49" font-size="20" text-anchor="middle" fill="currentColor">×</text>':'')).join('');
+ return '<svg class="mathFigure" viewBox="0 0 300 '+(bars?100:84)+'" role="img" aria-label="'+(bars?'ნახევარი და ორი მეოთხედი ერთნაირი სიგრძისაა':'ოთხი სამიანის ნამრავლი')+'">'+content+'</svg>';
+}
+
 const dayKey=(date=new Date())=>[date.getFullYear(),date.getMonth()+1,date.getDate()].join('-');
 function daily(){return state.days[dayKey()]??={sec:0,seen:{},topics:{},right:0,total:0}}
 function address(l=active,i=index){return {id:l.id,k:keyOf(l,i),i}}
@@ -219,6 +268,7 @@ function locate(a){
 }
 function recordView(){
  const d=daily(),a=address();
+ if(isCourse())a.course=true;
  state.homeLast=a;state.homeRecent??={};state.homeRecent['@'+active.cat]={...a,time:Date.now()};
  d.seen[a.k]=1;d.topics[active.id]=1;
  state.seen[a.k]=Date.now();
@@ -270,13 +320,14 @@ function connectLessons(){
  modal('დაკავშირებული თემები','<div id="links"></div>');
  const box=$('links');
  for(const l of related(active))el(box,l.name,()=>{
-  trail.push({...address(),cat,sub,reading});resumeAt(l,0);
+  followAside();resumeAt(l,0);
  });
  if(!box.children.length)box.textContent='ამ თემას ჯერ არ აქვს კავშირები.';
 }
+function followAside(a=address()){trail.push({...a,cat,sub,reading,path:[...scopePath]})}
 function backToLesson(){
  const a=trail.pop(),p=locate(a);if(!p)return;
- cat=a.cat;sub=a.sub;reading=a.reading;choose(p.l,p.i,true);
+ cat=a.cat;sub=a.sub;reading=a.reading;scopePath=a.path||[];choose(p.l,p.i,true);
 }
 function answer(ok,s,output,wrong=''){
  output.replaceChildren();
@@ -285,7 +336,7 @@ function answer(ok,s,output,wrong=''){
  msg.className=ok?'good':'bad';output.append(msg);
  if(!preview){
   const d=daily(),a=address(),k=a.k;
-  d.total++;if(ok)d.right++;
+  d.total++;if(ok){d.right++;d.solved??={};d.solved[k]=true}
   if(ok){
    state.correct[k]=true;delete state.errors[k];delete state.review[k];
    const tests=active.slides.map((s,i)=>graded(s)?keyOf(active,i):null).filter(Boolean);
@@ -294,21 +345,82 @@ function answer(ok,s,output,wrong=''){
    delete state.known[active.id];delete state.correct[k];delete state.passed[active.id];
    state.errors[k]={...a,wrong:String(wrong).slice(0,140),count:(state.errors[k]?.count||0)+1};
    state.review[k]={...a,due:Date.now()+86400000};
-   el(output,'თავიდან ამიხსენი',()=>{trail.push({...a,cat,sub,reading});resumeAt(active,0)});
+   el(output,'თავიდან ამიხსენი',()=>{followAside(a);resumeAt(active,0)});
    el(output,'მსგავსი მაგალითი',()=>similar(s));
   }
   store();
+  if(ok&&isCourse()&&!reading)courseAction(output);
  }
  output.scrollIntoView({block:'nearest'});
 }
+// Extra practice is deliberately separate from the scored exercise.
+function practiceExample(id,slide,seed){
+ const superscript=n=>String(n).split('').map(v=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[v]).join('');
+ const n=2+seed%6,m=2+seed%3;
+ const pow=(base,exponent)=>base+superscript(exponent);
+ const squared=n*n;
+ switch(id){
+ case 'power-basics':{
+  const factors=Array(m).fill(n).join(' × ');
+  return [pow(n,m),String(n**m),factors];
+ }
+ case 'power-product':{
+  const x=2+seed%2, y=2+Math.floor(seed/2)%2;
+  return [pow(x,y)+' × '+pow(x,m),String(x**(y+m)),'მაჩვენებლები შეკრიბე. '+pow(x,y+m)+' = '+Array(m+y).fill(x).join(' × ')];
+ }
+ case 'zero-power':return [pow(n+2,0),'1',(n+2)+'¹ ÷ '+(n+2)];
+ case 'powers':return [n+'⁻²','1/'+squared,'1 ÷ ('+n+' × '+n+')'];
+ case 'fraction-base':return ['1/'+n+' = ?/'+(n*m),String(m),'მნიშვნელიც და მრიცხველიც '+m+'-ზე გაამრავლე.'];
+ case 'fraction-sub':return ['2/'+n+' − 1/'+squared,(2*n-1)+'/'+squared,2*n+'/'+squared+' − 1/'+squared];
+ case 'power-check':
+  if(slide===0)return [m+' × '+n+'²',String(m*squared),m+' × '+n+' × '+n];
+  if(slide===1)return [n+'⁰ + '+n+'⁻²',(squared+1)+'/'+squared,'1 + 1/'+squared];
+  return practiceExample('fraction-sub',0,seed);
+ }
+}
+function equivalentAnswer(raw,expected){
+ const parse=s=>{
+  const v=String(s).trim().replace(/\s*\/\s*/g,'/').replace(',','.').replace('−','-');
+  if(!/^-?\d{1,8}(?:\.\d{1,8}|\/\d{1,8})?$/.test(v))return;
+  const [a,b='1']=v.split('/');
+  if(+b===0)return;
+  return +a / +b;
+ };
+ const value=parse(raw);
+ return value!==undefined&&value===parse(expected);
+}
+function practiceDialog(){
+ let seed=Math.floor(Math.random()*18);
+ function draw(){
+  const [task,correct,tip]=practiceExample(active.id,index,seed);
+  const missing=active.id==='fraction-base';
+  modal('მსგავსი მაგალითი','<small class="hint">სავარჯიშო ქულაზე არ მოქმედებს</small><h2 class="problem">'+esc(task)+(missing?'':' = ?')+'</h2>'+
+   '<form id="tryForm"><input id="try" autocomplete="off" maxlength="20" placeholder="'+(missing?'ჩაწერე მრიცხველი':'ჩაწერე რიცხვი ან წილადი')+'" aria-label="პასუხი"><button class="primary">შემოწმება</button></form><p role="status" id="hint"></p><div id="practiceActions"></div>');
+  const input=$('try'),out=$('hint'),actions=$('practiceActions');
+  $('tryForm').onsubmit=e=>{
+   e.preventDefault();
+   if(!input.value.trim()){input.focus();return}
+   const ok=equivalentAnswer(input.value,correct);
+   out.className=ok?'good':'bad';
+   out.textContent=ok?'სწორია! '+tip+(missing?'':' = '+correct):'კიდევ სცადე. '+tip;
+   if(ok){$('tryForm').hidden=true;input.disabled=true}
+   else input.select();
+  };
+  el(actions,'სხვა მაგალითი',()=>{seed=(seed+1)%18;draw()},'related');
+  el(actions,'დავალებაზე დაბრუნება',()=>panel.close(),'learnBtn');
+ }
+ draw();
+}
+
 function similar(s){
- if(['powers','practice','zero-power'].includes(active.id)){
-  const x=2+Math.floor(Math.random()*8),zero=active.id==='zero-power'||s.type==='blank';
+ if(powersCourse.ids.includes(active.id))return practiceDialog();
+ if(active.id==='practice'){
+  const x=2+Math.floor(Math.random()*8),zero=s.type==='blank';
   modal('ივარჯიშე','<h2>'+x+(zero?'⁰':'⁻²')+' = ?</h2><input id="try" aria-label="პასუხი"><button id="verify">შემოწმება</button><p id="hint" role="status"></p>');
   $('verify').onclick=()=>{$('hint').textContent=normalize($('try').value)===(zero?'1':'1/'+(x*x))?'სწორია!':zero?'გაიხსენე ნულოვანი ხარისხის წესი':'აიღე 1 და გაყავი '+x+'²-ზე.'};return;
  }
  const other=lessons.filter(l=>l.cat===active.cat).flatMap(l=>l.slides.map((x,i)=>x!==s&&graded(x)?address(l,i):null)).find(Boolean);
- if(other){trail.push({...address(),cat,sub,reading});openRef(other)}else recall();
+ if(other){followAside();openRef(other)}else recall();
 }
 function renderTask(s,a){
  const box=a.querySelector('.content');box.replaceChildren();
@@ -317,7 +429,7 @@ function renderTask(s,a){
  const data=lines(s),check=(ok,x)=>answer(ok,s,out,x);
  const write=(txt)=>{const p=document.createElement('p');p.textContent=txt;area.append(p);return p};
  if(s.type==='input'||s.type==='blank'){
-  const input=document.createElement('input');input.placeholder='ჩაწერე პასუხი';input.maxLength=150;area.append(input);
+  const input=document.createElement('input');input.setAttribute('aria-label',s.title);input.placeholder='ჩაწერე პასუხი';input.maxLength=150;area.append(input);
   const submit=()=>{if(input.value.trim())check(data.some(x=>normalize(x)===normalize(input.value)),input.value)};
   input.onkeydown=e=>{if(e.key==='Enter')submit()};el(area,'შემოწმება',submit);
  }else if(s.type==='card'){
@@ -343,17 +455,64 @@ function renderTask(s,a){
   img.onclick=e=>{const rect=img.getBoundingClientRect();check(Math.hypot(100*(e.clientX-rect.left)/rect.width-x,100*(e.clientY-rect.top)/rect.height-y)<=r,'მონიშნული ადგილი')};
  }
 }
+// Local to each slide. Changing the example never submits a graded answer.
+function powerLab(box){
+ const lab=document.createElement('section');
+ lab.className='mathLab';
+ lab.setAttribute('aria-label','ექსპერიმენტი ხარისხებზე');
+ lab.innerHTML='<div class="labBases"><span>ფუძე</span></div><div class="labSteps"></div><div class="labValue" aria-live="polite"></div><div class="labArrows"></div>';
+ const bases=lab.querySelector('.labBases'),steps=lab.querySelector('.labSteps'),value=lab.querySelector('.labValue'),row=lab.querySelector('.labArrows');
+ let base=3,n=0;
+ const display=k=>k<0?'1/'+base**(-k):String(base**k);
+ const power=k=>String(base)+(k<0?'⁻':'')+'⁰¹²³'[Math.abs(k)];
+ const choices=[2,3,5].map(x=>el(bases,String(x),()=>{base=x;paint()},'baseChoice'));
+ const marks=[-3,-2,-1,0,1,2,3].map(x=>el(steps,'',()=>{n=x;paint()},'expChoice'));
+ const dec=el(row,'',()=>{n--;paint(-1)},'shift');
+ const inc=el(row,'',()=>{n++;paint(1)},'shift');
+ function paint(dir=0){
+  choices.forEach(b=>b.setAttribute('aria-pressed',String(+b.textContent===base)));
+  marks.forEach((b,i)=>{
+   b.textContent=power(i-3);b.setAttribute('aria-pressed',String(i-3===n));
+   b.setAttribute('aria-label','მაჩვენებელი '+(i-3));
+  });
+  dec.textContent='÷ '+base;inc.textContent='× '+base;
+  dec.disabled=n<=-3;inc.disabled=n>=3;
+  dec.setAttribute('aria-label','გაყავი '+base+'-ზე');inc.setAttribute('aria-label','გაამრავლე '+base+'-ზე');
+  const previous=dir===0?'':display(n-dir)+(dir<0?' ÷ ':' × ')+base+' = ';
+  value.textContent=power(n)+' = '+previous+display(n);
+ }
+ paint();box.append(lab);
+}
+function fractionLab(box){
+ const figure=box.querySelector('.mathFigure');
+ if(!figure)return;
+ const picker=document.createElement('div');picker.className='fractions';
+ figure.after(picker);
+ const buttons=[2,3,4].map(factor=>el(picker,factor+'/'+(factor*2),()=>{
+  figure.innerHTML=barRow(2,10,'1/2')+barRow(2*factor,58,factor+'/'+(factor*2));
+  figure.setAttribute('aria-label','ნახევრის ტოლია '+factor+'/'+(factor*2));
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i+2===factor)));
+ },'baseChoice'));
+ buttons[0].setAttribute('aria-pressed','true');
+}
+
 function enrich(s,a){
  if(s.type in drills)renderTask(s,a);
  const bar=$('return');bar.replaceChildren();
  if(preview)return;
+ const currentKey=keyOf();
+ if(!reading&&state.review[currentKey]&&!graded(s)){
+  el(bar,'გამეორებულია ✓',()=>{delete state.review[currentKey];store();render();message('გამეორება დასრულდა')},'related');
+ }
  if(trail.length)el(bar,'‹ დაბრუნება · '+(locate(trail.at(-1))?.l.name||'გაკვეთილი'),backToLesson);
  const box=a.querySelector('.content');
+ if(box&&homeUI&&active.id==='powers'&&index===2)powerLab(box);
+ if(box&&homeUI&&s.art==='fraction-bars')fractionLab(box);
  if(box&&related(active).length){
   const p=box.querySelector('p');
   if(p&&s.type==='text'&&active.id==='powers'&&p.textContent?.includes('3⁰')){
    const chunks=p.textContent.split('3⁰');p.replaceChildren(chunks.shift());
-   for(const chunk of chunks){el(p,'3⁰',()=>{trail.push({...address(),cat,sub,reading});resumeAt(lessons.find(l=>l.id==='zero-power'),0)},'term');p.append(chunk)}
+   for(const chunk of chunks){el(p,'3⁰',()=>{followAside();resumeAt(lessons.find(l=>l.id==='zero-power'),0)},'term');p.append(chunk)}
   }
   el(box,'დაკავშირებული თემები ↗',connectLessons,'related');
  }
@@ -401,7 +560,7 @@ function feedback(kind){
 function connectLessonsOrExplain(){
  const s=active.slides[index];
  modal('ახსნა','<p>'+esc(s.hint||s.text||s.alt||'დაიწყე პირველი სლაიდიდან')+'</p><div id="links"></div>');
- el($('links'),'თავიდან ამიხსენი',()=>{trail.push({...address(),cat,sub,reading});resumeAt(active,0)});
+ el($('links'),'თავიდან ამიხსენი',()=>{followAside();resumeAt(active,0)});
  if(related(active).length)el($('links'),'დაკავშირებული თემები',connectLessons);
 }
 function shareSlide(){
@@ -529,7 +688,7 @@ function pathOf(l){
  const s=subOf(l);
  return [f,l.cat,...(n==='მათემატიკა'?[s==='გეომეტრია'?'გეომეტრია':'ალგებრა']:[]),s];
 }
-function belongs(l,path){const p=pathOf(l);return path.every((x,i)=>p[i]===x)}
+function belongs(l,path){if(isCourse(path))return powersCourse.ids.includes(l.id);const p=pathOf(l);return path.every((x,i)=>p[i]===x)}
 function leave(){
  if(!homeUI)return;
  navChanged();if(inMenu)menuTop=byId('homeBody').scrollTop;inMenu=false;lobby.hidden=true;byId('mainApp').removeAttribute('inert');
@@ -565,13 +724,196 @@ function orbital(){
  [51,68,84].map(r=>'<circle r="'+r+'" stroke-opacity=".22" stroke-width=".65"/>').join('')+
  '<circle r="35" fill="#392711"/>'+strokes+'<ellipse rx="77" ry="12" stroke-width="2"/><ellipse rx="72" ry="10" stroke-width=".6"/><circle cx="-49" cy="-14" r="3" fill="#f6ce82"/><circle cx="60" cy="32" r="5" fill="#e3b15e"/></g><path fill="#ffdc9b" d="m36 27 2 6 6 2-6 2-2 6-2-6-6-2 6-2zM159 9l1 4 4 1-4 1-1 4-1-4-4-1 4-1z"/></svg>';
 }
+// The course map uses normal history entries, so Android Back returns to the same list.
+const courseScope='ხარისხების კურსი';
+function isCourse(path=scopePath){return path[0]===courseScope}
+const courseLessons=powersCourse.ids.map(id=>examples.find(l=>l.id===id));
+function courseList(){return courseLessons.slice()}
+function courseUnit(l){
+ const checks=[],missed=[];
+ let seen=false;
+ l.slides.forEach((s,i)=>{
+  const key=keyOf(l,i);
+  if(state.seen[key])seen=true;
+  if(graded(s)){
+   if(!state.correct[key])checks.push(i);
+   if(state.errors[key])missed.push(i);
+  }
+ });
+ const done=checks.length===0, saved=state.pos[l.id];
+ // Prioritize corrections, then the last explanation or first unanswered exercise.
+ const onExplanation=Number.isInteger(saved)&&saved>=0&&saved<checks[0]&&!graded(l.slides[saved]);
+ let resume=0;
+ if(!done&&missed.length)resume=missed[0];
+ else if(!done&&onExplanation)resume=saved;
+ else if(!done&&seen)resume=checks[0];
+ return {l,done,seen,resume,pending:checks[0],missed:missed.length};
+}
+function courseSummary(){
+ const units=courseList().map(courseUnit),total=units.length;
+ const count=units.filter(u=>u.done).length;
+ const next=units.find(u=>!u.done);
+ return {units,count,total,next,started:units.some(u=>u.seen||u.done)};
+}
+function openUnit(unit){
+ leave();trail=[];panel.close();scopePath=[courseScope];cat=unit.l.cat;sub='';
+ choose(unit.l,unit.resume);
+}
+const goalOptions=[1,3,5,10];
+function dailyProgress(){
+ const goal=goalOptions.includes(prefs.goal)?prefs.goal:3;
+ const d=state.days[dayKey()];
+ const count=Object.keys(d?.solved||{}).length;
+ const due=Object.values(state.review).filter(ref=>ref.due<=Date.now()&&locate(ref)).sort((a,b)=>a.due-b.due);
+ return {goal,count,due,percent:Math.min(100,100*count/goal)};
+}
+function dailyCard(body){
+ const {goal,count,due,percent}=dailyProgress();
+ if(!count&&!due.length&&!state.days[dayKey()]?.total&&!prefs.goal&&!Object.keys(state.errors).length)return;
+ const b=el(body,'',()=>showHome('plan'),'dailyCard');
+ b.setAttribute('aria-label','დღის მიზანი · '+count+' / '+goal+' · დავალებები და გამეორება');
+ b.innerHTML='<span>'+(count>=goal?'დღის მიზანი შესრულდა ✓':'დღის მიზანი')+'</span><strong>'+count+' / '+goal+'</strong>'+
+ '<span class="dailyLine"><i style="width:'+percent+'%"></i></span>'+
+ (due.length?'<span class="dueText">გასამეორებელია '+due.length+' სლაიდი</span>':'')+ico('next');
+}
+// Calendar days use the same local-date keys as the reader, including across DST.
+function weekRows(today=new Date()){
+ const names=['კვ','ორ','სა','ოთ','ხუ','პა','შა'];
+ return Array.from({length:7},(_,i)=>{
+  const date=new Date(today.getFullYear(),today.getMonth(),today.getDate()+i-6,12);
+  const data=state.days[dayKey(date)];
+  return {label:names[date.getDay()],date:date.getDate()+'/'+(date.getMonth()+1),
+   viewed:Object.keys(data?.seen||{}).length,seconds:Math.max(0,Math.round(data?.sec||0)),
+   total:data?.total||0,right:data?.right||0};
+ });
+}
+function activityWeek(body){
+ const rows=weekRows(),max=Math.max(1,...rows.map(d=>d.viewed));
+ const card=document.createElement('section');card.className='week';
+ card.innerHTML='<h3>ბოლო 7 დღე</h3><small>დღეში ნანახი სლაიდები</small><div class="weekBars"></div><p aria-live="polite"></p>';
+ const bars=card.querySelector('.weekBars'),info=card.querySelector('p');
+ function select(i){
+  const d=rows[i];
+  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+  const time=d.seconds<60?d.seconds+' წმ':Math.floor(d.seconds/60)+' წთ '+d.seconds%60+' წმ';
+  info.textContent=(i===6?'დღეს':d.date)+' · '+(!d.viewed&&!d.seconds&&!d.total?'აქტივობა არ ყოფილა':time+' · '+(d.total?'სწორი პასუხები '+d.right+' / '+d.total:'პასუხები არ არის'));
+ }
+ const buttons=rows.map((d,i)=>{
+  const b=el(bars,'',()=>select(i),'weekDay');
+  b.setAttribute('aria-label',d.date+' · '+d.viewed+' სლაიდი');
+  b.innerHTML='<span>'+d.viewed+'</span><span class="dayTrack"><i style="height:'+100*d.viewed/max+'%"></i></span><span>'+d.label+'</span>';
+  return b;
+ });
+ select(6);body.append(card);
+}
+
+function planScreen(body,draw){
+ const {goal,count,due,percent}=dailyProgress();
+ const box=document.createElement('section');box.className='courseHero';body.append(box);
+ box.innerHTML='<small>დღის მიზანი</small><h1>'+count+' / '+goal+' დავალება'+(count>=goal?' ✓':'')+'</h1>'+
+ '<span class="dailyLine"><i style="width:'+percent+'%"></i></span>'+
+ '<p>ყოველი სწორად ამოხსნილი დავალება დღეში ერთხელ ითვლება. აირჩიე, რამდენის შესრულება გინდა.</p><div class="goalOptions" role="group" aria-label="დღიური მიზანი"></div>';
+ const choices=box.querySelector('.goalOptions');
+ for(const n of goalOptions){
+  const b=el(choices,String(n),()=>{prefs.goal=n;persistPrefs();draw();body.querySelector(".goalOptions [aria-pressed=true]")?.focus()},'goalChoice');
+  b.setAttribute('aria-pressed',String(n===goal));
+ }
+ const section=t=>{const h=document.createElement('h2');h.textContent=t;body.append(h)};
+ const errors=Object.values(state.errors).filter(a=>locate(a));
+ const listed=new Set(errors.map(a=>a.k));
+ const reviews=due.filter(a=>!listed.has(a.k));
+ const row=a=>{
+  const {l,i}=locate(a);
+  const b=el(body,'',()=>powersCourse.ids.includes(l.id)?openUnit({l,resume:i}):jump(l,i),'catalogItem');
+  b.innerHTML='<span><b>'+esc(l.slides[i].title||l.name)+'</b><small>'+esc(l.name)+' · '+(i+1)+' / '+l.slides.length+'</small></span>'+ico('next');
+ };
+ if(errors.length){section('შეცდომები · '+errors.length);errors.forEach(row)}
+ if(reviews.length){section('დღეს გასამეორებელი · '+reviews.length);reviews.forEach(row)}
+ const todo=[];
+ for(const l of [...courseList(),...lessons.filter(l=>!powersCourse.ids.includes(l.id))]){
+  const i=l.slides.findIndex((s,i)=>graded(s)&&!state.days[dayKey()]?.solved?.[keyOf(l,i)]&&!state.errors[keyOf(l,i)]&&!state.review[keyOf(l,i)]);
+  if(i!==-1)todo.push(address(l,i));
+ }
+ if(todo.length&&count<goal){section('ივარჯიშე');todo.slice(0,Math.min(3,goal-count)).forEach(row)}
+
+ activityWeek(body);
+ courseCard(body);
+}
+
+function launchCourse(){showHome('course')}
+function courseCard(body){
+ const {count,total,next,started}=courseSummary();
+ const card=el(body,'',launchCourse,'courseCard');
+ const ring='<svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="22" stroke-opacity=".18"/><circle cx="26" cy="26" r="22" pathLength="100" transform="rotate(-90 26 26)" stroke-dasharray="'+(100*count/total)+' 100"/></svg>';
+ card.innerHTML='<span class="courseCount">'+ring+'<span>'+count+'/'+total+'</span></span><span><small>'+
+ (!next?'კურსი დასრულებულია':started?'კურსის გაგრძელება':'მათემატიკის კურსი')+'</small><b>'+powersCourse.title+'</b></span>'+ico('next');
+ card.setAttribute('aria-label',powersCourse.title+' · გავლილია '+count+' / '+total+' · კურსის რუკა');
+}
+function courseMap(body){
+ const {units,count,total,next,started}=courseSummary();
+ const hero=document.createElement('section');hero.className='courseHero';
+ hero.innerHTML='<small>მათემატიკა &nbsp;·&nbsp; '+count+' / '+total+' თემა</small><h1>'+powersCourse.title+'</h1>'+
+ '<div class="unitMeter" aria-hidden="true">'+units.map(u=>'<i class="'+(u.done?'filled':'')+'"></i>').join('')+'</div>'+
+ '<p>'+(!next?'კურსი დასრულებულია! შვიდივე თემის დავალებები სწორად შეასრულე.':'გადაფურცლე მარცხნივ და ამოხსენი დავალებები. ყველა სწორი პასუხის შემდეგ თემა შესრულებულად ჩაითვლება.')+'</p>';
+ if(!next){
+  hero.classList.add('finished');
+  hero.insertAdjacentHTML('afterbegin','<svg class="courseSeal" viewBox="0 0 72 78" aria-hidden="true"><path class="ribbons" d="M18 45 9 73l13-5 8 8 6-26 7 26 8-8 12 5-9-28"/><circle cx="36" cy="31" r="27"/><circle cx="36" cy="31" r="22" stroke-dasharray="1 4"/><path class="tick" d="m24 32 8 8 16-18"/></svg>');
+ }
+ body.append(hero);
+ el(hero,!next?'ტესტის გამეორება':next.missed?'შეცდომის გასწორება':started?'გააგრძელე სწავლა':'დაიწყე სწავლა',()=>openUnit(next||units.at(-1)),'startUnit');
+ const list=document.createElement('ol');list.className='unitList';body.append(list);
+ for(const [i,u] of units.entries()){
+  const row=document.createElement('li');list.append(row);
+  const b=el(row,'',()=>openUnit(u),'unitRow');
+  const status=u.done?'შესრულებულია':u.missed?'გასასწორებელი · '+u.missed:u.seen?'დაწყებულია':u===next?(started?'შემდეგი თემა':'დაიწყე აქ'):'ახალი';
+  if(u===next)b.setAttribute('aria-current','step');
+  b.dataset.status=u.done?'done':u.missed?'retry':'open';
+  b.innerHTML='<span class="unitNo">'+(u.done?'✓':i+1)+'</span><span><b>'+esc(u.l.name)+'</b><small>'+status+' · '+u.l.slides.length+' სლაიდი</small></span>'+ico('next');
+ }
+}
+function courseAction(out){
+ const {units,next}=courseSummary(),unit=units.find(u=>u.l===active);
+ if(!unit)return;
+ const upcoming=active.slides.findIndex((s,i)=>i>index&&graded(s));
+ if(!unit.done||upcoming>=0){
+  el(out,'შემდეგი დავალება →',()=>choose(active,unit.pending??upcoming),'primary pathNext');
+ }else{
+  const following=next||units[units.indexOf(unit)+1];
+  if(following)el(out,'შემდეგი თემა · '+following.l.name+' →',()=>openUnit(following),'primary pathNext');
+  else el(out,'კურსი დასრულებულია ✓ · შედეგი',launchCourse,'primary pathNext');
+ }
+}
+
+// Search titles first and land on the matching slide when a phrase occurs in the body.
+function searchable(value){
+ return String(value||'').toLowerCase()
+  .replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g,s=>'^'+[...s].map(c=>'-0123456789'['⁻⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)]).join(''))
+  .normalize('NFKC').replace(/[−–]/g,'-').replace(/[×⋅·]/g,'*').replace(/[÷⁄]/g,'/')
+  .replace(/\s*([\^*+/=-])\s*/g,'$1').replace(/\s+/g,' ').trim();
+}
+const searchCache=new WeakMap();
+function searchLesson(l,q){
+ let row=searchCache.get(l);
+ if(!row){
+  row={name:searchable(l.name),path:searchable(pathOf(l).map(labelOf).join(' ')),
+   slides:l.slides.map(s=>({title:searchable(s.title||s.alt),text:searchable(s.text)}))};
+  searchCache.set(l,row);
+ }
+ if(row.name.includes(q))return {l,i:0,rank:0};
+ if(row.path.includes(q))return {l,i:0,rank:1};
+ let i=row.slides.findIndex(s=>s.title.includes(q));
+ if(i>=0)return {l,i,rank:2};
+ i=row.slides.findIndex(s=>s.text.includes(q));
+ if(i>=0)return {l,i,rank:3};
+}
+
 function showHome(next='main',path=[]){
  if(!homeUI)return;
  navChanged();
  inMenu=true;route=path;screen=next;scopePath=[];trail=[];panel.close();
  byId('mainApp').setAttribute('inert','');lobby.hidden=false;
  const body=byId('homeBody');body.replaceChildren();body.scrollTop=0;
- const search=byId('lookup');search.value='';search.parentElement.hidden=next==='profile';
+ const search=byId('lookup');search.value='';search.parentElement.hidden=next!=='main';
  byId('backHome').hidden=!path.length&&next==='main';
  for(const btn of byId('dock').children)btn.classList.toggle('here',btn.dataset.go===next);
  const list=lessons.filter(l=>belongs(l,path));
@@ -586,15 +928,27 @@ function showHome(next='main',path=[]){
  function topics(items){for(const l of items)item(l.name,labelOf(l.cat)+' · '+l.slides.length+' სლაიდი · '+progress(l),()=>jump(l))}
  function draw(){
   body.replaceChildren();body.scrollTop=0;
-  const q=search.value.toLowerCase().trim();
+  const q=searchable(search.value);
   if(q){
-   const found=lessons.filter(l=>[...pathOf(l).map(labelOf),l.name,...l.slides.map(s=>s.title||s.alt)].join(' ').toLowerCase().includes(q));
-   section(found.length?'ნაპოვნია · '+found.length:'თემა ვერ მოიძებნა');topics(found);return;
+   const found=list.map(l=>searchLesson(l,q)).filter(Boolean).sort((a,b)=>a.rank-b.rank);
+   section(found.length?'ნაპოვნია · '+found.length:'თემა ვერ მოიძებნა');
+   for(const {l,i,rank} of found){
+    const slide=l.slides[i];
+    item(rank>1?(slide.title||slide.alt||l.name):l.name,
+     rank>1?l.name+' · სლაიდი '+(i+1)+' / '+l.slides.length:labelOf(l.cat)+' · '+l.slides.length+' სლაიდი · '+progress(l),()=>jump(l,i));
+   }
+   if(!found.length&&path.length)item('ყველა საგანში ძიება',search.value,()=>{
+    const query=search.value;showHome();search.value=query;search.oninput();
+   });
+   return;
   }
+  if(next==='course'){courseMap(body);return}
+  if(next==='plan'){planScreen(body,draw);return}
   if(next==='profile'){
    section(currentUser?.email||'ჩემი პროფილი');
    item('ჩემი სწავლა','პროგრესი, შეცდომები და გამეორება',()=>{leave();showStream();render();dashboard()});
    if(!window.homeDemo)item(currentUser?'ანგარიში':'შესვლა','ანგარიშის მართვა',()=>{leave();authMenuBtn.click()});
+   item('დღის მიზანი','დავალებები, გამეორება და ბოლო 7 დღე',()=>showHome('plan'));
    section('გახსნისას მაჩვენე');
    const opts=[['main','მთავარი მენიუ'],['stream','შემთხვევითი სტრიმი'],['last','ბოლო გაკვეთილი'],['favorite','საყვარელი საგანი']];
    for(const [id,text] of opts){
@@ -610,19 +964,22 @@ function showHome(next='main',path=[]){
   if(!path.length){
    const recent=Object.values(state.homeRecent||{}).sort((a,b)=>b.time-a.time).map(locate).filter(Boolean);
    if(!recent.length)recent.push(...Object.values(state.resume).map(locate).filter(Boolean));
+   dailyCard(body);
    if(recent.length){
     section('გააგრძელე სწავლა');
     const rail=document.createElement('div');rail.className='recent';body.append(rail);
     for(const {l,i} of recent){
-     const b=item(l.name,labelOf(l.cat)+' · '+(i+1)+' / '+l.slides.length+' · '+Math.round((i+1)*100/l.slides.length)+'%',()=>jump(l,i),rail,'resumeTile');
+     const b=item(l.name,labelOf(l.cat)+' · სლაიდი '+(i+1)+' / '+l.slides.length,()=>state.homeRecent?.['@'+l.cat]?.course&&powersCourse.ids.includes(l.id)?openUnit({l,resume:i}):jump(l,i),rail,'resumeTile');
      b.style.setProperty('--done',Math.round((i+1)*100/l.slides.length)+'%');
     }
    }
    hero('აღმოაჩინე','ყველა საგანი ერთად',()=>runPath([]));
+   courseCard(body);
    section('მიმართულებები');
   }else{
    if(path.length>1&&labelOf(path[1])!==path[0])el(body,path.slice(0,-1).map(labelOf).join('  ›  '),()=>showHome('main',path.slice(0,-1)),'trail');
    hero(labelOf(path.at(-1)),list.length+' თემა · '+percent(list)+' ათვისებული',()=>runPath(path));
+   if(path.length===2&&path[1]==='მათემატიკა')courseCard(body);
    section(path.length===1?'საგნები':list.every(l=>pathOf(l).length===path.length)?'თემები':'ქვეკატეგორიები');
   }
   const children=[...new Set(list.map(l=>pathOf(l)[path.length]).filter(Boolean))];
@@ -661,7 +1018,7 @@ function navChanged(){
   pendingNav=false;
   if(replaying||undoingLayer)return;
   const v=viewSnapshot(),prev=history.state?.gefre19;
-  const selected=inMenu?screen:savedMode||reading?'saved':'stream';
+  const selected=inMenu?(screen==='profile'?'profile':'main'):savedMode||reading?'saved':'stream';
   for(const btn of byId('dock').children){
    btn.classList.toggle('here',btn.dataset.go===selected);
    if(btn.dataset.go===selected)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
@@ -686,7 +1043,7 @@ function restoreNav(v){
   if(!authModal.classList.contains('hidden'))closeAuthModal();
   if(preview){preview=null;lock(false)}
   trail=[];visited=true;
-  if(!v||v.view==='main'||v.view==='profile'){
+  if(!v||v.view==='main'||v.view==='profile'||v.view==='course'||v.view==='plan'){
    showHome(v?.view||'main',v?.route||[]);
    const input=byId('lookup');
    if(v?.q){input.value=v.q;input.oninput()}
@@ -716,7 +1073,13 @@ function installNav(){
  else history.replaceState({gefre19:{view:'main',route:[],q:'',depth:0}},'');
  byId('dock').addEventListener('pointerdown',()=>{visited=true});
  window.addEventListener('popstate',e=>{
+  const closing=undoingLayer||panel.open||$('zoom').open;
   undoingLayer=false;
+  const target=e.state?.gefre19;
+  if(closing&&target?.view==='stream'&&!target.overlay&&!inMenu&&!savedMode&&!reading&&!preview&&
+     target.slide?.k===keyOf()&&screenKey(target)===screenKey(viewSnapshot())){
+   panel.close();$('zoom').close();navChanged();return;
+  }
   if(!e.state?.gefre19&&location.hash.startsWith('#slide='))return;
   restoreNav(e.state?.gefre19);
  });
@@ -759,14 +1122,18 @@ function launch(){
  if(location.hash.startsWith('#slide=')){followLink();return}
  if(prefs.start==='last'){
   const p=locate(state.homeLast)||locate(state.resume['@'+state.cat]);
-  if(p){jump(p.l,p.i);return}
+  if(p){
+   if(state.homeLast?.course&&powersCourse.ids.includes(p.l.id))openUnit({l:p.l,resume:p.i});
+   else jump(p.l,p.i);
+   return;
+  }
  }
  if(prefs.start==='stream')return runPath([]);
  if(prefs.start==='favorite')return runPath(pathOf(lessons.find(l=>l.cat===prefs.favorite)||lessons[0]).slice(0,2));
  showHome();
 }
 
-function randomMode(){return !cat||prefs.modes['cat:'+cat]==='random'}
+function randomMode(){if(isCourse())return false;return !cat||prefs.modes['cat:'+cat]==='random'}
 function shuffle(list,avoid){
  const a=list.slice();
  for(let i=a.length-1;i>0;i--){
@@ -780,6 +1147,7 @@ function shuffle(list,avoid){
  return a;
 }
 function filtered(){
+ if(isCourse())return courseList();
  const list=lessons.filter(l=>belongs(l,scopePath)&&(!cat||l.cat===cat)&&(!sub||subOf(l)===sub));
  if(!randomMode())return list;
  const key=JSON.stringify([cat,sub]);
@@ -800,11 +1168,16 @@ function mixAll(avoid){scopePath=[];
 function setOrderButton(){
  const button=$('order');
  button.hidden=!cat||!!reading||!!preview||empty;
+ if(isCourse()){
+  button.textContent='რუკა · '+(powersCourse.ids.indexOf(active.id)+1)+'/'+powersCourse.ids.length;
+  button.title='კურსის რუკა';button.removeAttribute('aria-pressed');return;
+ }
  button.textContent=randomMode()?'⇄ შემთხვევითი':'≡ რიგით';
  button.title=randomMode()?'ფიქსირებულ რიგზე გადასვლა':'თემების არევა';
  button.setAttribute('aria-pressed',String(randomMode()));
 }
 $('order').onclick=()=>{
+ if(isCourse())return launchCourse();
  if(!cat||reading||preview||empty)return;
  const random=!randomMode();
  prefs.modes['cat:'+cat]=random?'random':'fixed';
@@ -925,7 +1298,11 @@ function render(){
  a.scrollTop=0;a.style.animation='none';void a.offsetWidth;
  a.style.animation=(Object.prototype.hasOwnProperty.call(effects,s.effect)?s.effect:'fade')+' .32s ease-out';
  a.querySelectorAll('.answer').forEach((b,i)=>b.onclick=()=>{
- const ok=i===s.key;b.classList.add(ok?'good':'bad');answer(ok,s,$('result'),s.answers[i]);
+ if(b.disabled)return;
+ const ok=i===s.key;
+ b.disabled=true;
+ if(ok)a.querySelectorAll('.answer').forEach(btn=>{btn.disabled=true});
+ b.classList.add(ok?'good':'bad');answer(ok,s,$('result'),s.answers[i]);
  });
  enrich(s,a);
  if(photo&&s.type!=='spot'&&s.small&&a.querySelector('img')){
@@ -1341,7 +1718,7 @@ function paintBar(){
  contentsBtn.title=sub?'ქვეკატეგორია · '+sub:'ქვეკატეგორიები და სარჩევი';
  const signature=JSON.stringify([cat,names,scopePath]);
  if(signature===barSignature)return;
- subjectName.textContent=scopePath.length?labelOf(scopePath.at(-1)):cat||'All';
+ subjectName.textContent=isCourse()?'კურსი':scopePath.length?labelOf(scopePath.at(-1)):cat||'All';
  subjectName.title=subjectName.textContent;
  barSignature=signature;categoryBar.replaceChildren();
  for(const name of names){
