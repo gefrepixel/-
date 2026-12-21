@@ -1373,3 +1373,64 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh}
  #mainApp{overflow:auto}
  #mainApp .stream-view,#mainApp .saved-view{min-height:250px}
 }
+
+#lobby #homeLogo.brand-title,#mainApp #brandHomeLink{
+ display:inline-flex;align-items:center;justify-content:flex-start;gap:.08em;
+ white-space:nowrap;padding:0;line-height:1.14;flex-shrink:1;letter-spacing:.025em;
+ background:none;overflow:visible
+}
+.brand-title .crest{height:1.84em;width:1.31em;flex:none;background:var(--crest) center/contain no-repeat}
+.brand-title .name{background:linear-gradient(100deg,var(--silver),var(--gold-bright) 55%,var(--sun));background-clip:text;-webkit-background-clip:text}
+#lobby #appearance{display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--border);border-radius:50%;color:var(--gold)}
+#lobby header>button:not(#homeLogo){flex:none}
+#lobby #homeLogo.brand-title{font-size:clamp(13px,4.55vw,18px)}
+#lobby header:has(#backHome:not([hidden])) #homeLogo{font-size:clamp(12px,4vw,17px)}
+#mainApp .brand-heading{container-type:inline-size;flex:1;justify-content:center}
+#mainApp #brandHomeLink{font-size:clamp(10px,10.1cqi,17px)}
+@media(max-width:370px){
+ #lobby header{gap:5px;padding-inline:10px}
+ #mainApp .chip-btn{padding:6px 4px;font-size:10px}
+ #mainApp .top-bar{padding-inline:6px}
+}
+@container(max-width:121px){
+ #mainApp #brandHomeLink{font-size:11px}
+ .name .tail{display:block}
+ .name .dash{display:none}
+ #mainApp .brand-title .crest{height:2.25em;width:1.6em}
+}
+html[data-theme=dark] .moon,html[data-theme=light] .sun{display:none}
+html[data-theme=light]{
+ color-scheme:light;--bg:#fffaf0;--surface:#fff;--surface-2:#f7efdf;--text:#2b2015;--muted:#675a4a;
+ --gold:#945906;--gold-bright:#814804;--sun:#a35400;--silver:#383027;--silver-muted:#635443;
+ --border:#dcc9a8;--silver-border:#d9cbb6;--danger:#ae233c;--success:#13633a;
+ --paper:#fffcf6;--copy:#483d30;--line:#ddcfb9;--progress:#e3d7c5;
+ --action:linear-gradient(115deg,#ffdf95,#efaf37);--positive:#17613a;--negative:#a22823;
+ background:var(--bg)
+}
+[data-theme=light] body,[data-theme=light] #lobby{background:linear-gradient(150deg,#fff4db,#faf7f0 40%,#fbf8f2)}
+[data-theme=light] #dock,[data-theme=light] .top-bar,[data-theme=light] .bottom-bar,[data-theme=light] .admin-panel-box,[data-theme=light] .cat-btn{background:var(--paper)}
+[data-theme=light] #lobby :is(.tile,.catalogItem,.resumeTile,.pref,select,label){
+ background:linear-gradient(135deg,#fff,#fffcf6);border-color:#e4d5bc;box-shadow:0 3px 9px #67460a08}
+[data-theme=light] #lobby .pref[aria-pressed=true]{background:#ffefca;border-color:var(--gold)}
+[data-theme=light] #lobby :is(.tile svg:last-child,.trail,small),[data-theme=light] #lookup::placeholder{color:var(--muted)}
+[data-theme=light] #lobby .discover{background:linear-gradient(115deg,#ffedc5,#f3cf8a);border-color:#e2bf7a}
+[data-theme=light] #lobby .discover span{text-shadow:none}
+[data-theme=light] #lobby .discover b{color:#462802}
+[data-theme=light] #lobby .discover small{color:#654317}
+[data-theme=light] #lobby em{background:#593406;color:#fff9e8}
+[data-theme=light] .planet g{stroke:#925616}
+[data-theme=light] .planet :is(circle[fill],path[fill]){fill:#cd892b}
+[data-theme=light] .planet circle[r="35"]{fill:#ffe9b9}
+[data-theme=light] .resumeTile:after{background:#b87411}
+[data-theme=light] :is(.video-slide,.saved-card){background:radial-gradient(ellipse at center,#fffefa,#fffaf0 75%,#faecd0)}
+[data-theme=light] .cat-btn.active,[data-theme=light] .primary-btn{background:var(--action);color:#352000;border-color:#d99728;box-shadow:none}
+[data-theme=light] .danger-btn{color:var(--danger)}
+[data-theme=light] .danger-btn:hover{color:white}
+[data-theme=light] .brand-title .crest{filter:brightness(.81) saturate(1.2)}
+[data-theme=light] #gefreLaunch{background:radial-gradient(ellipse,#fffefd,#fff5e1)}
+[data-theme=light] #gefreLaunch .artboard{filter:brightness(.74) saturate(1.23)}
+[data-theme=light] :is(.video-slide,.saved-card)::before,[data-theme=light] :is(.video-slide,.saved-card)::after{filter:brightness(.72) saturate(1.3)}
+.brand-title .name{transform:translateY(-.1em)}
+[data-theme=light] #gefreLaunch .wordmark{filter:brightness(.64)}
+
+[data-theme=light]{--surface-card:#ffedc9}
