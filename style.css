@@ -1495,3 +1495,7 @@ html[data-theme=light]{
 #lobby .labTile{display:grid;justify-items:center;position:relative;gap:7px;font-size:clamp(9px,2.6vw,13px);border:1px solid var(--border);padding:11px 0 8px;border-radius:14px;background:linear-gradient(145deg,var(--surface-2),var(--surface))}
 #lobby .labTile svg{width:27px;height:27px;color:var(--gold-bright)}
 #lobby .labTile.solved:after{position:absolute;content:'✓';right:4px;top:1px;color:var(--success)}
+
+#creatorActions{display:grid;grid-template-columns:1fr 1.5fr;gap:9px;margin:6px 18px 0;flex:none}
+#lobby #creatorActions button{border:1px solid var(--border);text-align:center;background:var(--surface);border-radius:13px;min-height:43px;font-size:13px;font-weight:650;color:var(--gold-bright)}
+#lobby #creatorActions #makeLesson{background:linear-gradient(110deg,#ffe1a2,#ecaa36);color:#251700}

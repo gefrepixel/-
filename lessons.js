@@ -244,7 +244,7 @@ function labShelf(body){
  });
  body.append(shelf);
 }
-function mountLab(box,unit){
+function mountLab(box,unit,config){
  const view=document.createElement('div');view.className='experiment';
  view.innerHTML='<svg class="stage" viewBox="0 0 300 154" role="img" aria-label="'+esc(unit.name)+'"></svg><div class="labInfo" role="status"></div><div class="labTools"></div>';
  box.append(view);
@@ -253,11 +253,12 @@ function mountLab(box,unit){
  const slider=(name,max,start,fn)=>{
   const s=document.createElement('input');s.type='range';s.min=0;s.max=max;s.value=start;s.setAttribute('aria-label',name);s.oninput=()=>fn(+s.value);tools.append(s);return s;
  };
- unit.draw(stage,info,button,slider);
+ unit.draw(stage,info,button,slider,config);
+ if(config)return;
  el(box,'შეამოწმე ცოდნა →',()=>choose(active,2,true),'related labTest');
 }
-function triangleLab(svg,out,button){
- let x=118,y=26;
+function triangleLab(svg,out,button,slider,c={x:118,y:104}){
+ let x=c.x,y=130-c.y;
  const paint=()=>{
   const a=Math.atan2(130-y,x-44)*180/Math.PI,b=Math.atan2(130-y,256-x)*180/Math.PI;
   const angles=[a,b,180-a-b].map(v=>Math.round(v*10)/10);
@@ -273,21 +274,21 @@ function triangleLab(svg,out,button){
  }
  svg.onpointerdown=e=>{svg.setPointerCapture(e.pointerId);move(e)};
  svg.onpointermove=e=>{if(svg.hasPointerCapture(e.pointerId))move(e)};
- for(const [label,X,Y] of [['90°',44,30],['45° + 45°',150,24],['თავიდან',118,26]])button(label,()=>{x=X;y=Y;paint()});
+ for(const [label,X,Y] of [['90°',44,30],['45° + 45°',150,24],['თავიდან',c.x,130-c.y]])button(label,()=>{x=X;y=Y;paint()});
  paint();
 }
-function fallLab(svg,out,button){
- let g=9.81,frame;
+function fallLab(svg,out,button,slider,c={h:10,planet:2}){
+ let g=[1.62,3.71,9.81][c.planet],frame;
  const sets=[['მთვარე',1.62],['მარსი',3.71],['დედამიწა',9.81]];
- svg.innerHTML='<path stroke="currentColor" d="M24 141H276M48 16V141M42 16h12M42 78h12"/><text x="82" y="22">10 მ</text><text x="77" y="82">5 მ</text><path stroke="currentColor" opacity=".4" stroke-dasharray="2 4" d="M150 16V141"/><circle cx="150" cy="16" r="9" fill="#f7bd55"/>'+sets.map(([name,v],i)=>'<text x="228" y="'+(50+i*25)+'">'+name+' '+Math.sqrt(20/v).toFixed(2)+' წმ</text>').join('');
+ svg.innerHTML='<path stroke="currentColor" d="M24 141H276M48 16V141M42 16h12M42 78h12"/><text x="82" y="22">'+c.h+' მ</text><text x="77" y="82">'+c.h/2+' მ</text><path stroke="currentColor" opacity=".4" stroke-dasharray="2 4" d="M150 16V141"/><circle cx="150" cy="16" r="9" fill="#f7bd55"/>'+sets.map(([name,v],i)=>'<text x="228" y="'+(50+i*25)+'">'+name+' '+Math.sqrt(2*c.h/v).toFixed(2)+' წმ</text>').join('');
  const ball=svg.querySelector('circle');
  const buttons=sets.map(([label,v])=>button(label,()=>{g=v;reset()}));
  const play=button('გაშვება',()=>{
-  cancelAnimationFrame(frame);const start=performance.now(),end=Math.sqrt(20/g);
+  cancelAnimationFrame(frame);const start=performance.now(),end=Math.sqrt(2*c.h/g);
   const tick=now=>{
-   if(!svg.isConnected||inMenu||savedMode||document.hidden)return;
+   if(!svg.isConnected||(panel.contains(svg)&&!panel.open)||inMenu||savedMode||document.hidden)return;
    const t=Math.min(end,Math.max(0,(now-start)/1000));
-   ball.setAttribute('cy',16+116*g*t*t/20);
+   ball.setAttribute('cy',16+116*g*t*t/(2*c.h));
    out.textContent='g = '+g+' მ/წმ²  ·  '+t.toFixed(2)+' წმ';
    if(t<end)frame=requestAnimationFrame(tick);else play.textContent='ხელახლა';
   };tick(matchMedia('(prefers-reduced-motion: reduce)').matches?start+10000:start);
@@ -295,8 +296,8 @@ function fallLab(svg,out,button){
  function reset(){cancelAnimationFrame(frame);ball.setAttribute('cy',16);out.textContent='g = '+g+' მ/წმ²';play.textContent='გაშვება';buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(sets[i][1]===g)))}
  reset();
 }
-function orbitLab(svg,out,button,slider){
- let r=2,t=0,frame,running=false,last=0;
+function orbitLab(svg,out,button,slider,c={radius:2}){
+ let r=c.radius,t=0,frame,running=false,last=0;
  svg.innerHTML='<g transform="translate(150 77)"><circle r="9" fill="#ffbd38"/><circle r="15" fill="#ffbd3833"/><circle r="30" fill="none" stroke="#74bfff" opacity=".65"/><circle class="orbit" fill="none" stroke="currentColor" stroke-dasharray="3 3"/><circle class="earth" r="4" fill="#74bfff"/><circle class="body" r="5" fill="#ffbe55"/></g>';
  const mark=(name,a,d)=>svg.querySelector(name).setAttribute('transform','rotate('+a+') translate('+d+' 0)');
  function paint(){
@@ -305,10 +306,10 @@ function orbitLab(svg,out,button,slider){
   mark('.earth',-360*t,30);mark('.body',145-360*t/period,d);
   const caption=r+' ა.ე. · პერიოდი '+period.toFixed(2)+' წელი';if(out.textContent!==caption)out.textContent=caption;
  }
- const range=slider('ორბიტის რადიუსი',7,3,n=>{r=(n+1)/2;t=0;paint()});
+ const range=slider('ორბიტის რადიუსი',7,r*2-1,n=>{r=(n+1)/2;t=0;paint()});
  range.min=0;
  function tick(now){
-  if(!svg.isConnected||inMenu||savedMode||document.hidden||panel.open){stop();return}
+  if(!svg.isConnected||(panel.contains(svg)&&!panel.open)||inMenu||savedMode||document.hidden||(panel.open&&!panel.contains(svg))){stop();return}
   t+=Math.min(64,now-last)/6000;last=now;paint();frame=requestAnimationFrame(tick);
  }
  function stop(){cancelAnimationFrame(frame);running=false;play.textContent='გაშვება'}
@@ -317,10 +318,10 @@ function orbitLab(svg,out,button,slider){
  button('თავიდან',()=>{stop();t=0;paint()});
  paint();
 }
-function atomLab(svg,out,button){
+function atomLab(svg,out,button,slider,c={target:0}){
  const targets=[['H₂O','წყალი','HHO',[[150,54],[98,95],[202,95]],'OHH'],['CO₂','ნახშირორჟანგი','COO',[[150,74],[72,74],[228,74]],'COO'],['O₂','ჟანგბადი','OO',[[115,74],[185,74]],'OO']];
  const colors={O:'#ff9475',C:'#bbbbd9',H:'#ffc65b'};
- let target=0,chosen='';
+ let target=c.target,chosen='';
  function paint(){
   const [formula,name,goal,points,atoms]=targets[target],ok=chosen.split('').sort().join('')===goal;
   const dot=(x,y,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(c==='H'?17:23)+'" fill="'+colors[c]+'"/><text x="'+x+'" y="'+(y+6)+'" style="fill:#25190e;font-size:18px;font-weight:bold">'+c+'</text>';
@@ -608,13 +609,13 @@ function renderTask(s,a){
  }
 }
 // Local to each slide. Changing the example never submits a graded answer.
-function powerLab(box){
+function powerLab(box,c={base:1,n:0}){
  const lab=document.createElement('section');
  lab.className='mathLab';
  lab.setAttribute('aria-label','ექსპერიმენტი ხარისხებზე');
  lab.innerHTML='<div class="labBases"><span>ფუძე</span></div><div class="labSteps"></div><div class="labValue" aria-live="polite"></div><div class="labArrows"></div>';
  const bases=lab.querySelector('.labBases'),steps=lab.querySelector('.labSteps'),value=lab.querySelector('.labValue'),row=lab.querySelector('.labArrows');
- let base=3,n=0;
+ let base=[2,3,5][c.base],n=c.n;
  const display=k=>k<0?'1/'+base**(-k):String(base**k);
  const power=k=>String(base)+(k<0?'⁻':'')+'⁰¹²³'[Math.abs(k)];
  const choices=[2,3,5].map(x=>el(bases,String(x),()=>{base=x;paint()},'baseChoice'));
@@ -650,6 +651,7 @@ function fractionLab(box){
 
 function enrich(s,a){
  if(s.type in drills)renderTask(s,a);
+ if(s.type==='widget'&&homeUI)renderWidget(a.querySelector('.content'),s.widget);
  const bar=$('return');bar.replaceChildren();
  if(preview)return;
  const currentKey=keyOf();
@@ -1695,15 +1697,134 @@ function dbCall(method,arg,pack=false){
  };
  });
 }
+// Editable widgets store plain data, never user-supplied markup or scripts.
+const widgets={
+ tri:['სამკუთხედი','გეომეტრია','მათემატიკა','M3 25 12 4l17 21H3ZM9 25l1-5-4-2',triangleLab],
+ fall:['ვარდნა','ფიზიკა','ფიზიკა','M4 27h24M16 3v10m-5-4 5 5 5-5M20 20a4 4 0 1 1-8 0 4 4 0 0 1 8 0',fallLab],
+ orbit:['ორბიტა','ასტრონომია','ასტრონომია','M26 16a10 10 0 1 1-20 0 10 10 0 1 1 20 0M7 14C-13 34 44 8 24 11',orbitLab],
+ atoms:['მოლეკულა','ქიმია','ქიმია','M12 4h8m-6 0v9L6 25q-1 3 3 3h14q4 0 3-3l-8-12V4M10 20h12',atomLab],
+ fraction:['წილადები','მათემატიკა','მათემატიკა','M4 6h24v7H4ZM4 19h24v7H4ZM16 6v7m0 6v7M10 19v7m12-7v7',partsWidget],
+ power:['ხარისხები','მათემატიკა','მათემატიკა','M5 14l12 12M5 26l12-12M19 7q7-6 8 0 0 3-8 8h9',null],
+ story:['დროის ხაზი','ისტორია','History','M3 16h26M7 16V6m9 10v10m9-10V6',storyWidget]
+};
+const fieldsFor={
+ tri:[['x','წვეროს მდებარეობა',24,276,1,118],['y','სიმაღლე',24,110,1,104]],
+ fall:[['h','სიმაღლე (მ)',1,100,1,10],['planet','საწყისი გარემო',['მთვარე','მარსი','დედამიწა'],2]],
+ orbit:[['radius','რადიუსი (ა.ე.)',.5,4,.5,2]],
+ atoms:[['target','პირველი მოლეკულა',['H₂O','CO₂','O₂'],0]],
+ power:[['base','საწყისი ფუძე',['2','3','5'],1],['n','მაჩვენებელი',-3,3,1,0]],
+ fraction:[['den','რამდენ ნაწილად გავყოთ?',2,12,1,4],['num','გაფერადებული ნაწილები',0,12,1,1]],
+ story:[]
+};
+function widgetConfig(kind){
+ const c={kind};
+ for(const f of fieldsFor[kind])c[f[0]]=f.at(-1);
+ if(kind==='story')c.rows=[['1949','ორი გერმანული სახელმწიფო შეიქმნა.'],['1989','ბერლინის კედელზე გადასასვლელები გაიხსნა.'],['1990','გერმანია გაერთიანდა.']];
+ return c;
+}
+function validWidget(c){
+ if(!c||typeof c.kind!=='string'||!Object.hasOwn(widgets,c.kind))return false;
+ if(c.kind==='story')return Array.isArray(c.rows)&&c.rows.length>=2&&c.rows.length<=12&&c.rows.every(r=>Array.isArray(r)&&r.length===2&&r.every(filled)&&r[0].length<=20&&r[1].length<=400);
+ return fieldsFor[c.kind].every(([id,,min,max,step])=>{
+  const v=c[id];
+  return Array.isArray(min)?Number.isInteger(v)&&v>=0&&v<min.length:Number.isFinite(v)&&v>=min&&v<=max&&Number.isInteger((v-min)/step);
+ })&&(c.kind!=='fraction'||c.num<=c.den);
+}
+function partsWidget(svg,out,button,slider,c){
+ let n=c.num,k=1;
+ const split=slider('გაყოფის კოეფიციენტი',3,0,v=>{k=v+1;paint()});
+ const minus=button('− 1',()=>{n--;paint()}),plus=button('+ 1',()=>{n++;paint()});
+ button('თავიდან',()=>{n=c.num;k=1;split.value=0;paint()});
+ function paint(){
+  const row=(factor,y)=>Array.from({length:c.den*factor},(_,i)=>{
+   const w=264/(c.den*factor);
+   return '<rect x="'+(18+w*i)+'" y="'+y+'" width="'+(w-1.5)+'" height="34" rx="2" fill="currentColor" opacity="'+(i<n*factor?'.95':'.14')+'"/>';
+  }).join('');
+  svg.innerHTML=row(1,30)+row(k,104)+'<text x="150" y="22">'+n+'/'+c.den+'</text><text x="150" y="96">'+n*k+'/'+(c.den*k)+'</text>';
+  out.textContent=n+'/'+c.den+' = '+n*k+'/'+(c.den*k);minus.disabled=n===0;plus.disabled=n===c.den;
+ }paint();
+}
+function storyWidget(svg,out,button,slider,c){
+ const items=c.rows;let i=0;
+ const range=slider('მოვლენა',items.length-1,0,paint);
+ const prev=button('← წინა',()=>paint(i-1)),next=button('შემდეგი →',()=>paint(i+1));
+ function paint(n){
+  i=n;range.value=i;prev.disabled=i===0;next.disabled=i===items.length-1;
+  svg.innerHTML='<path d="M20 96H280" stroke="currentColor" opacity=".35"/>'+items.map((r,j)=>'<circle cx="'+(20+260*j/(items.length-1))+'" cy="96" r="'+(i===j?8:4)+'" fill="currentColor" opacity="'+(j<=i?1:.35)+'"/>').join('')+'<text x="150" y="55" style="font-size:'+(items[i][0].length>12?14:22)+'px">'+esc(items[i][0])+'</text><text x="150" y="133">'+(i+1)+' / '+items.length+'</text>';
+  out.textContent=items[i][1];
+ }paint(0);
+}
+function renderWidget(box,c){
+ if(!validWidget(c))return;
+ if(c.kind==='power')return powerLab(box,c);
+ const w=widgets[c.kind];mountLab(box,{name:w[0],draw:w[4]},c);
+}
+function fromTemplate(kind){
+ const w=widgets[kind],base=labs.find(l=>l.id==='lab-'+kind);
+ const slides=base?structuredClone(base.slides):[];
+ if(kind==='fall')slides[0].text='აირჩიე ციური სხეული და გაუშვი ბურთი. ჰაერის წინააღმდეგობას არ ვითვალისწინებთ.';
+ if(kind==='fraction')slides.push(page('რომელი წილადებია ტოლი?','გადაადგილე სლაიდერი და შეადარე ორი ზოლი.'),quiz('რომელი წილადი უდრის 1/2-ს?',['2/4','1/4','3/4'],0,'ერთი ნახევარი ორი მეოთხედია.'));
+ if(kind==='power')slides.push(page('როგორ იცვლება ხარისხი?','აირჩიე ფუძე და შეცვალე მაჩვენებელი.'),quiz('რას უდრის 3⁻²?',['−9','1/9','9'],1,'3⁻² = 1/3² = 1/9.'));
+ if(kind==='story')slides.push(page('მოვლენები დროში','გადაადგილდი მოვლენებს შორის და დააკვირდი თანმიმდევრობას.'));
+ slides[0].type='widget';slides[0].widget=widgetConfig(kind);
+ edit({name:base?.name||w[0],cat:w[2],subcategory:base?.subcategory||w[1],slides});
+}
+function studioGallery(){
+ return '<div class="makerHead">ინტერაქტიული შაბლონები</div><div class="makerGrid">'+Object.entries(widgets).map(([kind,w])=>'<button data-widget="'+kind+'"><svg viewBox="0 0 32 32"><path d="'+w[3]+'"/></svg>'+w[0]+'</button>').join('')+'</div>';
+}
+function mountSettings(s){
+ const target=$('builder'),c=s.widget;
+ const chooser=document.createElement('select');chooser.setAttribute('aria-label','მოდელი');
+ chooser.innerHTML=options(Object.fromEntries(Object.entries(widgets).map(([k,w])=>[k,w[0]])),c.kind);
+ chooser.onchange=()=>{s.widget=widgetConfig(chooser.value);target.replaceChildren();mountSettings(s)};
+ target.append(chooser);
+ const controls=document.createElement('div'),demo=document.createElement('div');demo.className='widgetDemo';target.append(controls,demo);
+ function paint(){demo.replaceChildren();renderWidget(demo,c)}
+ function fields(){
+  controls.replaceChildren();
+  for(const [id,title,min,max,step] of fieldsFor[c.kind]){
+   const label=document.createElement('label');label.textContent=title;
+   const choice=Array.isArray(min),input=document.createElement(choice?'select':'input');
+   const value=document.createElement('strong');value.textContent=choice?'':c[id];label.append(value,input);controls.append(label);
+   if(choice)input.innerHTML=options(min,c[id]);
+   else{input.type='range';input.min=min;input.max=id==='num'?c.den:max;input.step=step}
+   input.value=c[id];input.dataset.param=id;
+   input.oninput=()=>{
+    c[id]=Number(input.value);if(!choice)value.textContent=c[id];
+    if(id==='den'){
+     c.num=Math.min(c.num,c.den);const other=controls.querySelector('[data-param=num]');
+     other.max=c.den;other.value=c.num;other.previousSibling.textContent=c.num;
+    }
+    paint();
+   };
+  }
+  if(c.kind==='story'){
+   c.rows.forEach((r,i)=>{
+    const row=document.createElement('div');row.className='eventRow';
+    r.forEach((text,j)=>{
+     const input=document.createElement(j?'textarea':'input');input.maxLength=j?400:20;input.value=text;
+     input.placeholder=j?'მოვლენა':'თარიღი';input.setAttribute('aria-label',input.placeholder+' '+(i+1));
+     input.oninput=()=>{r[j]=input.value;paint()};row.append(input);
+    });
+    const remove=el(row,'×',()=>{c.rows.splice(i,1);fields();paint()},'bad');remove.disabled=c.rows.length<=2;controls.append(row);
+   });
+   if(c.rows.length<12)el(controls,'＋ მოვლენა',()=>{c.rows.push(['','']);fields();paint()},'outline');
+  }
+ }
+ fields();paint();
+}
+
 function studio(){
  if(!canEditLessons)return;
  modal('სტუდია',`<p class="hint">ადგილობრივი რეჟიმი · ცვლილებები მხოლოდ ამ ბრაუზერში ინახება. სარეზერვო ასლისთვის ჩამოტვირთე გაკვეთილი.</p>
- <hr><div class="row"><button class="primary" id="create">＋ გაკვეთილი</button><button class="outline" id="import">იმპორტი</button></div>
- <input hidden id="json" type="file" accept=".json"><div id="mine"></div><hr><button id="copy">მიმდინარე თემის ასლი</button>
+ <hr><div class="row"><button class="primary" id="create">＋ ცარიელი გაკვეთილი</button><button class="outline" id="import">იმპორტი</button></div>
+ ${studioGallery()}<div class="makerHead" id="shelfHead">ჩემი გაკვეთილები</div><input hidden id="json" type="file" accept=".json"><div id="mine"></div><hr><button id="copy">მიმდინარე თემის ასლი</button>
  `);
 
+ if(homeUI)panel.querySelectorAll('[data-widget]').forEach(b=>b.onclick=()=>fromTemplate(b.dataset.widget));
+ if(homeUI&&!lessons.some(l=>l.id.startsWith('local-')))$('mine').textContent='შენახული გაკვეთილები აქ გამოჩნდება.';
  if(cloud&&currentUser)el($('mine'),'განსახილველი მასალა',queueStudio);
- $('create').onclick=()=>edit({cat:cat||active.cat,subcategory:sub,name:'',slides:[page('','')]});
+ $('create').onclick=()=>edit({cat:'',subcategory:'',name:'',slides:[page('','')]});
  $('copy').onclick=()=>edit({...active,name:active.name+' • ასლი'});
  $('import').onclick=()=>$('json').click();
  $('json').onchange=async e=>{
@@ -1734,12 +1855,12 @@ function download(l){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(l)],{type:'application/json'}));
  a.download=l.name+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
 }
-const types={text:'ტექსტი',image:'ფოტო',both:'ფოტო + ტექსტი',quiz:'ტესტი',...drills};
+const types={text:'ტექსტი',image:'ფოტო',both:'ფოტო + ტექსტი',quiz:'ტესტი',widget:'ინტერაქტიული მოდელი',...drills};
 const options=(dict,value)=>Object.keys(dict).map(k=>'<option value="'+k+'" '+(value===k?'selected':'')+'>'+dict[k]+'</option>').join('');
 const filled=v=>typeof v==='string'&&v.trim().length>0;
 function valid(l){
  return (!l.related||typeof l.related==='string')&&(l.subcategory==null||typeof l.subcategory==='string')&&filled(l.name)&&filled(l.cat)&&Array.isArray(l.slides)&&l.slides.length>0&&l.slides.length<=50&&l.slides.every(s=>
- taskOK(s)&&(!s.small||/^data:image\/(png|jpeg|webp);base64,/.test(s.small))&&Object.prototype.hasOwnProperty.call(types,s.type)&&Object.prototype.hasOwnProperty.call(effects,s.effect)&&
+ (s.type!=='widget'||validWidget(s.widget))&&taskOK(s)&&(!s.small||/^data:image\/(png|jpeg|webp);base64,/.test(s.small))&&Object.prototype.hasOwnProperty.call(types,s.type)&&Object.prototype.hasOwnProperty.call(effects,s.effect)&&
  (s.type==='image'||filled(s.title))&&
  (!['both','image','spot'].includes(s.type)||(/^data:image\/(png|jpeg|webp);base64,/.test(s.src)&&filled(s.alt)))&&
  (!s.src||/^data:image\/(png|jpeg|webp);base64,/.test(s.src))&&
@@ -1748,17 +1869,19 @@ function valid(l){
 function edit(l,keep=false){
  if(!canEditLessons)return;
  editing=structuredClone(l);
+ const model=labs.find(x=>x.id===l.id);
+ if(model){const k=model.id.slice(4);if(Object.hasOwn(widgets,k)){editing.slides[0].type='widget';editing.slides[0].widget=widgetConfig(k)}}
  editing.slides.forEach((slide,i)=>{slide.pageId=keep?(slide.pageId||'p'+i):freshId()});if(!keep)editing.id='local-'+Date.now();at=0;editor();
 }
 function editor(){
  if(!canEditLessons)return;
  const l=editing,s=l.slides[at],pic=['image','both','spot'].includes(s.type);
- modal('გაკვეთილის რედაქტორი',`
+ modal('რედაქტორი',`<button id="studioBack" class="related">‹ სტუდია</button>
  <label>თემა<input id="name" maxlength="100" value="${esc(l.name)}"></label>
  <label>საგანი<input id="cat" list="choices" maxlength="40" value="${esc(l.cat)}"></label>
  <datalist id="choices">${[...new Set([...subjects().filter(x=>x!=='All'),...lessons.map(x=>x.cat)])].map(x=>'<option value="'+esc(x)+'"></option>').join('')}</datalist>
  <label>ქვეკატეგორია<input id="subcategory" maxlength="60" list="subOptions" value="${esc(l.subcategory)}" placeholder="მაგ. წილადები"></label>
- <label>დაკავშირებული გაკვეთილები<select multiple id="related">${lessons.filter(x=>x.id!==l.id&&!x.id.startsWith('local-')).map(x=>'<option value="'+esc(x.id)+'" '+((l.related||'').split(',').includes(x.id)?'selected':'')+'>'+esc(x.name)+'</option>').join('')}</select></label>
+ <details><summary>დაკავშირებული გაკვეთილები</summary><label>აირჩიე თემები<select multiple id="related">${lessons.filter(x=>x.id!==l.id&&!x.id.startsWith('local-')).map(x=>'<option value="'+esc(x.id)+'" '+((l.related||'').split(',').includes(x.id)?'selected':'')+'>'+esc(x.name)+'</option>').join('')}</select></label></details>
  <datalist id="subOptions"></datalist>
  <div class="strip" id="strip">${l.slides.map((_,i)=>'<button class="'+(i===at?'primary':'')+'">'+(i+1)+'</button>').join('')}</div>
  <div class="row"><button id="left" aria-label="მარცხნივ">←</button><button id="add">＋ ახალი</button><button id="dup">ასლი</button><button id="del" class="bad">წაშლა</button><button id="right" aria-label="მარჯვნივ">→</button></div>
@@ -1772,8 +1895,13 @@ function editor(){
  ${s.type==='both'?'<label>წარწერა<select id="placement">'+options({below:'ფოტოს ქვემოთ',above:'ფოტოს ზემოთ',overlay:'ფოტოზე'},s.placement||'below')+'</select></label>':''}
  ${s.type in drills&&s.type!=='card'?'<label>'+({match:'თითო წყვილი ხაზზე, მაგ. 3²=9',order:'სწორი რიგი, თითო ელემენტი ხაზზე',steps:'თითო ნაბიჯი ხაზზე',spot:'ცენტრი X,Y და რადიუსი პროცენტებში, მაგ. 50,40,12'}[s.type]||'მისაღები პასუხები, თითო ხაზზე')+'<textarea id="task">'+esc(s.task)+'</textarea></label>':''}
  ${graded(s)?'<label>მინიშნება შეცდომისას<input id="hintText" value="'+esc(s.hint)+'"></label>':''}
+ ${s.type==='widget'?'<section id="builder"></section>':''}
  <label>გადასვლა<select id="effect">${options(effects,s.effect)}</select></label>
- <div class="row"><button id="preview" class="outline">წინასწარი ნახვა</button><button id="commit" class="primary">შენახვა</button></div>`);
+ <div class="row editorActions"><button id="preview" class="outline">წინასწარი ნახვა</button><button id="commit" class="primary">შენახვა</button></div>`);
+ if(homeUI){
+  $('studioBack').onclick=()=>{if(confirm('გახვიდე შენახვის გარეშე?'))studio()};
+  if(s.type==='widget')mountSettings(s);
+ }
  const suggest=()=>{$('subOptions').innerHTML=subNames(l.cat.trim()).map(x=>'<option value="'+esc(x)+'"></option>').join('')};
  suggest();
  $('related').onchange=e=>l.related=[...e.target.selectedOptions].map(x=>x.value).join(',');
@@ -1787,6 +1915,7 @@ function editor(){
  }
  $('type').onchange=e=>{
  s.type=e.target.value;s.art='';
+ if(s.type==='widget')s.widget??=widgetConfig('tri');else delete s.widget;
  if(!['image','both','spot'].includes(s.type)){delete s.src;delete s.small}
  if(s.type==='quiz'){s.answers??=['','',''];s.key??=0}
  editor();
@@ -1815,6 +1944,8 @@ function editor(){
  l.name=l.name.trim();l.cat=l.cat.trim();l.subcategory=l.subcategory?.trim()||'ზოგადი';
  if(l.cat==='All')return alert('საგანს დაარქვი სხვა სახელი. All ყველა საგანს აერთიანებს.');
  if(valid(l))return true;
+ const issue=l.slides.findIndex(x=>x.type==='widget'&&!validWidget(x.widget));
+ if(issue>=0)return alert('შეავსე მოდელის ყველა ველი · სლაიდი '+(issue+1));
  alert('შეავსე თემა, საგანი და ყველა სლაიდის სათაური, ფოტოს აღწერა ან ტესტის სამი პასუხი.');return false;
  }
  $('preview').onclick=()=>{
@@ -1909,7 +2040,7 @@ function paintBar(){
 function showEmpty(){navChanged();
  empty=true;paintMark();
  $('category').textContent=cat;
- $('page').innerHTML='<div class="content"><p>ამ კატეგორიაში ჯერ გაკვეთილი არ არის.</p><button class="gold" id="firstLesson">＋ გაკვეთილი</button></div>';
+ $('page').innerHTML='<div class="content"><p>ამ კატეგორიაში ჯერ გაკვეთილი არ არის.</p><button class="gold" id="firstLesson">＋ ცარიელი გაკვეთილი</button></div>';
  $('firstLesson').hidden=!canEditLessons;
  $('firstLesson').onclick=()=>edit({cat,name:'',slides:[page('','')]});
  $('track').replaceChildren();$('controls').hidden=true;
@@ -2175,6 +2306,7 @@ function outline(){
 }
 contentsBtn.onclick=outline;
 window.feed={refresh(){
+ if(homeUI&&byId('creatorActions'))byId('creatorActions').hidden=!canEditLessons;
  const old=profileKey;loadPrefs();if(old!==profileKey){changeProfile()}else if(canEditLessons||cloud)catalog();
  $('account').hidden=!canEditLessons||!!reading;
  if(empty&&!preview)showEmpty();
@@ -2184,7 +2316,20 @@ document.getElementById('myStudy').onclick=dashboard;
 window.addEventListener?.('hashchange',followLink);
 window.addEventListener?.('online',()=>{synchronize();catalog()});
 window.addEventListener?.('pagehide',()=>{if(currentUser&&cloud){store(false);synchronize()}});
-if(homeUI){initMenu();installNav()}
+if(homeUI){
+ const actions=byId('creatorActions');
+ if(actions){
+  actions.hidden=!canEditLessons&&!window.homeDemo;
+  function openCreator(mine){
+   if(!canEditLessons)return;
+   leave();scopePath=[];trail=[];reading=null;showStream();render();studio();
+   if(mine)$('shelfHead').scrollIntoView({block:'start'});
+  }
+  byId('makeLesson').onclick=()=>openCreator(false);
+  byId('myLessons').onclick=()=>openCreator(true);
+ }
+ initMenu();installNav()
+}
 ready=true;
 start().then(()=>{if(homeUI){launch();return}if(!epoch){followLink();if(cat&&!location.hash?.startsWith('#slide='))offerResume()}});
 })(()=>state.categories);

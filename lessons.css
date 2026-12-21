@@ -187,3 +187,24 @@ label input,label textarea,label select{color:var(--text)}
 #page .experiment~.labTest{justify-content:center;font-weight:bold}
 #page .content:has(.experiment) h1{font-size:clamp(18px,2.6vh,24px);margin:0 0 8px}
 #page .content:has(.experiment) p{font-size:.87em}
+
+#panel:has(.makerGrid),#panel:has(#commit){padding:16px}
+#panel .makerHead{font-size:15px;font-weight:700;margin:20px 0 10px}
+#panel .makerGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#panel .makerGrid button{background:linear-gradient(130deg,var(--surface-2),var(--surface));border:1px solid var(--border);display:flex;padding:10px;min-height:64px;justify-content:start;font-size:13px;overflow-wrap:anywhere}
+#panel .makerGrid svg{width:26px;height:26px;flex:none;stroke:var(--gold-bright);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#panel #create{flex:auto;font-size:14px}
+#panel #mine{font-size:13px;overflow-wrap:anywhere}
+#panel #studioBack{padding:0;min-height:32px;justify-content:start}
+#panel #builder{padding:12px;border:1px solid var(--border);border-radius:16px;background:var(--surface);margin-bottom:15px}
+#builder strong{float:right;color:var(--gold-bright)}
+#builder input[type=range]{padding:0;accent-color:var(--gold);height:30px;touch-action:none}
+#builder .eventRow{display:grid;grid-template-columns:1fr 2fr 36px;align-items:center;gap:4px}
+#builder .eventRow textarea{min-height:78px}
+#builder .eventRow :is(input,textarea){padding:6px;font-size:13px}
+#panel .editorActions{position:sticky;bottom:-16px;background:var(--paper,#1b1916);border-top:1px solid var(--border);padding:10px 0;margin:0;font-size:13px}
+.editorActions button{flex:auto}
+#panel:has(#commit) summary{font-size:13px;color:var(--gold-bright);padding:10px 0;cursor:pointer}
+#panel .widgetDemo{margin:0 -6px}
+#panel .widgetDemo .labKey{font-size:11px}
+#panel .widgetDemo .labInfo{overflow-wrap:anywhere}
