@@ -72,12 +72,401 @@ function art(kind){
  <circle r="86" fill="url(#shade)"/>${ring?`<g clip-path="url(#front)">${bands}</g>`:earth?'':'<ellipse rx="180" ry="96" fill="none" stroke="#ffdc99" stroke-dasharray="5 4"/><circle cx="180" r="7" fill="white"/>'}`}</g></svg>`;
 }
 // Only lightweight reading state lives in localStorage. Photos use IndexedDB.
-let state={pages:{},pos:{},saved:{},notes:{},passed:{},large:false};
-try{Object.assign(state,JSON.parse(localStorage.getItem('gefre.slides.v1')))}catch{}
+// Enable only after applying the migration in a separate Supabase project.
+const cloud=window.ACADEMY_CLOUD===true;
+const ownerId=()=>currentUser?.id||'guest';
+const dataKey=()=> 'gefre.slides.v1'+(currentUser?'.'+currentUser.id:'');
+function blankState(){return {pages:{},pos:{},saved:{},notes:{},passed:{},large:false,days:{},seen:{},errors:{},review:{},reports:{},resume:{},known:{},less:{},correct:{}}}
+function readState(){
+ const data=blankState();try{Object.assign(data,JSON.parse(localStorage.getItem(dataKey())))}catch{}return data;
+}
+let syncStatus=cloud?'ლოკალური ასლი':'ამ მოწყობილობაზე',syncTimer,syncing=false,epoch=0,ready=false,change=0;
+function saveLocal(){
+ localStorage.setItem(dataKey(),JSON.stringify(state));
+ localStorage.setItem(profileKey,JSON.stringify(prefs));
+}
+function dirty(){
+ if(!cloud||!currentUser)return;
+ change++;state.pending=true;
+ clearTimeout(syncTimer);syncTimer=setTimeout(()=>synchronize(),1600);
+}
+function status(t){syncStatus=t;if($('syncInfo'))$('syncInfo').textContent=t}
+function restore(row){
+ state={...blankState(),...row.payload.state,rev:row.rev,pending:false};
+ prefs=row.payload.prefs;saveLocal();runs.clear();if(savedMode)drawSaved();else if(!empty&&!preview)render();
+}
+async function synchronize(manual=false){
+ if(!cloud||!sbClient||!currentUser||syncing||!ready)return;
+ const owner=currentUser.id,token=epoch;
+ syncing=true;status('სინქრონიზაცია…');
+ try{
+  const table=()=>sbClient.from('academy_progress');
+  const {data:row,error}=await table().select('rev,payload').eq('owner',owner).maybeSingle();
+  if(token!==epoch)return;
+  if(error)throw error;
+  if(row&&row.rev!==(state.rev||0)){
+   if(!state.pending){restore(row);status('განახლდა ანგარიშიდან');if(manual)dashboard();return}
+   status('ორი განსხვავებული ასლი · გახსენი სინქრონიზაცია');
+   if(!manual)return;
+   modal('აირჩიე ასლი','<p>არჩეული ასლი ჩაანაცვლებს მეორეს. ადგილობრივი სარეზერვო ასლი დარჩება ბრაუზერში.</p><div id="versions"></div>');
+   const backup=()=>localStorage.setItem(dataKey()+'.backup.'+Date.now(),JSON.stringify({local:{state,prefs},remote:row}));
+   el($('versions'),'ანგარიშიდან აღდგენა',()=>{backup();restore(row);dashboard()});
+   el($('versions'),'ამ მოწყობილობის ასლის ატვირთვა',()=>{backup();state.rev=row.rev;store();dashboard()});return;
+  }
+  if(state.pending||!row){
+   const stamp=change,rev=(row?.rev||0)+1,payload=structuredClone({state,prefs});
+   const write=row?table().update({rev,payload}).eq('owner',owner).eq('rev',row.rev):table().insert({owner,rev,payload});
+   const result=await write.select('rev').single();
+   if(epoch!==token)return;
+   if(result.error)throw result.error;
+   state.rev=rev;state.pending=stamp!==change;saveLocal();
+  }
+  status('სინქრონიზებულია');
+ }catch{if(token===epoch)status('სინქრონიზაცია ვერ მოხერხდა · ასლი ბრაუზერშია')}
+ finally{if(token===epoch){syncing=false;if(change&&state.pending&&syncStatus==='სინქრონიზებულია')syncTimer=setTimeout(()=>synchronize(),2000)}}
+}
+async function catalog(){
+ const token=epoch;
+ let packs=[],own=[],published=[];
+ try{packs=await dbCall('getAll',undefined,true)}catch{}
+ if(canEditLessons)try{own=await dbCall('getAll')}catch{}
+ if(cloud&&sbClient)try{
+  const {data,error}=await sbClient.from('academy_lessons').select('id,body').eq('stage','published');
+  if(!error)published=data.map(row=>({...row.body,id:'pub-'+row.id}));
+ }catch{}
+ if(token!==epoch)return;
+ const merged=new Map(examples.map(l=>[l.id,l]));
+ for(const l of [...packs,...published,...own])if(!examples.some(e=>e.id===l.id)){try{if(valid(l))merged.set(l.id,l)}catch{}}
+ lessons=[...merged.values()];runs.clear();
+ const current=merged.get(active.id);
+ if(!preview&&!savedMode&&!empty&&current){active=current;index=Math.min(index,current.slides.length-1);render()}
+ paintBar();paintBottom();
+}
+async function changeProfile(){
+ epoch++;syncing=false;clearTimeout(syncTimer);change=0;ready=false;
+ panel.close();$('zoom').close();closeNote();lock(false);editing=preview=reading=null;trail=[];runs.clear();
+ $('continue').replaceChildren();savedList.replaceChildren();savedSearchInput.value='';saveModalNoteInput.value='';
+ state=readState();lessons=[...examples];cat=sub='';showStream();active=lessons[0];index=0;render();
+ const token=epoch;ready=true;status('ამ მოწყობილობაზე');
+ await Promise.all([synchronize(),catalog()]);
+ if(token===epoch){followLink();if(!location.hash?.startsWith('#slide=')&&state.cat){const a=state.resume['@'+state.cat];if(locate(a))resumeButton($('continue'),state.cat)}}
+}
+async function queueStudio(){
+ const token=epoch;
+ modal('გაკვეთილების განხილვა','<div id="queue"></div>');
+ const box=$('queue');
+ const {data,error}=await sbClient.from('academy_lessons').select('*').eq('stage','pending');
+ if(token!==epoch)return;
+ if(error){box.textContent='შეამოწმე ბაზის პარამეტრები';return}
+ if(!data.length)box.textContent='განსახილველი მასალა არ არის.';
+ for(const row of data){
+  try{if(!valid(row.body))continue}catch{continue}
+  el(box,row.body.name+' · დათვალიერება',()=>{
+   preview={active,index,queue:true};panel.close();lock(true);choose({...row.body,id:'pub-'+row.id},0);
+  });
+  if(isAdminUser)for(const [stage,label] of [['published','გამოქვეყნება'],['rejected','უარყოფა']])el(box,label,async()=>{
+   if(!confirm(row.body.name+' · '+label+'?'))return;
+   const {error}=await sbClient.from('academy_lessons').update({stage}).eq('id',row.id).eq('stage','pending').select('id').single();
+   if(error)return alert('ცვლილება ვერ შესრულდა');await catalog();queueStudio();
+  });
+ }
+ if(isAdminUser){
+  const {data}=await sbClient.from('academy_reports').select('slide,note').limit(100);
+  for(const r of data||[]){const line=document.createElement('p');line.textContent=r.slide+' · '+r.note;box.append(line)}
+ }
+}
+async function submitLesson(l){
+ if(!confirm('გაიგზავნოს განსახილველად? დამტკიცების შემდეგ გაკვეთილი საჯარო იქნება.'))return;
+ const {error}=await sbClient.from('academy_lessons').insert({owner:currentUser.id,body:l});
+ alert(error?'ვერ გაიგზავნა · შეამოწმე ზომა და წვდომა':'გაიგზავნა განსახილველად');
+}
+
+
+const drills={input:'პასუხის ჩაწერა',blank:'გამოტოვებული სიტყვა',match:'წყვილები',order:'დალაგება',spot:'ფოტოზე მონიშვნა',steps:'ნაბიჯები',card:'ორმხრივი ბარათი'};
+const graded=s=>['quiz','input','blank','match','order','spot'].includes(s.type);
+const lines=s=>String(s.task||'').split('\n').map(x=>x.trim()).filter(Boolean);
+const normalize=x=>String(x).trim().normalize().toLowerCase().replace(/\s/g,'').replace('−','-').replace(',','.');
+function taskOK(s){
+ const a=lines(s);
+ if(s.type==='spot')return !!s.src&&a.length===1&&/^\d{1,3} *, *\d{1,3} *, *\d{1,3}$/.test(a[0])&&a[0].split(',').every((x,i)=>+x<=100&&(i<2||+x>0));
+ if(s.type==='match')return a.length>=2&&a.every(x=>x.split('=').length===2&&x.split('=').every(filled))&&new Set(a.map(x=>x.split('=')[1].trim())).size===a.length;
+ if(s.type==='order')return a.length>=2&&new Set(a).size===a.length;
+ if(s.type==='card')return filled(s.text);
+ return !(s.type in drills)||!!a.length;
+}
+function exercise(type,title,task,text=''){return {...page(title,text),type,task}}
+const workshop={id:'practice',cat:'მათემატიკა',subcategory:'ხარისხები',name:'ხარისხები • პრაქტიკა',slides:[
+ exercise('card','რას ნიშნავს 2⁻³?','','2⁻³ = 1/2³ = 1/8'),
+ exercise('steps','რატომ მივიღეთ 1/8?','2¹ = 2\n2⁰ = 2 ÷ 2 = 1\n2⁻¹ = 1 ÷ 2 = 1/2\n2⁻² = 1/4\n2⁻³ = 1/8'),
+ exercise('input','რას უდრის 4⁻²?','1/16\n0.0625','4⁻² = 1/(4 × 4) = 1/16'),
+ exercise('blank','5⁰ = ___','1','5¹ ÷ 5 = 1'),
+ exercise('match','შეაწყვილე ტოლი მნიშვნელობები','3²=9\n3⁰=1\n3⁻²=1/9'),
+ exercise('order','დაალაგე ზრდადობით','2⁻²\n2⁰\n2²'),
+ {...exercise('spot','შეეხე ¼-ის შესაბამის მონაკვეთს','12,50,13','პირველი ნაწილი ოთხიდან ერთია.'),alt:'ოთხ თანაბარ ნაწილად დაყოფილი ზოლი, მარცხენა მეოთხედი ოქროსფერია',src:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAyAAAADICAIAAACf7RJNAAAEGUlEQVR4nO3YwUkDURRAUSOxiVSQVUgRwQ5swbWkgWADknVasAOxHpvIxp0IGgjkTgbHc3Yz/y/e4i0uf7ZeLW8AAOjcjj0AAMDUCCwAgJjAAgCIzb9/vL0+jzUH03D/sPv5015xIXvFEOwVQ/jaKy9YAAAxgQUAEBNYAACx+amDu4/3a87B33VcbM6//Pj0MtwkTMlhvz3/sr3iTPaKIfy6V16wAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAICawAABiAgsAIDY/dXBcbK45B//EYb8dewQmyF4xBHvFJbxgAQDEBBYAQExgAQDEZuvVcuwZAAAmxQsWAEBMYAEAxD4BmkUgzrWIfJwAAAAASUVORK5CYII='}
+]};
+examples.find(x=>x.id==='powers').slides.at(-1).hint='მინუსი მაჩვენებელშია. 5² ჯერ გამოთვალე და შემდეგ აიღე მისი შებრუნებული რიცხვი.';
+examples.find(x=>x.id==='powers').related='zero-power,fraction-sub';
+examples.find(x=>x.id==='fraction-sub').related='powers';
+examples.find(x=>x.id==='zero-power').related='powers';
+examples.push(workshop);
+const dayKey=(date=new Date())=>[date.getFullYear(),date.getMonth()+1,date.getDate()].join('-');
+function daily(){return state.days[dayKey()]??={sec:0,seen:{},topics:{},right:0,total:0}}
+function address(l=active,i=index){return {id:l.id,k:keyOf(l,i),i}}
+function locate(a){
+ const l=lessons.find(x=>x.id===a?.id);if(!l)return;
+ const i=l.slides.findIndex((_,j)=>keyOf(l,j)===a.k);if(i>=0)return {l,i};
+}
+function recordView(){
+ const d=daily(),a=address();
+ d.seen[a.k]=1;d.topics[active.id]=1;
+ state.seen[a.k]=Date.now();
+ if(index>0||active.slides.length===1)state.resume['@'+active.cat]=a;
+}
+function progress(l){
+ const keys=l.slides.map((_,i)=>keyOf(l,i));
+ if(keys.some(k=>state.errors[k]||state.review[k]))return 'გასამეორებელი';
+ if(state.known[l.id]||state.passed[l.id])return 'ათვისებული';
+ return keys.some(k=>state.seen[k])?'დაწყებული':'ახალი';
+}
+function percent(items){
+ const unique=[...new Set(items)];
+ return Math.round(100*unique.filter(l=>progress(l)==='ათვისებული').length/(unique.length||1))+'%';
+}
+function ranked(list,avoid){
+ const a=shuffle(list,avoid);
+ if(state.smart===false)return a;
+ const affinity=new Map();
+ for(const l of list)if(l.slides.slice(1).some((_,j)=>state.seen[keyOf(l,j+1)]))affinity.set(l.cat,(affinity.get(l.cat)||0)+1);
+ const weight=l=>{
+  const status=progress(l),pref=state.less[l.id]?0.08:1;
+  const due=l.slides.some((_,i)=>state.review[keyOf(l,i)]?.due<=Date.now());
+  return pref*(due?8:status==='ახალი'?4:status==='გასამეორებელი'?3:status==='დაწყებული'?2:1)*(1+Math.min(3,affinity.get(l.cat)||0)/4);
+ };
+ const order=a.map(l=>({l,r:Math.random()**(1/weight(l))})).sort((x,y)=>y.r-x.r).map(x=>x.l);
+ if(order.length>1&&order[0].id===avoid)order.push(order.shift());
+ return order;
+}
+function el(parent,label,fn,cls='learnBtn'){
+ const b=document.createElement('button');b.textContent=label;b.className=cls;b.onclick=fn;parent.append(b);return b;
+}
+function openRef(a){const p=locate(a);if(p)resumeAt(p.l,p.i);else message('გაკვეთილი მიუწვდომელია')}
+function resumeButton(where,name){
+ const a=state.resume['@'+name],p=locate(a);
+ if(!p)return;
+ return el(where,'გააგრძელე · '+p.l.name+' · '+(p.i+1)+'/'+p.l.slides.length,()=>openRef(a));
+}
+let resumeTimer,trail=[];
+function offerResume(){
+ clearTimeout(resumeTimer);const bar=$('continue');bar.replaceChildren();
+ if(cat&&resumeButton(bar,cat))resumeTimer=setTimeout(()=>bar.replaceChildren(),5500);
+}
+function related(l){
+ const ids=(l.related||'').split(',');
+ return lessons.filter(x=>x!==l&&(ids.includes(x.id)||x.cat===l.cat&&subOf(x)===subOf(l)));
+}
+function connectLessons(){
+ modal('დაკავშირებული თემები','<div id="links"></div>');
+ const box=$('links');
+ for(const l of related(active))el(box,l.name,()=>{
+  trail.push({...address(),cat,sub,reading});resumeAt(l,0);
+ });
+ if(!box.children.length)box.textContent='ამ თემას ჯერ არ აქვს კავშირები.';
+}
+function backToLesson(){
+ const a=trail.pop(),p=locate(a);if(!p)return;
+ cat=a.cat;sub=a.sub;reading=a.reading;choose(p.l,p.i,true);
+}
+function answer(ok,s,output,wrong=''){
+ output.replaceChildren();
+ const msg=document.createElement('p');
+ msg.textContent=ok?'სწორია! '+(s.text||''):'კიდევ სცადე. '+(s.hint||s.text||'დაუბრუნდი ახსნას და გადაამოწმე პასუხი.');
+ msg.className=ok?'good':'bad';output.append(msg);
+ if(!preview){
+  const d=daily(),a=address(),k=a.k;
+  d.total++;if(ok)d.right++;
+  if(ok){
+   state.correct[k]=true;delete state.errors[k];delete state.review[k];
+   const tests=active.slides.map((s,i)=>graded(s)?keyOf(active,i):null).filter(Boolean);
+   if(tests.length&&tests.every(x=>state.correct[x]))state.passed[active.id]=true;
+  }else{
+   delete state.known[active.id];delete state.correct[k];delete state.passed[active.id];
+   state.errors[k]={...a,wrong:String(wrong).slice(0,140),count:(state.errors[k]?.count||0)+1};
+   state.review[k]={...a,due:Date.now()+86400000};
+   el(output,'თავიდან ამიხსენი',()=>{trail.push({...a,cat,sub,reading});resumeAt(active,0)});
+   el(output,'მსგავსი მაგალითი',()=>similar(s));
+  }
+  store();
+ }
+ output.scrollIntoView({block:'nearest'});
+}
+function similar(s){
+ if(['powers','practice','zero-power'].includes(active.id)){
+  const x=2+Math.floor(Math.random()*8),zero=active.id==='zero-power'||s.type==='blank';
+  modal('ივარჯიშე','<h2>'+x+(zero?'⁰':'⁻²')+' = ?</h2><input id="try" aria-label="პასუხი"><button id="verify">შემოწმება</button><p id="hint" role="status"></p>');
+  $('verify').onclick=()=>{$('hint').textContent=normalize($('try').value)===(zero?'1':'1/'+(x*x))?'სწორია!':zero?'გაიხსენე ნულოვანი ხარისხის წესი':'აიღე 1 და გაყავი '+x+'²-ზე.'};return;
+ }
+ const other=lessons.filter(l=>l.cat===active.cat).flatMap(l=>l.slides.map((x,i)=>x!==s&&graded(x)?address(l,i):null)).find(Boolean);
+ if(other){trail.push({...address(),cat,sub,reading});openRef(other)}else recall();
+}
+function renderTask(s,a){
+ const box=a.querySelector('.content');box.replaceChildren();
+ const h=document.createElement('h1');h.textContent=s.title;box.append(h);
+ const area=document.createElement('div'),out=document.createElement('div');out.setAttribute('role','status');box.append(area,out);
+ const data=lines(s),check=(ok,x)=>answer(ok,s,out,x);
+ const write=(txt)=>{const p=document.createElement('p');p.textContent=txt;area.append(p);return p};
+ if(s.type==='input'||s.type==='blank'){
+  const input=document.createElement('input');input.placeholder='ჩაწერე პასუხი';input.maxLength=150;area.append(input);
+  const submit=()=>{if(input.value.trim())check(data.some(x=>normalize(x)===normalize(input.value)),input.value)};
+  input.onkeydown=e=>{if(e.key==='Enter')submit()};el(area,'შემოწმება',submit);
+ }else if(s.type==='card'){
+  let open=false;const b=el(area,'პასუხის ნახვა',()=>{open=!open;b.textContent=open?s.text:'პასუხის ნახვა'},'learnBtn flipCard');
+ }else if(s.type==='steps'){
+  let n=0;const b=el(area,'შემდეგი ნაბიჯი',()=>{area.insertBefore(write(data[n++]),b);if(n===data.length){b.remove();if(s.text)write(s.text)}});
+ }else if(s.type==='match'){
+  const pairs=data.map(x=>x.split('=').map(v=>v.trim())),values=shuffle(pairs.map(x=>x[1]),null);
+  const fields=pairs.map(([x])=>{const label=document.createElement('label');label.textContent=x;
+   const select=document.createElement('select');select.innerHTML='<option value="">აირჩიე</option>'+values.map(v=>'<option>'+esc(v)+'</option>').join('');
+   label.append(select);area.append(label);return select});
+  el(area,'შემოწმება',()=>{if(fields.every(x=>x.value))check(fields.every((x,i)=>x.value===pairs[i][1]),fields.map(x=>x.value).join(', '))});
+ }else if(s.type==='order'){
+  const selected=[];function draw(){
+   area.replaceChildren();write(selected.join(' → ')||'შეეხე სწორი თანმიმდევრობით');
+   for(const x of shuffle(data.filter(x=>!selected.includes(x)),null))el(area,x,()=>{selected.push(x);draw()});
+   if(selected.length===data.length)el(area,'შემოწმება',()=>check(data.every((x,i)=>x===selected[i]),selected.join(' → ')));
+   el(area,'თავიდან',()=>{selected.length=0;out.replaceChildren();draw()});
+  }draw();
+ }else if(s.type==='spot'){
+  const img=document.createElement('img');img.src=s.src;img.alt=s.alt;img.className='target';area.append(img);
+  const [x,y,r]=data[0].split(',').map(Number);
+  img.onclick=e=>{const rect=img.getBoundingClientRect();check(Math.hypot(100*(e.clientX-rect.left)/rect.width-x,100*(e.clientY-rect.top)/rect.height-y)<=r,'მონიშნული ადგილი')};
+ }
+}
+function enrich(s,a){
+ if(s.type in drills)renderTask(s,a);
+ const bar=$('return');bar.replaceChildren();
+ if(preview)return;
+ if(trail.length)el(bar,'‹ დაბრუნება · '+(locate(trail.at(-1))?.l.name||'გაკვეთილი'),backToLesson);
+ const box=a.querySelector('.content');
+ if(box&&related(active).length){
+  const p=box.querySelector('p');
+  if(p&&s.type==='text'&&active.id==='powers'&&p.textContent?.includes('3⁰')){
+   const chunks=p.textContent.split('3⁰');p.replaceChildren(chunks.shift());
+   for(const chunk of chunks){el(p,'3⁰',()=>{trail.push({...address(),cat,sub,reading});resumeAt(lessons.find(l=>l.id==='zero-power'),0)},'term');p.append(chunk)}
+  }
+  el(box,'დაკავშირებული თემები ↗',connectLessons,'related');
+ }
+}
+
+
+function dashboard(){
+ closeAuthModal();modal('ჩემი სწავლა','<div id="hub"></div>');
+ const hub=$('hub'),d=daily();let streak=0;
+ const date=new Date();if(!d.sec&&!d.total&&!Object.keys(d.seen).length)date.setDate(date.getDate()-1);
+ while(state.days[dayKey(date)]&&Object.keys(state.days[dayKey(date)].seen).length){streak++;date.setDate(date.getDate()-1)}
+ const stats=[['წუთი',Math.floor(d.sec/60)],['ნანახი თემა',Object.keys(d.topics).length],['სლაიდი',Object.keys(d.seen).length],['სიზუსტე',d.total?Math.round(100*d.right/d.total)+'%':'—'],['სწორი პასუხი',d.right+' / '+d.total],['დღე ზედიზედ',streak]];
+ hub.innerHTML='<p class="hint">დღეს · '+esc(currentUser?.email||'სტუმარი')+'</p><div class="metrics">'+stats.map(([name,value])=>'<div><strong>'+value+'</strong>'+name+'</div>').join('')+'</div><p class="hint" id="syncInfo">'+esc(syncStatus)+'</p>';
+ el(hub,'შეცდომების რვეული · '+Object.keys(state.errors).length,()=>notebook('errors'));
+ el(hub,'გასამეორებელი · '+Object.keys(state.review).length,()=>notebook('review'));
+ el(hub,'ჩემი შეტყობინებები · '+Object.keys(state.reports).length,()=>notebook('reports'));
+ el(hub,'ოფლაინ შენახვა',downloads);
+ el(hub,'ჭკვიანი არევა · '+(state.smart===false?'გამორთულია':'ჩართულია'),()=>{state.smart=state.smart===false;runs.clear();store();dashboard()});
+ if(currentUser&&cloud)el(hub,'სინქრონიზაცია',()=>synchronize(true));
+ if(canEditLessons)el(hub,'სტუდია',studio);
+ for(const name of Object.keys(state.resume))resumeButton(hub,name.slice(1));
+}
+function notebook(type){
+ modal(({errors:'შეცდომების რვეული',review:'გამეორება',reports:'შეტყობინებები'})[type],'<div id="list"></div>');
+ const box=$('list');el(box,'‹ ჩემი სწავლა',dashboard);
+ const items=Object.values(state[type]).sort((a,b)=>a.due-b.due);
+ if(!items.length)box.append('ჯერ ცარიელია');
+ for(const a of items){
+  const p=locate(a);
+  const label=p?p.l.name+' · '+(p.i+1)+'\n'+(p.l.slides[p.i].title||p.l.slides[p.i].alt):'მასალა ამ მოწყობილობაზე არ არის';
+  el(box,label+(a.wrong?'\n'+a.wrong+' · '+a.count+' შეცდომა':'')+(a.due?'\n'+(a.due<=Date.now()?'დღეს':new Date(a.due).toLocaleDateString('ka-GE')):'')+(a.note?'\n'+a.note:''),()=>openRef(a));
+  if(type==='review')el(box,'გამეორებულია ✓',()=>{delete state.review[a.k];store();notebook(type)},'related');
+ }
+}
+function feedback(kind){
+ const a=address(),id=active.id;
+ if(kind==='known'){
+  if(state.known[id])delete state.known[id];else state.known[id]=true;
+ }else if(kind==='less'){
+  if(state.less[id])delete state.less[id];else state.less[id]=true;
+ }else state.review[a.k]={...a,due:Date.now()+(kind==='later'?86400000:0)};
+ store();panel.close();message('დამახსოვრებულია');
+ if(kind==='help')connectLessonsOrExplain();
+}
+function connectLessonsOrExplain(){
+ const s=active.slides[index];
+ modal('ახსნა','<p>'+esc(s.hint||s.text||s.alt||'დაიწყე პირველი სლაიდიდან')+'</p><div id="links"></div>');
+ el($('links'),'თავიდან ამიხსენი',()=>{trail.push({...address(),cat,sub,reading});resumeAt(active,0)});
+ if(related(active).length)el($('links'),'დაკავშირებული თემები',connectLessons);
+}
+function shareSlide(){
+ if(active.id.startsWith('local-')||location.protocol==='file:')return message('გაზიარებისთვის ჯერ გამოაქვეყნე გაკვეთილი');
+ const url=location.href.split('#')[0]+'#slide='+encodeURIComponent(keyOf());
+ modal('გააზიარე სლაიდი','<input readonly id="url" value="'+esc(url)+'"><button id="copyUrl">ბმულის კოპირება</button>');
+ $('copyUrl').onclick=async()=>{try{await navigator.clipboard.writeText(url);panel.close();message('ბმული დაკოპირდა')}catch{$('url').select()}};
+}
+function followLink(){
+ if(!location.hash?.startsWith('#slide='))return;
+ let k;try{k=decodeURIComponent(location.hash.slice(7))}catch{return}
+ for(const l of lessons){
+  const i=l.slides.findIndex((_,n)=>keyOf(l,n)===k);
+  if(i>=0){resumeAt(l,i);return}
+ }
+ message('სლაიდი ჯერ ვერ მოიძებნა');
+}
+function report(){
+ const a=address(),user=currentUser?.id,send=cloud&&user;
+ modal('შეცდომის შეტყობინება','<textarea id="issue" maxlength="800" placeholder="რა არის შესასწორებელი?"></textarea><button id="send">'+(send?'ადმინისტრატორთან გაგზავნა':'ჩემთან შენახვა')+'</button>');
+ $('send').onclick=async()=>{
+  const note=$('issue').value.trim();if(!note)return;
+  state.reports[a.k]={...a,note};store();panel.close();
+  if(send){const {error}=await sbClient.from('academy_reports').insert({owner:user,slide:a.k,note});message(error?'ვერ გაიგზავნა · შენახულია შენთან':'გაიგზავნა')}
+  else message('შენახულია შენთან');
+ };
+}
+function downloads(){
+ modal('ოფლაინ სწავლა','<p class="hint">არჩეული მასალა შეინახება ამ ბრაუზერში. აპის ოფლაინ გახსნას სჭირდება HTTPS და პირველად ინტერნეტით ჩატვირთვა.</p><div id="packs"></div>');
+ const box=$('packs');
+ const save=async list=>{
+  try{
+   const owner=profileKey;
+   for(const l of list){if(owner!==profileKey)return;await dbCall('put',{...l,offline:true},true)}
+   if(owner!==profileKey)return;
+   panel.close();message('შენახულია · '+list.length+' თემა');
+  }catch{alert('შენახვა ვერ დასრულდა. შეამოწმე თავისუფალი ადგილი.')}
+ };
+ if(!empty&&!active.id.startsWith('local-')){
+  const list=lessons.filter(x=>x.cat===active.cat&&!x.id.startsWith('local-'));
+  el(box,'თემა · '+active.name,()=>save([active]));
+  el(box,'ქვეთავი · '+subOf(active),()=>save(list.filter(x=>subOf(x)===subOf(active))));
+  el(box,'საგანი · '+active.cat,()=>save(list));
+ }
+ dbCall('getAll',undefined,true).then(list=>{for(const l of list)el(box,'✓ '+l.name+' · ასლის წაშლა',async()=>{await dbCall('delete',l.id,true);downloads()})}).catch(()=>box.append('საცავი მიუწვდომელია'));
+}
+function picture(img,size){
+ const scale=Math.min(1,size/Math.max(img.naturalWidth,img.naturalHeight));
+ const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.naturalWidth*scale));c.height=Math.max(1,Math.round(img.naturalHeight*scale));
+ c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+ return c.toDataURL('image/webp',0.91);
+}
+let lastInteraction=Date.now(),tick=Date.now();
+for(const evt of ['pointerdown','keydown','wheel','touchstart'])document.addEventListener(evt,()=>lastInteraction=Date.now(),true);
+if(typeof setInterval==='function')setInterval(()=>{
+ const now=Date.now(),elapsed=Math.min(6,Math.round((now-tick)/1000));tick=now;
+ if(!document.hidden&&!panel.open&&!isAnyModalOpen()&&!preview&&!empty&&!savedMode&&now-lastInteraction<60000){
+  daily().sec+=elapsed;store(!syncing&&syncStatus==='სინქრონიზებულია'&&daily().sec%30<5);
+ }
+},5000);
+
+
+let state=readState();
 let lessons=[...examples],cat='',sub='',active=lessons[0],index=0,preview=null,editing,at=0,timer;
 const panel=$('panel'),reader=$('reader');
 function message(s){clearTimeout(timer);$('toast').textContent=s;timer=setTimeout(()=>$('toast').textContent='',2800)}
-function store(){try{localStorage.setItem('gefre.slides.v1',JSON.stringify(state));return true}catch{message('ბრაუზერმა პროგრესი ვერ შეინახა')}}
+function store(push=true){try{if(push)dirty();saveLocal();return true}catch{message('ბრაუზერმა პროგრესი ვერ შეინახა')}}
 // One stable shuffle per round. Keep nearby rounds for reverse swipes without
 // growing the DOM or retaining an unbounded history of the feed.
 let historyWindow={current:null,before:[],after:[]};
@@ -88,7 +477,7 @@ function nextRound(list,direction){
  const to=forward?historyWindow.before:historyWindow.after;
  let order=from.pop();
  if(!order){
-  order=shuffle(list,active.id);
+  order=ranked(list,active.id);
   if(!forward)order.reverse();
  }
  to.push(list);
@@ -111,7 +500,7 @@ function loadPrefs(){
  for(const key of runs.keys())if(key!=='["",""]')runs.delete(key);
 }
 function persistPrefs(){
- try{localStorage.setItem(profileKey,JSON.stringify(prefs));return true}
+ try{dirty();saveLocal();return true}
  catch{message('ბრაუზერმა ცვლილება ვერ შეინახა');return false}
 }
 loadPrefs();
@@ -135,14 +524,14 @@ function filtered(){
  let order=runs.get(key);
  const members=new Set(list);
  if(!order||order.length!==list.length||!order.every(x=>members.has(x))){
-  order=shuffle(list,active?.id);
+  order=ranked(list,active?.id);
   runs.set(key,order);
  }
  return order;
 }
 function mixAll(avoid){
  cat='';sub='';
- const order=shuffle(lessons,avoid);
+ const order=ranked(lessons,avoid);
  runs.set('["",""]',order);
  choose(order[0],0);
 }
@@ -202,8 +591,8 @@ function choose(l,i=0,keepReading=false){
  if(!keepReading)reading=null;
  if(!preview&&sub&&subOf(l)!==sub)sub='';
  if(!preview)showStream();
- active=l;index=Math.max(0,Math.min(i,l.slides.length-1));
- if(!preview&&!reading){state.pos[l.id]=index;state.last=l.id;state.cat=cat;state.sub=sub;store()}
+ $('continue').replaceChildren();active=l;index=Math.max(0,Math.min(i,l.slides.length-1));
+ if(!preview&&!reading){recordView();state.pos[l.id]=index;state.last=l.id;state.cat=cat;state.sub=sub;store()}
  render();
 }
 function topic(d){
@@ -274,12 +663,14 @@ function render(){
  a.scrollTop=0;a.style.animation='none';void a.offsetWidth;
  a.style.animation=(Object.prototype.hasOwnProperty.call(effects,s.effect)?s.effect:'fade')+' .32s ease-out';
  a.querySelectorAll('.answer').forEach((b,i)=>b.onclick=()=>{
- const ok=i===s.key;b.classList.add(ok?'good':'bad');$('result').textContent=ok?'სწორია! '+s.text:'კიდევ სცადე';
- if(ok&&!preview){state.passed[active.id]=true;store()}
- $('result').scrollIntoView({block:'nearest'});
+ const ok=i===s.key;b.classList.add(ok?'good':'bad');answer(ok,s,$('result'),s.answers[i]);
  });
- if(photo)a.querySelector('button').onclick=()=>{
- $('zoom').innerHTML='<button class="close" aria-label="დახურვა">×</button>'+a.querySelector('img').outerHTML;
+ enrich(s,a);
+ if(photo&&s.type!=='spot'&&s.small&&a.querySelector('img')){
+ const img=a.querySelector('img');img.srcset=s.small+' 720w, '+s.src+' 1920w';img.sizes='(max-width: 600px) 96vw, 720px';
+ }
+ if(photo&&s.type!=='spot')a.querySelector('button').onclick=()=>{
+ $('zoom').innerHTML='<button class="close" aria-label="დახურვა">×</button>'+'<img src="'+esc(s.src)+'" alt="'+esc(s.alt)+'">';
  $('zoom').showModal();$('zoom').querySelector('button').onclick=()=>$('zoom').close();
  };
 
@@ -367,12 +758,15 @@ function recall(){
  const prompt=s.type==='image'?'გაიხსენე, რა იყო გამოსახული ფოტოზე':s.title;
  modal('შეამოწმე თავი','<p class="hint">ჯერ გაიხსენე პასუხი, შემდეგ შეადარე სლაიდს.</p><h2>'+esc(prompt)+'</h2><div id="solution" hidden></div><button class="primary" id="reveal">ჩვენება</button>');
  $('reveal').onclick=()=>{
-  const answer=s.type==='quiz'?[s.answers[s.key],s.text].join('\n'):s.text||s.alt||active.name;
+  const answer=s.type==='quiz'?[s.answers[s.key],s.text].join('\n'):s.text||s.task||s.alt||active.name;
   $('solution').innerHTML=(s.src?'<img class="thumb" src="'+esc(s.src)+'" alt="'+esc(s.alt)+'">':art(s.art))+'<p>'+esc(answer)+'</p>';
   $('solution').hidden=false;$('reveal').hidden=true;
  };
 }
 const glyph={
+ known:'M4 12l5 5L20 6',later:'M12 6v6l4 2M12 2a10 10 0 1 0 .01 0',help:'M7 8a5 5 0 1 1 8 4q-3 1-3 5M12 20v1',
+ less:'M4 12h16',share:'M12 16V3m-5 5 5-5 5 5M4 13v8h16v-8',issue:'M5 22V3l14 3-14 6',
+ study:'M4 21v-8m8 8V3m8 18V8',offline:'M12 3v13m-5-5 5 5 5-5M3 18v3h18v-3',
  bookmark:"M6 3h12v18l-6-4-6 4Z",
  all:'M4 4h13v13H4z M8 21h13V8',
  pin:'M6 3h12v18l-6-4-6 4Z',
@@ -389,9 +783,15 @@ function actions(){
   ['all',state.saved[active.id]?'გაკვეთილის შენახვის მართვა':'მთელი გაკვეთილის შენახვა',()=>openSave('all')],
   ['copy',active.slides[index].type==='image'?'ფოტოს აღწერის კოპირება':'ტექსტის კოპირება',copyCurrent],
   ['note',entry?.note?'ჩანაწერის შეცვლა':'ჩანაწერის დამატება',slideNote],
-  ['recall','შეამოწმე თავი',recall]
+  ['recall','შეამოწმე თავი',recall],
+ ['known',state.known[active.id]?'ისევ ვისწავლი':'უკვე ვიცი',()=>feedback('known')],
+ ['later','გაიმეორე ხვალ',()=>feedback('later')],
+ ['help','ვერ გავიგე',()=>feedback('help')],
+ ['less',state.less[active.id]?'ჩვეულებრივი სიხშირე':'ნაკლებად მაჩვენე',()=>feedback('less')],
+ ['share','სლაიდის გაზიარება',shareSlide],['issue','შეცდომის შეტყობინება',report],
+ ['study','ჩემი სწავლა',dashboard],['offline','ოფლაინ შენახვა',downloads]
  ];
- modal('სლაიდი '+(index+1)+' / '+active.slides.length,'<p class="hint">'+esc(active.name)+'</p><div class="actions">'+options.map(([id,label])=>'<button id="action-'+id+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+glyph[id]+'"/></svg>'+label+'</button>').join('')+'</div>');
+ modal('სლაიდი '+(index+1)+' / '+active.slides.length,'<p class="hint">'+esc(active.name)+'</p><div class="actions">'+options.map(([id,label])=>'<button id="action-'+id+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(glyph[id]||glyph.recall)+'"/></svg>'+label+'</button>').join('')+'</div>');
  options.forEach(([id,,fn])=>$('action-'+id).onclick=fn);
 }
 $('pin').onclick=toggleBookmark;
@@ -401,7 +801,7 @@ let hold=null,holdTimer,blockUntil=0;
 function stopHold(){clearTimeout(holdTimer);hold=null}
 surface.addEventListener('pointerdown',e=>{
  stopHold();
- if(!e.isPrimary||e.button!==0||empty||preview)return;
+ if(!e.isPrimary||e.button!==0||empty||preview||e.target?.matches?.('input,textarea,select'))return;
  blockUntil=0;
  hold={x:e.clientX,y:e.clientY,key:keyOf()};
  holdTimer=setTimeout(()=>{
@@ -425,7 +825,7 @@ for(const type of ['selectstart','dragstart'])surface.addEventListener(type,e=>e
 function gestures(el,callback){
  let start;
  function begin(e){
-  if(e.touches?.length>1){start=null;return}
+  if(e.target?.matches?.('input,select,textarea')||e.touches?.length>1){start=null;return}
   const p=e.touches?.[0]||e;
   start={x:p.clientX,y:p.clientY,top:$('page').scrollTop};
  }
@@ -469,14 +869,14 @@ reader.addEventListener('wheel',e=>{
  wheelTime=Date.now();(horizontal?step:topic)(Math.sign(delta));
 });
 document.addEventListener('keydown',e=>{
- if(panel.open||$('zoom').open||isAnyModalOpen()||savedMode)return;
+ if(root.activeElement?.matches?.('input,textarea,select')||panel.open||$('zoom').open||isAnyModalOpen()||savedMode)return;
  const commands={ArrowDown:()=>topic(1),ArrowUp:()=>topic(-1),ArrowLeft:()=>step(-1),ArrowRight:()=>step(1),Escape:()=>preview&&endPreview()};
  if(Object.prototype.hasOwnProperty.call(commands,e.key)){e.preventDefault();commands[e.key]()}
 });
 // Local studio. Each lesson is committed in one transaction.
-function dbCall(method,arg){
+function dbCall(method,arg,pack=false){
  return new Promise((resolve,reject)=>{
- const req=indexedDB.open('gefre-studio',1);
+ const req=indexedDB.open(pack?'gefre-public-packs':'gefre-studio-'+ownerId(),1);
  req.onupgradeneeded=()=>req.result.createObjectStore('lessons',{keyPath:'id'});
  req.onerror=()=>reject(req.error);
  req.onsuccess=()=>{
@@ -494,6 +894,7 @@ function studio(){
  <input hidden id="json" type="file" accept=".json"><div id="mine"></div><hr><button id="copy">მიმდინარე თემის ასლი</button>
  `);
 
+ if(cloud&&currentUser)el($('mine'),'განსახილველი მასალა',queueStudio);
  $('create').onclick=()=>edit({cat:cat||active.cat,subcategory:sub,name:'',slides:[page('','')]});
  $('copy').onclick=()=>edit({...active,name:active.name+' • ასლი'});
  $('import').onclick=()=>$('json').click();
@@ -517,7 +918,7 @@ function studio(){
  for(const k of ['pos','notes','saved','passed'])delete state[k][l.id];
  choose(active===l?lessons[0]:active);studio();
  };
- $('mine').append(row);
+ $('mine').append(row);if(cloud&&currentUser)el($('mine'),'განხილვაზე გაგზავნა · '+l.name,()=>submitLesson(l));
  }
 }
 $('account').onclick=studio;
@@ -525,14 +926,14 @@ function download(l){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(l)],{type:'application/json'}));
  a.download=l.name+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
 }
-const types={text:'ტექსტი',image:'ფოტო',both:'ფოტო + ტექსტი',quiz:'ტესტი'};
+const types={text:'ტექსტი',image:'ფოტო',both:'ფოტო + ტექსტი',quiz:'ტესტი',...drills};
 const options=(dict,value)=>Object.keys(dict).map(k=>'<option value="'+k+'" '+(value===k?'selected':'')+'>'+dict[k]+'</option>').join('');
 const filled=v=>typeof v==='string'&&v.trim().length>0;
 function valid(l){
- return (l.subcategory==null||typeof l.subcategory==='string')&&filled(l.name)&&filled(l.cat)&&Array.isArray(l.slides)&&l.slides.length>0&&l.slides.length<=50&&l.slides.every(s=>
- Object.prototype.hasOwnProperty.call(types,s.type)&&Object.prototype.hasOwnProperty.call(effects,s.effect)&&
+ return (!l.related||typeof l.related==='string')&&(l.subcategory==null||typeof l.subcategory==='string')&&filled(l.name)&&filled(l.cat)&&Array.isArray(l.slides)&&l.slides.length>0&&l.slides.length<=50&&l.slides.every(s=>
+ taskOK(s)&&(!s.small||/^data:image\/(png|jpeg|webp);base64,/.test(s.small))&&Object.prototype.hasOwnProperty.call(types,s.type)&&Object.prototype.hasOwnProperty.call(effects,s.effect)&&
  (s.type==='image'||filled(s.title))&&
- (!['both','image'].includes(s.type)||(/^data:image\/(png|jpeg|webp);base64,/.test(s.src)&&filled(s.alt)))&&
+ (!['both','image','spot'].includes(s.type)||(/^data:image\/(png|jpeg|webp);base64,/.test(s.src)&&filled(s.alt)))&&
  (!s.src||/^data:image\/(png|jpeg|webp);base64,/.test(s.src))&&
  (s.type!=='quiz'||(Array.isArray(s.answers)&&s.answers.length===3&&s.answers.every(filled)&&[0,1,2].includes(s.key))));
 }
@@ -543,12 +944,13 @@ function edit(l,keep=false){
 }
 function editor(){
  if(!canEditLessons)return;
- const l=editing,s=l.slides[at],pic=['image','both'].includes(s.type);
+ const l=editing,s=l.slides[at],pic=['image','both','spot'].includes(s.type);
  modal('გაკვეთილის რედაქტორი',`
  <label>თემა<input id="name" maxlength="100" value="${esc(l.name)}"></label>
  <label>საგანი<input id="cat" list="choices" maxlength="40" value="${esc(l.cat)}"></label>
  <datalist id="choices">${[...new Set([...subjects().filter(x=>x!=='All'),...lessons.map(x=>x.cat)])].map(x=>'<option value="'+esc(x)+'"></option>').join('')}</datalist>
  <label>ქვეკატეგორია<input id="subcategory" maxlength="60" list="subOptions" value="${esc(l.subcategory)}" placeholder="მაგ. წილადები"></label>
+ <label>დაკავშირებული გაკვეთილები<select multiple id="related">${lessons.filter(x=>x.id!==l.id&&!x.id.startsWith('local-')).map(x=>'<option value="'+esc(x.id)+'" '+((l.related||'').split(',').includes(x.id)?'selected':'')+'>'+esc(x.name)+'</option>').join('')}</select></label>
  <datalist id="subOptions"></datalist>
  <div class="strip" id="strip">${l.slides.map((_,i)=>'<button class="'+(i===at?'primary':'')+'">'+(i+1)+'</button>').join('')}</div>
  <div class="row"><button id="left" aria-label="მარცხნივ">←</button><button id="add">＋ ახალი</button><button id="dup">ასლი</button><button id="del" class="bad">წაშლა</button><button id="right" aria-label="მარჯვნივ">→</button></div>
@@ -560,10 +962,15 @@ function editor(){
  <label>${s.type==='quiz'?'პასუხის ახსნა':'ტექსტი'}<textarea id="text">${esc(s.text)}</textarea></label>`:''}
  ${s.type==='quiz'?s.answers.map((x,i)=>'<input id="ans'+i+'" placeholder="ვარიანტი '+(i+1)+'" value="'+esc(x)+'">').join('')+'<label>სწორი პასუხი<select id="key">'+options(['1','2','3'],String(s.key))+'</select></label>':''}
  ${s.type==='both'?'<label>წარწერა<select id="placement">'+options({below:'ფოტოს ქვემოთ',above:'ფოტოს ზემოთ',overlay:'ფოტოზე'},s.placement||'below')+'</select></label>':''}
+ ${s.type in drills&&s.type!=='card'?'<label>'+({match:'თითო წყვილი ხაზზე, მაგ. 3²=9',order:'სწორი რიგი, თითო ელემენტი ხაზზე',steps:'თითო ნაბიჯი ხაზზე',spot:'ცენტრი X,Y და რადიუსი პროცენტებში, მაგ. 50,40,12'}[s.type]||'მისაღები პასუხები, თითო ხაზზე')+'<textarea id="task">'+esc(s.task)+'</textarea></label>':''}
+ ${graded(s)?'<label>მინიშნება შეცდომისას<input id="hintText" value="'+esc(s.hint)+'"></label>':''}
  <label>გადასვლა<select id="effect">${options(effects,s.effect)}</select></label>
  <div class="row"><button id="preview" class="outline">წინასწარი ნახვა</button><button id="commit" class="primary">შენახვა</button></div>`);
  const suggest=()=>{$('subOptions').innerHTML=subNames(l.cat.trim()).map(x=>'<option value="'+esc(x)+'"></option>').join('')};
  suggest();
+ $('related').onchange=e=>l.related=[...e.target.selectedOptions].map(x=>x.value).join(',');
+ if($('task'))$('task').oninput=e=>s.task=e.target.value;
+ if($('hintText'))$('hintText').oninput=e=>s.hint=e.target.value;
  for(const k of ['name','cat','subcategory'])$(k).oninput=e=>{l[k]=e.target.value;if(k==='cat')suggest()};
  for(const k of ['title','text','effect','alt','placement'])if($(k))$(k).oninput=e=>s[k]=e.target.value;
  if($('key')){
@@ -572,7 +979,7 @@ function editor(){
  }
  $('type').onchange=e=>{
  s.type=e.target.value;s.art='';
- if(!['image','both'].includes(s.type))delete s.src;
+ if(!['image','both','spot'].includes(s.type)){delete s.src;delete s.small}
  if(s.type==='quiz'){s.answers??=['','',''];s.key??=0}
  editor();
  };
@@ -583,7 +990,7 @@ function editor(){
  r.onload=async()=>{
  const img=new Image();img.src=r.result;
  try{await img.decode()}catch{return alert('ფოტო ვერ გაიხსნა')}
- s.src=r.result;if(!s.alt)s.alt=f.name.replace(/\.[^.]+$/,'');if(panel.open&&$('strip')&&editing===l)editor();
+ try{s.src=picture(img,1920);s.small=picture(img,720)}catch{return alert('ფოტო ვერ დამუშავდა')}if(!s.alt)s.alt=f.name.replace(/\.[^.]+$/,'');if(panel.open&&$('strip')&&editing===l)editor();
  };
  r.readAsDataURL(f);
  };
@@ -610,23 +1017,23 @@ function editor(){
  if(!canEditLessons||!check())return;
  panel.inert=true;
  try{
- await dbCall('put',l);
+ const token=epoch;await dbCall('put',l);if(token!==epoch)return;
  const previous=lessons.find(x=>x.id===l.id);
  const currentKeys=new Set(l.slides.map((_,i)=>keyOf(l,i)));
  previous?.slides.forEach((_,i)=>{const k=keyOf(previous,i);if(!currentKeys.has(k))delete state.pages[k]});
  lessons=[l,...lessons.filter(x=>x.id!==l.id)];
- delete state.passed[l.id];cat='';sub='';panel.close();choose(l,0);message('შენახულია ამ მოწყობილობაზე');
+ l.slides.forEach((_,i)=>delete state.correct[keyOf(l,i)]);delete state.known[l.id];delete state.passed[l.id];cat='';sub='';panel.close();choose(l,0);message('შენახულია ამ მოწყობილობაზე');
  }catch{if(confirm('ადგილობრივად ვერ შეინახა. ჩამოტვირთო JSON ასლი?'))download(l)}
  finally{panel.inert=false}
  };
 }
 function lock(on){document.querySelectorAll('.top-bar,.bottom-bar').forEach(el=>el.inert=on)}
 function endPreview(){
- const old=preview;preview=null;lock(false);if(empty){showEmpty();$('account').disabled=false}else choose(old.active,old.index);editor();
+ const old=preview;preview=null;lock(false);if(old.queue){choose(old.active,old.index);queueStudio();return}if(empty){showEmpty();$('account').disabled=false}else choose(old.active,old.index);editor();
 }
 async function start(){
  // Never block first paint on IndexedDB.
- const prior=state.last;
+ const initialEpoch=epoch;const prior=state.last;
  cat=typeof state.cat==='string'?state.cat:'';
  sub=typeof state.sub==='string'?state.sub:'';
  if(!cat)mixAll(prior);
@@ -640,8 +1047,8 @@ async function start(){
  for(const evt of ['pointerdown','keydown','wheel','touchstart'])document.addEventListener(evt,touched,true);
  try{
   const timeout=new Promise((_,reject)=>{deadline=setTimeout(()=>reject(Error('timeout')),3000)});
-  const local=await Promise.race([dbCall('getAll'),timeout]);
-  lessons=[...local.filter(l=>{try{return valid(l)}catch{return false}}).reverse(),...examples];
+  const local=await Promise.race([dbCall('getAll',undefined,true),timeout]);if(initialEpoch!==epoch)return;
+  lessons=[...local.filter(l=>{try{return l.id.startsWith('pub-')&&valid(l)}catch{return false}}).reverse(),...examples];
  }catch{
   message('საცავი მიუწვდომელია • გაიხსნა მაგალითები');
   return;
@@ -684,7 +1091,7 @@ function paintBar(){
    if(savedMode||reading){savedList.scrollTop=0;showSaved();return}
    const list=filtered();
    if(!list.length){showEmpty();return}
-   choose(list[0]);
+   choose(list[0]);offerResume();
   };
   categoryBar.append(button);
  }
@@ -878,7 +1285,7 @@ function outline(){
     ${names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('')}
    </select>
   </div>
-  <details id="bookmarks">
+  <div id="studyRow"></div><details id="bookmarks">
    <summary id="markCount" aria-live="polite"></summary>
    <div id="markList"></div>
   </details>
@@ -914,6 +1321,9 @@ function outline(){
  }
  function draw(){
   drawMarks();
+  const row=$('studyRow');row.replaceChildren();
+  el(row,'ჩემი სწავლა · '+percent(lessons.filter(l=>!selected||l.cat===selected)),dashboard);
+  if(selected&&!savedOnly)resumeButton(row,selected);
   const results=$('tocList');results.replaceChildren();
   const tree=new Map();
   for(const {l,i} of entries){
@@ -928,12 +1338,12 @@ function outline(){
   }
   if(!tree.size){results.textContent='ამ არჩევანით მასალა ვერ მოიძებნა.';return}
   for(const [name,groups] of tree){
-   const subject=selected?results:branch(results,name,[...groups.values()].some(items=>items.some(x=>x.marked)));
+   const subject=selected?results:branch(results,name+' · '+percent([...groups.values()].flat().map(x=>x.l)),[...groups.values()].some(items=>items.some(x=>x.marked)));
    for(const [section,items] of groups){
-    const group=branch(subject,section,items.some(x=>x.marked));
+    const group=branch(subject,section+' · '+percent(items.map(x=>x.l)),items.some(x=>x.marked));
     for(const {l,i,pages,marked} of items){
      const current=!empty&&!savedMode&&l===active&&i===(reading?.i??null);
-     const box=branch(group,l.name+(i===null?'':' · სლაიდი '+(i+1)),marked);
+     const box=branch(group,l.name+' · '+progress(l)+(i===null?'':' · სლაიდი '+(i+1)),marked);
      for(const {s,n,marked:flag} of pages){
       const button=document.createElement('button');
       button.setAttribute('aria-current',current&&n===index?'step':'false');
@@ -956,10 +1366,15 @@ function outline(){
 }
 contentsBtn.onclick=outline;
 window.feed={refresh(){
- const old=profileKey;loadPrefs();if(old!==profileKey){panel.close();paintMark();setOrderButton()}
+ const old=profileKey;loadPrefs();if(old!==profileKey){changeProfile()}else if(canEditLessons||cloud)catalog();
  $('account').hidden=!canEditLessons||!!reading;
  if(empty&&!preview)showEmpty();
  paintBar();paintBottom();
 }};
-start();
+document.getElementById('myStudy').onclick=dashboard;
+window.addEventListener?.('hashchange',followLink);
+window.addEventListener?.('online',()=>{synchronize();catalog()});
+window.addEventListener?.('pagehide',()=>{if(currentUser&&cloud){store(false);synchronize()}});
+ready=true;
+start().then(()=>{if(!epoch){followLink();if(cat&&!location.hash?.startsWith('#slide='))offerResume()}});
 })(()=>state.categories);

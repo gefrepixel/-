@@ -1,6 +1,7 @@
 const fs=require('fs'),assert=require('node:assert/strict'),vm=require('vm');
 const nodes={};
 class Element{
+ insertBefore(){}
  constructor(){this.value='';this.events={};this.scrollTop=0;this.clientHeight=this.scrollHeight=600;this.children=[];this.classList={toggle(){},add(){},remove(){},contains:n=>this.className===n}}
  set innerHTML(s){if(s.includes('id="cats"'))document.getElementById('cats').replaceChildren();if(s.includes('id="strip"'))document.getElementById('strip').children=Array.from({length:20},()=>new Element())}
  insertAdjacentHTML(){} addEventListener(k,fn){this.events[k]=fn}
@@ -107,7 +108,7 @@ assert.equal(nodes.savedList.children.length,1);
 nodes.savedList.children[0].children[0].children[2].click();
 assert.equal(nodes.count.textContent,'სლაიდი 2');
 assert.equal(nodes.track.hidden,true);
-ctx.Date={now:()=>Date.now()+1500};
+ctx.Date=class extends Date {static now=()=>Date.now()+1500};
 swipe([270,350],[80,350]);assert.equal(nodes.count.textContent,'სლაიდი 2');
 nodes.more.click();nodes['action-recall'].click();nodes.reveal.click();
 assert.equal(nodes.solution.hidden,false);
@@ -116,7 +117,7 @@ nodes.more.click();nodes['action-copy'].click();
 assert.equal(clips.length,1);assert(clips[0].includes('შუაში'));
 console.log('PASS • hold vs swipe, no automatic copy, mark, note, exact reopen, recall, explicit copy');
 async function testScopes(){
- nodes.page.scrollHeight=600;ctx.Date={now:()=>Date.now()+2000};
+ nodes.page.scrollHeight=600;ctx.Date=class extends Date {static now=()=>Date.now()+2000};
  await Promise.resolve();
  nodes.panel.close();
  nodes.category.click();
@@ -167,7 +168,7 @@ function testOutline(){
  nodes.contentsBtn.click();
  const [powers,fractions]=nodes.tocList.children;
  assert(!powers.open&&!fractions.open);
- assert.equal(powers.children[0].textContent,'ხარისხები');
+ assert.match(powers.children[0].textContent,/ხარისხები ·/);
  assert(!powers.children[1].open);
  powers.children[1].children[2].click();
  assert.equal(nodes.count.textContent,'2 / 4');
@@ -212,8 +213,8 @@ function testOutline(){
   nodes.brandHomeLink.click();
   assert.notEqual(saved.last,previous);
   const ids=new Set([saved.last]);
-  for(let i=1;i<10;i++){swipe([140,480],[140,180]);ids.add(saved.last)}
-  assert.equal(ids.size,10);
+  for(let i=1;i<11;i++){swipe([140,480],[140,180]);ids.add(saved.last)}
+  assert.equal(ids.size,11);
  }
  // Continue across many round boundaries, without pressing the logo.
  function forward(){swipe([140,480],[140,180])}
@@ -230,7 +231,7 @@ function testOutline(){
    assert.equal(seen.size,size);
   }
  }
- rounds(10,100);
+ rounds(11,100);
  subject('მათემატიკა');
  back();assert.equal(saved.last,'powers');
  forward();forward();forward();assert.equal(saved.last,'fraction-sub');
@@ -238,7 +239,7 @@ function testOutline(){
  const first=saved.last;
  back();assert.notEqual(saved.last,first);
  forward();assert.equal(saved.last,first);
- forward();forward();rounds(3,50);
+ forward();forward();forward();rounds(4,50);
  nodes.order.click();assert.equal(saved.last,'powers');
  subject('Tech');nodes.order.click();nodes.next.click();
  assert.equal(nodes.count.textContent,'2 / 3');

@@ -1,4 +1,4 @@
-const version='gefre-academy-shell-v16';
+const version='gefre-academy-shell-v17';
 const files=['./','./index.html','./app.js','./style.css','./manifest.json','./icon-192.png','./icon-512.png','./lessons.js','./lessons.css'];
 const urls=new Set(files.map(f=>new URL(f,self.location.href).href));
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(files)).then(()=>self.skipWaiting())));
@@ -8,5 +8,5 @@ self.addEventListener('fetch',e=>{
  e.respondWith(fetch(e.request).then(async r=>{
  if(r.ok)await (await caches.open(version)).put(e.request,r.clone());
  return r;
- }).catch(()=>caches.match(e.request)));
+ }).catch(()=>caches.match(e.request,{ignoreSearch:true})));
 });

@@ -123,7 +123,7 @@
       </div>
 
       <!-- არაავტორიზებული მდგომარეობა -->
-      <div id="authGuestSection">
+      <button class="secondary-btn" id="myStudy">ჩემი სწავლა</button><div id="authGuestSection">
         <div class="auth-mode-tabs">
           <button id="authTabLogin" class="auth-mode-btn active" type="button">შესვლა</button>
           <button id="authTabRegister" class="auth-mode-btn" type="button">რეგისტრაცია</button>
@@ -195,7 +195,7 @@
         <button id="more" title="სლაიდის მენიუ" aria-label="სლაიდის მენიუ" aria-haspopup="dialog">•••</button>
         <button id="account" hidden aria-label="გაკვეთილების სტუდია" title="სტუდია">✎</button>
       </div>
-      <article id="page" aria-live="polite"></article>
+      <div id="return"></div><div id="continue"></div><article id="page" aria-live="polite"></article>
       <div id="controls">
         <button id="prev" aria-label="წინა სლაიდი">‹</button>
         <button id="order" type="button" hidden>≡ რიგით</button>
@@ -206,7 +206,7 @@
     </section>
     <dialog id="panel"></dialog><dialog id="zoom"></dialog><div id="toast" role="status"></div>
   </template>
-  <script src="app.js"></script>
+  <script>window.ACADEMY_CLOUD=false</script><script src="app.js"></script>
   <script src="lessons.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="connectAccount()"></script>
 </body></html>
