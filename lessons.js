@@ -1164,6 +1164,8 @@ function screenKey(v){
 }
 function layerOpen(){return !!(panel.open||$('zoom').open||isAnyModalOpen()||preview)}
 function writeNav(v,mode='replaceState',overlay=false){
+ // The deferred Supabase client must consume the email confirmation fragment first.
+ if(/(?:^#|&)(?:access_token|refresh_token|error_description)=/.test(location.hash))return;
  const depth=(history.state?.gefre19?.depth||0)+(mode==='pushState'?1:0);
  const url=location.hash.startsWith('#slide=')&&!visited&&inMenu?location.href:location.href.split('#')[0];
  try{history[mode]({gefre19:{...v,depth,overlay}},'',url)}catch{}

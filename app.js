@@ -1,5 +1,5 @@
-const SUPABASE_URL = "https://xvpjzvtuprlkayjtelqa.supabase.co";
-const SUPABASE_KEY = "sb_publishable_45PC2hq64KW5znROnP4FFw_Fx7IOyhZ";
+const SUPABASE_URL = "https://oggsqhvxifhmekzvoozc.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Iv8o7y6NbAH8nColNxj9Xw_2TGqLavD";
 const DEFAULT_CATEGORIES = ["All", "Tech", "Psychology", "History", "Business"];
 let sbClient=null;
 const state={categories:[...DEFAULT_CATEGORIES]};
@@ -114,6 +114,7 @@ async function applyAuthSession(session) {
 
 function setAuthModalMode(mode) {
   authModalMode = mode;
+  authPasswordInput.autocomplete = mode==='register'?'new-password':'current-password';
   authTabLogin.classList.toggle("active", mode === "login");
   authTabRegister.classList.toggle("active", mode === "register");
 
@@ -250,7 +251,7 @@ authForm.addEventListener("submit", async (e) => {
         closeAuthModal();
       } else {
         authSuccessText.textContent =
-          "რეგისტრაცია შესრულდა! შეამოწმე ელ-ფოსტა ან შედი შენი პაროლით.";
+          "შეამოწმე ელფოსტა და დაადასტურე რეგისტრაცია. თუ ანგარიში უკვე გაქვს, აირჩიე „შესვლა“.";
         authSuccessText.classList.remove("hidden");
       }
     } else {
@@ -264,7 +265,14 @@ authForm.addEventListener("submit", async (e) => {
       closeAuthModal();
     }
   } catch (err) {
-    authErrorText.textContent = err.message || "ავტორიზაცია ვერ მოხერხდა.";
+    const messages={
+      invalid_credentials:'ელფოსტა ან პაროლი არასწორია.',
+      email_not_confirmed:'ჯერ დაადასტურე ელფოსტა მიღებული ბმულით.',
+      over_email_send_rate_limit:'წერილების გაგზავნის ლიმიტი ამოიწურა. სცადე მოგვიანებით.',
+      over_request_rate_limit:'ძალიან ბევრი მცდელობაა. სცადე მოგვიანებით.',
+      weak_password:'აირჩიე უფრო ძლიერი პაროლი.'
+    };
+    authErrorText.textContent = messages[err.code] || (/egress_quota/i.test(err.message)?'Supabase-ის ტრაფიკის ლიმიტი ამოიწურა.':err.message || 'ავტორიზაცია ვერ მოხერხდა.');
     authErrorText.classList.remove("hidden");
   } finally {
     authSubmitBtn.disabled = false;
