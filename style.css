@@ -1488,3 +1488,10 @@ html[data-theme=light]{
  #lobby .courseSeal .tick{stroke-dasharray:40;animation:courseCheck .65s ease-out both}
  @keyframes courseCheck{from{stroke-dashoffset:40}to{stroke-dashoffset:0}}
 }
+
+#lobby .labShelf h2{display:flex;justify-content:space-between;align-items:center}
+#lobby .labShelf small{margin:0;font-variant-numeric:tabular-nums}
+#lobby .labShelf>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+#lobby .labTile{display:grid;justify-items:center;position:relative;gap:7px;font-size:clamp(9px,2.6vw,13px);border:1px solid var(--border);padding:11px 0 8px;border-radius:14px;background:linear-gradient(145deg,var(--surface-2),var(--surface))}
+#lobby .labTile svg{width:27px;height:27px;color:var(--gold-bright)}
+#lobby .labTile.solved:after{position:absolute;content:'✓';right:4px;top:1px;color:var(--success)}

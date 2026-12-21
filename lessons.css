@@ -173,3 +173,17 @@ img{-webkit-user-drag:none}
 .baseChoice[aria-pressed=true],.expChoice[aria-pressed=true]{background:#f6cb76;color:#281803}
 .labValue{font:600 clamp(18px,5vw,23px)/1.5 system-ui;text-align:center;letter-spacing:.01em;padding:9px 0 16px;color:var(--text)}
 label input,label textarea,label select{color:var(--text)}
+
+.experiment{margin:12px 0 4px;padding:8px;border-radius:18px;background:var(--surface);border:1px solid var(--border)}
+.stage{width:100%;max-height:23dvh;display:block;color:var(--gold-bright);background:radial-gradient(ellipse at center,#d9982011,transparent);border-radius:10px}
+.stage text{fill:var(--text);text-anchor:middle;font-size:11px}
+.dragPoint{touch-action:none;cursor:grab}
+.labInfo{font-size:13px;line-height:1.45;text-align:center;padding:6px 0;color:var(--gold-bright);font-variant-numeric:tabular-nums}
+.labTools{display:flex;flex-wrap:wrap;gap:4px}
+.labTools .labKey{padding:5px;min-height:40px;flex:auto;border:1px solid var(--border);border-radius:10px;font-size:12px;background:var(--surface-2);color:var(--text)}
+.labTools .labKey[aria-pressed=true]{color:#2a1800;background:#fac665}
+.labTools input{flex:0 0 100%;accent-color:var(--gold);padding:0;height:32px;margin:0;touch-action:none}
+#page .experiment~.related:not(.labTest){display:none}
+#page .experiment~.labTest{justify-content:center;font-weight:bold}
+#page .content:has(.experiment) h1{font-size:clamp(18px,2.6vh,24px);margin:0 0 8px}
+#page .content:has(.experiment) p{font-size:.87em}

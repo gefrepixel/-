@@ -68,7 +68,7 @@ nodes.brandHomeLink.onclick({preventDefault(){}});
 assert.equal(nodes.subjectName.textContent,'All');
 dragPad(55);assert.equal(nodes.subjectName.textContent,'Tech');
 dragPad(-55,0,nodes.subjectPrev);assert.equal(nodes.subjectName.textContent,'All');
-dragPad(-48,0,nodes.subjectName);assert.equal(nodes.subjectName.textContent,'ფიზიკა');
+dragPad(-48,0,nodes.subjectName);assert.equal(nodes.subjectName.textContent,'ქიმია');
 dragPad(0);assert.equal(nodes.subjectName.textContent,'All');
 dragPad(30,65);dragPad(45,0,nodes.subjectNext,true);assert.equal(nodes.subjectName.textContent,'All');
 nodes.viewToggle.onclick();assert.equal(nodes.viewToggle.textContent,'მთავარი');

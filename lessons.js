@@ -211,6 +211,152 @@ examples.find(x=>x.id==='powers').related='zero-power,fraction-sub';
 examples.find(x=>x.id==='fraction-sub').related='powers';
 examples.find(x=>x.id==='zero-power').related='powers';
 examples.push(workshop);
+// Five interactive lessons use the same slide IDs, notes and scoring as the reader.
+const labScope='ლაბორატორია';
+function labMode(path=scopePath){return path[0]===labScope}
+function lab(id,cat,subcategory,name,title,guide,summary,question,options,key,explain,draw){
+ return {id:'lab-'+id,cat,subcategory,name,draw,slides:[page(title,guide),page('რა შევამჩნიეთ?',summary),quiz(question,options,key,explain)]};
+}
+const labs=[
+ lab('tri','მათემატიკა','გეომეტრია','სამკუთხედის კუთხეები','იპოვე მართი კუთხე','გადაადგილე ზედა წვერო. სცადე, ერთი კუთხე 90° გახდეს.','სამკუთხედის შიდა კუთხეების ჯამი ყოველთვის 180°-ია. თუ ორი მათგანი იცი, მათი ჯამი 180°-ს გამოაკელი.','ორი კუთხეა 35° და 55°. რამდენია მესამე?',['80°','90°','100°'],1,'180° − 35° − 55° = 90°.',triangleLab),
+ lab('fall','ფიზიკა','მექანიკა','თავისუფალი ვარდნა','სად დაეცემა უფრო მალე?','აირჩიე ციური სხეული და გაუშვი ბურთი 10 მეტრიდან. ჰაერის წინააღმდეგობას არ ვითვალისწინებთ.','უძრაობიდან ვარდნისას გავლილი მანძილია g × t² / 2. ერთსა და იმავე სიმაღლეზე, რაც მეტია სიმძიმის აჩქარება, მით ნაკლები დრო სჭირდება ვარდნას.','სად გასტანს ვარდნა ყველაზე დიდხანს?',['მთვარეზე','მარსზე','დედამიწაზე'],0,'მთვარეზე სიმძიმის აჩქარება ამ სამიდან ყველაზე მცირეა.',fallLab),
+ lab('orbit','ასტრონომია','მზის სისტემა','პლანეტის ორბიტა','შეცვალე ორბიტა','ლურჯი წერტილი დედამიწაა. შეცვალე ოქროსფერი პლანეტის ორბიტა. მანძილები სქემატურია.','მზის გარშემო წრიულ ორბიტაზე პერიოდი წლებად დაახლოებით r√r-ია, როცა r ასტრონომიულ ერთეულებშია. ერთი ასეთი ერთეული დედამიწისა და მზის საშუალო მანძილია.','თუ ორბიტის რადიუსი 4-ჯერ გაიზარდა, როგორ შეიცვლება პერიოდი?',['2-ჯერ გაიზრდება','4-ჯერ გაიზრდება','8-ჯერ გაიზრდება'],2,'4 × √4 = 8. შორეულ პლანეტას მეტი დრო სჭირდება.',orbitLab),
+ lab('atoms','ქიმია','მოლეკულები','მოლეკულის აწყობა','ააწყვე მოლეკულა','შეარჩიე ატომები ფორმულის მიხედვით. შემდეგ სცადე სხვა მოლეკულებიც.','ფორმულაში პატარა ციფრი მის წინ მდგომი ელემენტის ატომების რაოდენობას აღნიშნავს. ციფრის გარეშე ერთი ატომი იგულისხმება. მოდელები სქემატურია.','სულ რამდენი ატომია CO₂-ის ერთ მოლეკულაში?',['2','3','4'],1,'ერთი ნახშირბადი და ორი ჟანგბადი სულ სამი ატომია.',atomLab),
+ lab('time','History','ევროპა','გერმანიის გაერთიანება','კედელი და საზღვარი','აირჩიე წელი. სქემა აჩვენებს ორ გერმანულ სახელმწიფოსა და ბერლინს. საზღვრები პირობითია.','ბერლინის კედლის გახსნა და გერმანიის გაერთიანება სხვადასხვა მოვლენაა. კედელი ბერლინში ყოფდა ქალაქის ნაწილებს, ხოლო ორ სახელმწიფოს შორის საზღვარი 1990 წლამდე არსებობდა.','რომელ წელს გაერთიანდა გერმანია?',['1961','1989','1990'],2,'გერმანია 1990 წლის 3 ოქტომბერს გაერთიანდა.',timeLab)
+];
+examples.push(...labs.map(({draw,...lesson})=>lesson));
+function labList(){return labs.map(x=>examples.find(l=>l.id===x.id))}
+function enterLab(i,pageIndex=0){
+ leave();panel.close();scopePath=[labScope];trail=[];sub=cat='';
+ choose(labList()[i],pageIndex);
+}
+function labShelf(body){
+ const titles=['გეომეტრია','ფიზიკა','კოსმოსი','ქიმია','ისტორია'];
+ const symbols=['M4 25 13 5l15 20H4ZM11 25q0-5-5-6M18 25v-5h5v5','M5 27h22M16 4v9m-4-4 4 4 4-4M21 20a5 5 0 1 1-10 0 5 5 0 0 1 10 0','M26 16a10 10 0 1 1-20 0 10 10 0 1 1 20 0M8 14C-15 35 44 8 24 11','M12 4h8m-6 0v9L6 25q-1 3 3 3h14q4 0 3-3l-8-12V4M10 20h12','M4 26h24M7 22V13m9 9V13m9 9V13M3 10l13-6 13 6Z'];
+ const shelf=document.createElement('section');shelf.className='labShelf';
+ const list=labList();
+ shelf.innerHTML='<h2>ლაბორატორია <small>'+list.filter(l=>state.correct[keyOf(l,2)]).length+' / 5</small></h2><div></div>';
+ list.forEach((l,i)=>{
+  const b=el(shelf.querySelector('div'),'',()=>enterLab(i),'labTile');
+  b.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="'+symbols[i]+'"/></svg>'+titles[i];
+  if(state.correct[keyOf(l,2)])b.classList.add('solved');
+  b.setAttribute('aria-label',titles[i]+' · '+l.name);
+ });
+ body.append(shelf);
+}
+function mountLab(box,unit){
+ const view=document.createElement('div');view.className='experiment';
+ view.innerHTML='<svg class="stage" viewBox="0 0 300 154" role="img" aria-label="'+esc(unit.name)+'"></svg><div class="labInfo" role="status"></div><div class="labTools"></div>';
+ box.append(view);
+ const stage=view.firstChild,info=view.children[1],tools=view.lastChild;
+ const button=(label,fn)=>el(tools,label,fn,'labKey');
+ const slider=(name,max,start,fn)=>{
+  const s=document.createElement('input');s.type='range';s.min=0;s.max=max;s.value=start;s.setAttribute('aria-label',name);s.oninput=()=>fn(+s.value);tools.append(s);return s;
+ };
+ unit.draw(stage,info,button,slider);
+ el(box,'შეამოწმე ცოდნა →',()=>choose(active,2,true),'related labTest');
+}
+function triangleLab(svg,out,button){
+ let x=118,y=26;
+ const paint=()=>{
+  const a=Math.atan2(130-y,x-44)*180/Math.PI,b=Math.atan2(130-y,256-x)*180/Math.PI;
+  const angles=[a,b,180-a-b].map(v=>Math.round(v*10)/10);
+  svg.innerHTML='<path d="M44 130H256L'+x+' '+y+'Z" fill="#dfa33126" stroke="currentColor" stroke-width="2"/><path d="M'+x+' '+y+'V130" stroke="currentColor" stroke-dasharray="3 5" opacity=".55"/><circle cx="'+x+'" cy="'+y+'" r="16" fill="#eeae352e"/><circle cx="'+x+'" cy="'+y+'" r="8" fill="#ffbf46" stroke="#fff1c4" stroke-width="2"/><text x="44" y="148">A</text><text x="256" y="148">B</text><text x="'+(x+20)+'" y="'+(y+4)+'">C</text>';
+  out.textContent=angles.map((v,i)=>'ABC'[i]+' '+v+'°').join('  ·  ')+(angles.includes(90)?'  ✓':'');
+ };
+ svg.classList.add('dragPoint');
+ function move(e){
+  const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+  x=Math.round(Math.max(24,Math.min(276,pt.x)));y=Math.round(Math.max(20,Math.min(106,pt.y)));
+  for(const edge of [44,256])if(Math.abs(x-edge)<6)x=edge;
+  paint();
+ }
+ svg.onpointerdown=e=>{svg.setPointerCapture(e.pointerId);move(e)};
+ svg.onpointermove=e=>{if(svg.hasPointerCapture(e.pointerId))move(e)};
+ for(const [label,X,Y] of [['90°',44,30],['45° + 45°',150,24],['თავიდან',118,26]])button(label,()=>{x=X;y=Y;paint()});
+ paint();
+}
+function fallLab(svg,out,button){
+ let g=9.81,frame;
+ const sets=[['მთვარე',1.62],['მარსი',3.71],['დედამიწა',9.81]];
+ svg.innerHTML='<path stroke="currentColor" d="M24 141H276M48 16V141M42 16h12M42 78h12"/><text x="82" y="22">10 მ</text><text x="77" y="82">5 მ</text><path stroke="currentColor" opacity=".4" stroke-dasharray="2 4" d="M150 16V141"/><circle cx="150" cy="16" r="9" fill="#f7bd55"/>'+sets.map(([name,v],i)=>'<text x="228" y="'+(50+i*25)+'">'+name+' '+Math.sqrt(20/v).toFixed(2)+' წმ</text>').join('');
+ const ball=svg.querySelector('circle');
+ const buttons=sets.map(([label,v])=>button(label,()=>{g=v;reset()}));
+ const play=button('გაშვება',()=>{
+  cancelAnimationFrame(frame);const start=performance.now(),end=Math.sqrt(20/g);
+  const tick=now=>{
+   if(!svg.isConnected||inMenu||savedMode||document.hidden)return;
+   const t=Math.min(end,Math.max(0,(now-start)/1000));
+   ball.setAttribute('cy',16+116*g*t*t/20);
+   out.textContent='g = '+g+' მ/წმ²  ·  '+t.toFixed(2)+' წმ';
+   if(t<end)frame=requestAnimationFrame(tick);else play.textContent='ხელახლა';
+  };tick(matchMedia('(prefers-reduced-motion: reduce)').matches?start+10000:start);
+ });
+ function reset(){cancelAnimationFrame(frame);ball.setAttribute('cy',16);out.textContent='g = '+g+' მ/წმ²';play.textContent='გაშვება';buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(sets[i][1]===g)))}
+ reset();
+}
+function orbitLab(svg,out,button,slider){
+ let r=2,t=0,frame,running=false,last=0;
+ svg.innerHTML='<g transform="translate(150 77)"><circle r="9" fill="#ffbd38"/><circle r="15" fill="#ffbd3833"/><circle r="30" fill="none" stroke="#74bfff" opacity=".65"/><circle class="orbit" fill="none" stroke="currentColor" stroke-dasharray="3 3"/><circle class="earth" r="4" fill="#74bfff"/><circle class="body" r="5" fill="#ffbe55"/></g>';
+ const mark=(name,a,d)=>svg.querySelector(name).setAttribute('transform','rotate('+a+') translate('+d+' 0)');
+ function paint(){
+  const period=r**1.5,d=16+14*r;
+  svg.querySelector('.orbit').setAttribute('r',d);
+  mark('.earth',-360*t,30);mark('.body',145-360*t/period,d);
+  const caption=r+' ა.ე. · პერიოდი '+period.toFixed(2)+' წელი';if(out.textContent!==caption)out.textContent=caption;
+ }
+ const range=slider('ორბიტის რადიუსი',7,3,n=>{r=(n+1)/2;t=0;paint()});
+ range.min=0;
+ function tick(now){
+  if(!svg.isConnected||inMenu||savedMode||document.hidden||panel.open){stop();return}
+  t+=Math.min(64,now-last)/6000;last=now;paint();frame=requestAnimationFrame(tick);
+ }
+ function stop(){cancelAnimationFrame(frame);running=false;play.textContent='გაშვება'}
+ const play=button('გაშვება',()=>{if(running)return stop();last=performance.now();running=true;play.textContent='პაუზა';frame=requestAnimationFrame(tick)});
+ button('1 თვე +',()=>{stop();t+=1/12;paint()});
+ button('თავიდან',()=>{stop();t=0;paint()});
+ paint();
+}
+function atomLab(svg,out,button){
+ const targets=[['H₂O','წყალი','HHO',[[150,54],[98,95],[202,95]],'OHH'],['CO₂','ნახშირორჟანგი','COO',[[150,74],[72,74],[228,74]],'COO'],['O₂','ჟანგბადი','OO',[[115,74],[185,74]],'OO']];
+ const colors={O:'#ff9475',C:'#bbbbd9',H:'#ffc65b'};
+ let target=0,chosen='';
+ function paint(){
+  const [formula,name,goal,points,atoms]=targets[target],ok=chosen.split('').sort().join('')===goal;
+  const dot=(x,y,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(c==='H'?17:23)+'" fill="'+colors[c]+'"/><text x="'+x+'" y="'+(y+6)+'" style="fill:#25190e;font-size:18px;font-weight:bold">'+c+'</text>';
+  const bonds=points.slice(1).map(([x,y])=>'<path d="M'+points[0].join(' ')+'L'+x+' '+y+'" stroke="currentColor" stroke-width="5"/>').join('');
+  svg.innerHTML=(ok?bonds+points.map(([x,y],i)=>dot(x,y,atoms[i])).join(''):Array.from(goal,(_,i)=>{
+   const x=150+(i-(goal.length-1)/2)*78;
+   return chosen[i]?dot(x,72,chosen[i]):'<circle cx="'+x+'" cy="72" r="24" fill="none" stroke="currentColor" stroke-dasharray="4 4"/>';
+  }).join(''))+'<text x="150" y="143">'+name+' · '+formula+'</text>';
+  out.textContent=ok?'სწორია ✓':chosen.length===goal.length?'სცადე სხვა კომბინაცია':'ატომები · '+chosen.length+' / '+goal.length;
+  keys.forEach(b=>b.disabled=chosen.length===goal.length);
+  undo.disabled=!chosen;next.disabled=!ok;
+ }
+ const keys=['H','O','C'].map(c=>button(c,()=>{chosen+=c;paint()}));
+ const undo=button('წაშლა',()=>{chosen=chosen.slice(0,-1);paint()});
+ const next=button('შემდეგი →',()=>{target=(target+1)%3;chosen='';paint()});
+ paint();
+}
+function timeLab(svg,out,button,slider){
+ const events=['შეიქმნა ორი გერმანული სახელმწიფო. ბერლინი უკვე დაყოფილი იყო.','13 აგვისტოს დაიწყო ბერლინის კედლის მშენებლობა.','9 ნოემბერს ბერლინის კედელზე გადასასვლელები გაიხსნა.','3 ოქტომბერს გერმანია გაერთიანდა.'];
+ const years=[1949,1961,1989,1990];
+ const range=slider('აირჩიე ისტორიული მოვლენა',3,0,paint);
+ const keys=years.map((y,i)=>button(String(y),()=>paint(i)));
+ function paint(i){
+  range.value=i;range.setAttribute('aria-valuetext',years[i]);keys.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
+  const west='M98 10L140 18L161 11L167 36L142 57L152 83L141 116L174 139L100 147L60 126L68 94L44 74L59 39L99 41Z';
+  const east='M167 36L202 18L237 33L230 62L248 86L210 97L184 91L141 116L152 83L142 57Z';
+  const whole='M98 10L140 18L161 11L167 36L202 18L237 33L230 62L248 86L210 97L184 91L141 116L174 139L100 147L60 126L68 94L44 74L59 39L99 41Z';
+  svg.innerHTML='<path d="'+(i===3?whole:west)+'" fill="#e6b85c50" stroke="currentColor"/><path d="'+(i===3?'':east)+'" fill="'+(i===3?'#e6b85c50':'#6199bc66')+'" stroke="currentColor"/>'+
+   (i===3?'<text x="132" y="93">გერმანია</text>':'<text x="98" y="76">დასავლეთი</text><text x="194" y="47">აღმოსავლეთი</text>')+
+   '<circle cx="206" cy="65" r="6" fill="#ffc143"/><text x="206" y="86">ბერლინი</text>'+
+   (i===1?'<path d="M206 58v14" stroke="#38170d" stroke-width="3"/>':'')+'<text x="245" y="137">'+years[i]+'</text>';
+  out.textContent=events[i];
+ }
+ paint(0);
+}
+
 // Each course points at normal lessons. No parallel copy of learner progress.
 const powersCourse={
  title:'ხარისხები და წილადები',
@@ -269,6 +415,7 @@ function locate(a){
 function recordView(){
  const d=daily(),a=address();
  if(isCourse())a.course=true;
+ if(labMode())a.lab=true;
  state.homeLast=a;state.homeRecent??={};state.homeRecent['@'+active.cat]={...a,time:Date.now()};
  d.seen[a.k]=1;d.topics[active.id]=1;
  state.seen[a.k]=Date.now();
@@ -350,6 +497,11 @@ function answer(ok,s,output,wrong=''){
   }
   store();
   if(ok&&isCourse()&&!reading)courseAction(output);
+  if(ok&&labMode()&&!reading){
+   const i=labs.findIndex(l=>l.id===active.id);
+   if(i<labs.length-1)el(output,'შემდეგი ცდა →',()=>enterLab(i+1),'primary pathNext');
+   else el(output,'მთავარზე დაბრუნება',()=>showHome(),'primary pathNext');
+  }
  }
  output.scrollIntoView({block:'nearest'});
 }
@@ -506,6 +658,10 @@ function enrich(s,a){
  }
  if(trail.length)el(bar,'‹ დაბრუნება · '+(locate(trail.at(-1))?.l.name||'გაკვეთილი'),backToLesson);
  const box=a.querySelector('.content');
+ const experiment=labs.find(l=>l.id===active.id);
+ if(box&&homeUI&&experiment&&index===0){
+  mountLab(box,experiment);if(isSingle())box.querySelector('.labTest').remove();
+ }
  if(box&&homeUI&&active.id==='powers'&&index===2)powerLab(box);
  if(box&&homeUI&&s.art==='fraction-bars')fractionLab(box);
  if(box&&related(active).length){
@@ -688,7 +844,7 @@ function pathOf(l){
  const s=subOf(l);
  return [f,l.cat,...(n==='მათემატიკა'?[s==='გეომეტრია'?'გეომეტრია':'ალგებრა']:[]),s];
 }
-function belongs(l,path){if(isCourse(path))return powersCourse.ids.includes(l.id);const p=pathOf(l);return path.every((x,i)=>p[i]===x)}
+function belongs(l,path){if(labMode(path))return labs.some(x=>x.id===l.id);if(isCourse(path))return powersCourse.ids.includes(l.id);const p=pathOf(l);return path.every((x,i)=>p[i]===x)}
 function leave(){
  if(!homeUI)return;
  navChanged();if(inMenu)menuTop=byId('homeBody').scrollTop;inMenu=false;lobby.hidden=true;byId('mainApp').removeAttribute('inert');
@@ -969,11 +1125,12 @@ function showHome(next='main',path=[]){
     section('გააგრძელე სწავლა');
     const rail=document.createElement('div');rail.className='recent';body.append(rail);
     for(const {l,i} of recent){
-     const b=item(l.name,labelOf(l.cat)+' · სლაიდი '+(i+1)+' / '+l.slides.length,()=>state.homeRecent?.['@'+l.cat]?.course&&powersCourse.ids.includes(l.id)?openUnit({l,resume:i}):jump(l,i),rail,'resumeTile');
+     const b=item(l.name,labelOf(l.cat)+' · სლაიდი '+(i+1)+' / '+l.slides.length,()=>state.homeRecent?.['@'+l.cat]?.lab&&labs.some(x=>x.id===l.id)?enterLab(labs.findIndex(x=>x.id===l.id),i):state.homeRecent?.['@'+l.cat]?.course&&powersCourse.ids.includes(l.id)?openUnit({l,resume:i}):jump(l,i),rail,'resumeTile');
      b.style.setProperty('--done',Math.round((i+1)*100/l.slides.length)+'%');
     }
    }
    hero('აღმოაჩინე','ყველა საგანი ერთად',()=>runPath([]));
+   labShelf(body);
    courseCard(body);
    section('მიმართულებები');
   }else{
@@ -1123,7 +1280,8 @@ function launch(){
  if(prefs.start==='last'){
   const p=locate(state.homeLast)||locate(state.resume['@'+state.cat]);
   if(p){
-   if(state.homeLast?.course&&powersCourse.ids.includes(p.l.id))openUnit({l:p.l,resume:p.i});
+   if(state.homeLast?.lab&&labs.some(x=>x.id===p.l.id))enterLab(labs.findIndex(x=>x.id===p.l.id),p.i);
+   else if(state.homeLast?.course&&powersCourse.ids.includes(p.l.id))openUnit({l:p.l,resume:p.i});
    else jump(p.l,p.i);
    return;
   }
@@ -1133,7 +1291,7 @@ function launch(){
  showHome();
 }
 
-function randomMode(){if(isCourse())return false;return !cat||prefs.modes['cat:'+cat]==='random'}
+function randomMode(){if(labMode()||isCourse())return false;return !cat||prefs.modes['cat:'+cat]==='random'}
 function shuffle(list,avoid){
  const a=list.slice();
  for(let i=a.length-1;i>0;i--){
@@ -1147,6 +1305,7 @@ function shuffle(list,avoid){
  return a;
 }
 function filtered(){
+ if(labMode())return labList();
  if(isCourse())return courseList();
  const list=lessons.filter(l=>belongs(l,scopePath)&&(!cat||l.cat===cat)&&(!sub||subOf(l)===sub));
  if(!randomMode())return list;
@@ -1167,6 +1326,9 @@ function mixAll(avoid){scopePath=[];
 }
 function setOrderButton(){
  const button=$('order');
+ if(labMode()&&!reading&&!preview&&!empty){
+  button.hidden=false;button.textContent='ცდა '+(labs.findIndex(l=>l.id===active.id)+1)+'/5';button.title='ლაბორატორია';button.removeAttribute('aria-pressed');return;
+ }
  button.hidden=!cat||!!reading||!!preview||empty;
  if(isCourse()){
   button.textContent='რუკა · '+(powersCourse.ids.indexOf(active.id)+1)+'/'+powersCourse.ids.length;
@@ -1177,6 +1339,11 @@ function setOrderButton(){
  button.setAttribute('aria-pressed',String(randomMode()));
 }
 $('order').onclick=()=>{
+ if(labMode()){
+  modal('ლაბორატორია','<div id="labMenu"></div>');
+  labs.forEach((l,i)=>el($('labMenu'),l.name,()=>enterLab(i)));
+  return;
+ }
  if(isCourse())return launchCourse();
  if(!cat||reading||preview||empty)return;
  const random=!randomMode();
@@ -1440,7 +1607,7 @@ let hold=null,holdTimer,blockUntil=0;
 function stopHold(){clearTimeout(holdTimer);hold=null}
 surface.addEventListener('pointerdown',e=>{
  stopHold();
- if(!e.isPrimary||e.button!==0||empty||preview||e.target?.matches?.('input,textarea,select'))return;
+ if((homeUI&&e.target?.closest?.(".experiment"))||!e.isPrimary||e.button!==0||empty||preview||e.target?.matches?.('input,textarea,select'))return;
  blockUntil=0;
  hold={x:e.clientX,y:e.clientY,key:keyOf()};
  holdTimer=setTimeout(()=>{
@@ -1464,7 +1631,7 @@ for(const type of ['selectstart','dragstart'])surface.addEventListener(type,e=>e
 function gestures(el,callback){
  let start;
  function begin(e){
-  if(e.target?.matches?.('input,select,textarea')||e.touches?.length>1){start=null;return}
+  if((homeUI&&e.target?.closest?.('.dragPoint'))||e.target?.matches?.('input,select,textarea')||e.touches?.length>1){start=null;return}
   const p=e.touches?.[0]||e;
   start={x:p.clientX,y:p.clientY,top:$('page').scrollTop};
  }
