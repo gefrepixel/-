@@ -1,11 +1,11 @@
-const version='gefre-academy-shell-v17';
-const files=['./','./index.html','./app.js','./style.css','./manifest.json','./icon-192.png','./icon-512.png','./lessons.js','./lessons.css'];
+const version='gefre-academy-shell-v18';
+const files=['./','./index.html','./app.js?v=18','./style.css?v=18','./manifest.json','./icon-192.png','./icon-512.png','./lessons.js?v=18','./lessons.css?v=18'];
 const urls=new Set(files.map(f=>new URL(f,self.location.href).href));
-self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(files)).then(()=>self.skipWaiting())));
+self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(files.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('gefre-academy-shell-')&&k!==version).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
  if(e.request.method==='GET'&&urls.has(e.request.url))
- e.respondWith(fetch(e.request).then(async r=>{
+ e.respondWith(fetch(e.request,{cache:"no-cache"}).then(async r=>{
  if(r.ok)await (await caches.open(version)).put(e.request,r.clone());
  return r;
  }).catch(()=>caches.match(e.request,{ignoreSearch:true})));
