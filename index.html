@@ -11,13 +11,13 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <title>GEFRE - ACADEMY</title>
-  <link rel="stylesheet" href="style.css?v=18">
+  <link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
   <section id="lobby" aria-label="მთავარი მენიუ">
-<header><button id="backHome" aria-label="უკან" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg></button><button id="homeLogo">GEFRE - ACADEMY</button><button id="homeProfile" aria-label="ჩემი პროფილი"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 7 0 0 1 16 0"/></svg></button></header>
+<header><button id="backHome" aria-label="უკან" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg></button><button id="homeLogo" class="brand-title">GEFRE - ACADEMY</button><button id="homeProfile" aria-label="ჩემი პროფილი"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 7 0 0 1 16 0"/></svg></button></header>
 <label><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6"/></svg><input id="lookup" type="search" placeholder="მოძებნე საგანი ან თემა" aria-label="საგნის ან თემის ძიება"></label>
-<div id="homeBody"></div><nav id="dock" aria-label="მთავარი განყოფილებები"></nav></section>
+<div id="homeBody"></div></section>
 <div class="app-shell" id="mainApp" inert>
     <!-- ზედა პანელი: სათაური (მთავარი ლინკი), სარჩევი, ავტორიზაცია/ადმინი და კატეგორიები -->
     <header class="top-bar">
@@ -84,6 +84,7 @@
     </footer>
   </div>
 
+<nav id="dock" aria-label="მთავარი განყოფილებები"></nav>
   <!-- გაკვეთილის შენახვისა და ჩანიშვნის მოდალური ფანჯარა (მომხმარებლებისთვის) -->
   <div id="saveVideoModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="saveModalTitle">
     <div class="modal-card">
@@ -191,7 +192,7 @@
 
 
   <template id="lessonTemplate">
-    <link rel="stylesheet" href="lessons.css?v=18">
+    <link rel="stylesheet" href="lessons.css?v=19">
     <section id="reader" aria-label="სასწავლო მასალა">
       <div id="meta">
         <button id="category" title="თემების ძიება"></button>
@@ -210,7 +211,7 @@
     </section>
     <dialog id="panel"></dialog><dialog id="zoom"></dialog><div id="toast" role="status"></div>
   </template>
-  <script>window.ACADEMY_CLOUD=false</script><script src="app.js?v=18"></script>
-  <script src="lessons.js?v=18"></script>
+  <script>window.ACADEMY_CLOUD=false</script><script src="app.js?v=19"></script>
+  <script src="lessons.js?v=19"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="connectAccount()"></script>
 </body></html>

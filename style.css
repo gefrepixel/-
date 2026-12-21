@@ -85,7 +85,7 @@ body {
   margin: 0;
 }
 
-.brand-title {
+.brand-title, #lobby #homeLogo.brand-title {
   display: inline-block;
   padding-left: clamp(4px, 1.5vw, 10px);
   font-size: 1rem;
@@ -1299,7 +1299,7 @@ body {
 #lobby svg,#menuEntry svg{height:21px;width:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 #lobby header,#lobby label,#lobby .catalogItem,#lobby .resumeTile,#lobby em,#lobby .pref{display:flex;align-items:center;gap:10px}
 #lobby header{padding:12px 18px}
-#lobby #homeLogo{font-weight:750;font-size:17px;letter-spacing:.5px;color:#f6ce80;flex:auto}
+#lobby #homeLogo{font-weight:750;font-size:clamp(14px,4.4vw,17px);letter-spacing:.5px;padding:0;margin-right:auto;min-width:0}
 #lobby #homeProfile,#lobby #backHome{width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--border);color:var(--gold);border-radius:50%}
 #lobby label{background:#ffffff08;color:var(--muted);padding:0 14px;border:1px solid #ffffff1c;border-radius:15px;margin:0 18px 4px}
 #lookup{padding:13px 0;font-size:16px;min-width:0;flex:1;background:none;border:none;color:inherit;outline:none}
@@ -1340,3 +1340,36 @@ body {
 #lobby .tile b{text-wrap:balance}
 #lobby .tile{font-size:clamp(11px,3.27vw,14px)}
 @media(max-width:355px){#lobby .tile{padding:10px}#homeBody{padding-inline:12px}#lobby .discover{padding:13px}}
+
+/* Shared bottom navigation reserves its own row on every screen. */
+html,body{overflow:hidden}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh}
+#lobby,#mainApp{position:relative;inset:auto;width:100%;height:auto;min-height:0;flex:1 1 0;margin:0 auto}
+#lobby:not([hidden]) + #mainApp{display:none}
+#lobby header,#lobby label,#dock{flex-shrink:0}
+#homeBody{min-height:0}
+#dock{width:100%;max-width:680px;margin:0 auto;flex:none;z-index:25}
+#dock button{font-family:inherit;background:none;border:0;cursor:pointer}
+#dock svg{height:21px;width:21px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+#dock .dockBtn.here{color:var(--gold-bright)}
+#dock .dockBtn:active{color:var(--gold)}
+#lobby #homeLogo.brand-title,.brand-title{-webkit-text-fill-color:transparent}
+#mainApp .top-bar{padding-top:calc(8px + env(safe-area-inset-top))}
+#mainApp .bottom-bar{padding-block:5px;gap:5px}
+#mainApp:not([inert]) ~ #dock{padding-top:3px;padding-bottom:calc(3px + env(safe-area-inset-bottom))}
+#mainApp:not([inert]) ~ #dock .dockBtn{min-height:45px;gap:3px}
+@media(max-height:700px){
+ #mainApp .bottom-bar{padding:3px 6px;gap:3px}
+ #mainApp #viewToggle{font-size:12px;padding:6px}
+ #mainApp #categoryPad{min-height:36px}
+ #mainApp #bottomActionBtn{padding:9px;font-size:12px}
+ #mainApp .brand-row{margin-bottom:3px}
+}
+@media(max-height:490px){
+ #dock .dockBtn{grid-auto-flow:column;justify-content:center;font-size:10px;gap:3px;min-height:32px!important}
+ #dock svg{width:16px;height:16px}
+ #lobby header{padding-block:4px}
+ #lobby label{margin-bottom:0}
+ #mainApp{overflow:auto}
+ #mainApp .stream-view,#mainApp .saved-view{min-height:250px}
+}
