@@ -1560,3 +1560,21 @@ html[data-theme=light]{
 #trig .art30 tr:active{background:#c8993130}
 #trig .thNumbers{font-size:17px}
 #trig .thSlide p{overflow-wrap:break-word}
+#trig .teBar,.teDialog header,.teJump{display:flex;align-items:center;justify-content:space-between;gap:7px}
+#trig .teBar button{padding:8px 5px;color:var(--gold-bright);text-align:center;font-size:14px}
+.teDialog{inset:0;margin:auto;width:min(100%,580px);height:100dvh;max-height:100dvh;max-width:100vw;border:none;background:var(--surface);color:var(--text);padding:0;overscroll-behavior:contain;overflow:auto}
+.teDialog::backdrop{background:#070502df}
+.teDialog header,.teDialog footer{position:sticky;background:var(--surface);padding:12px 4%;z-index:1}
+.teDialog header{top:0;border-bottom:1px solid #b68a413d;padding-top:calc(12px + env(safe-area-inset-top))}
+.teDialog footer{bottom:0;color:var(--gold-bright);font-size:14px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.teDialog button{background:var(--surface-2);color:var(--text);border:1px solid #ce9e4a55;border-radius:13px;font-size:14px;min-height:44px;padding:7px 12px}
+.teDialog .teSave{color:#291900;background:linear-gradient(115deg,#ffdc8d,#eda72c);font-weight:bold}
+.teDialog .teSave:disabled{opacity:.55}
+.teDialog main{padding:18px 5%;line-height:1.65}
+.teDialog small,.teDialog label span{color:var(--muted);font-size:14px}
+.teDialog section{scroll-margin-top:85px}
+.teDialog h2{font-size:20px;color:var(--gold-bright);margin:22px 0 8px}
+.teDialog label,.teDialog textarea{display:block;margin:10px 0;width:100%}
+.teDialog textarea{box-sizing:border-box;border:1px solid #cb994840;border-radius:14px;background:var(--surface-2);color:var(--text);padding:12px;line-height:1.7;font-size:16px;font-family:inherit;resize:vertical;min-height:54px;scroll-margin:90px 0}
+.teDialog textarea:focus{outline:1px solid var(--gold-bright)}
+.teJump{margin-top:16px}.teJump button{flex:1}
