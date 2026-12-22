@@ -9,7 +9,7 @@ class Element{
  replaceChildren(){this.children=[]}append(...b){this.children.push(...b)} focus(){}
  showModal(){this.open=true}close(){this.open=false}
  closest(k){return this===nodes.edge}
- click(){this.onclick?.({detail:0,preventDefault(){}})} setPointerCapture(){} setAttribute(k,v){this[k]=v} before(){} remove(){} attachShadow(){return document} content={cloneNode(){}};style={};
+ click(){this.onclick?.({detail:0,preventDefault(){}})} setPointerCapture(){} setAttribute(k,v){this[k]=v} before(){} after(){} remove(){} attachShadow(){return document} content={cloneNode(){}};style={};
 }
 const document={append(){},querySelectorAll:()=>[],getElementById:id=>id==='key'?null:nodes[id]??=new Element(),createElement:()=>new Element(),addEventListener(){},body:{hasAttribute:()=>false},querySelectorAll:()=>[]};
 let saved;const storage=new Map();

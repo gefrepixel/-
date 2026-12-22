@@ -666,11 +666,12 @@ function enrich(s,a){
  }
  if(box&&homeUI&&active.id==='powers'&&index===2)powerLab(box);
  if(box&&homeUI&&s.art==='fraction-bars')fractionLab(box);
+ if(box&&s.type==='text'&&Object.hasOwn(reasonByLesson,active.id)&&box.querySelector('h1'))whyButton(box.querySelector('h1'),reasonByLesson[active.id]);
  if(box&&related(active).length){
   const p=box.querySelector('p');
   if(p&&s.type==='text'&&active.id==='powers'&&p.textContent?.includes('3⁰')){
    const chunks=p.textContent.split('3⁰');p.replaceChildren(chunks.shift());
-   for(const chunk of chunks){el(p,'3⁰',()=>{followAside();resumeAt(lessons.find(l=>l.id==='zero-power'),0)},'term');p.append(chunk)}
+   for(const chunk of chunks){el(p,'3⁰',()=>openReason('zero'),'term');p.append(chunk)}
   }
   el(box,'დაკავშირებული თემები ↗',connectLessons,'related');
  }
@@ -999,6 +1000,851 @@ function planScreen(body,draw){
 }
 
 function launchCourse(){showHome('course')}
+const reasonCards={
+ "neg": {
+  "title": "უარყოფითი ხარისხი",
+  "q": "საიდან გაჩნდა ერთიანი?",
+  "links": [
+   "zero",
+   "divide"
+  ],
+  "art": "power",
+  "steps": [
+   [
+    "3² = 9",
+    "მაჩვენებელს ყოველი ნაბიჯისას ერთით ვამცირებთ. მნიშვნელობა ყოველ ჯერზე 3-ზე იყოფა."
+   ],
+   [
+    "3¹ = 9 ÷ 3 = 3",
+    "ორი სამიანიდან ერთი დაგვრჩა. კიდევ ერთხელ გავყოთ სამზე."
+   ],
+   [
+    "3⁰ = 3 ÷ 3 = 1",
+    "აი, საიდან გაჩნდა ერთიანი. ნებისმიერი არანულოვანი რიცხვის თავის თავზე გაყოფა ერთს გვაძლევს."
+   ],
+   [
+    "3⁻¹ = 1 ÷ 3 = ⅓",
+    "ნულის შემდეგაც იმავე წესს ვაგრძელებთ. ახლა ერთ მთლიანს სამ ტოლ ნაწილად ვყოფთ."
+   ],
+   [
+    "3⁻² = ⅓ ÷ 3 = ⅑",
+    "ერთი მესამედი კიდევ სამად გავყავით. აქედან მოდის a⁻ⁿ = 1/aⁿ, როცა a ≠ 0 და n დადებითი მთელი რიცხვია."
+   ]
+  ]
+ },
+ "zero": {
+  "title": "ნულოვანი ხარისხი",
+  "q": "რატომ უდრის 3⁰ ერთს?",
+  "links": [
+   "product",
+   "divide"
+  ],
+  "art": "power",
+  "steps": [
+   [
+    "3² = 9",
+    "ავიღოთ ორი ერთნაირი მამრავლი, 3 × 3."
+   ],
+   [
+    "3¹ = 9 ÷ 3 = 3",
+    "ერთი მამრავლის ამოსაღებად ნამრავლს სამზე ვყოფთ."
+   ],
+   [
+    "3⁰ = 3 ÷ 3 = 1",
+    "ამავე წესით ვიღებთ ერთს. ნულის შემთხვევაში ეს მსჯელობა არ გამოგვადგება, რადგან ნულზე ვერ გავყოფთ."
+   ]
+  ]
+ },
+ "base": {
+  "title": "ფუძე და მაჩვენებელი",
+  "q": "რას ითვლის პატარა ოთხიანი?",
+  "links": [
+   "product"
+  ],
+  "art": "power",
+  "steps": [
+   [
+    "3 × 4 = 12",
+    "ეს ოთხი სამიანის ჯამია. 3 + 3 + 3 + 3."
+   ],
+   [
+    "3⁴ = 3 × 3 × 3 × 3",
+    "აქ 4 გვიჩვენებს, რამდენჯერ გვაქვს 3 მამრავლად."
+   ],
+   [
+    "3⁴ = 9 × 9 = 81",
+    "დავაწყვილოთ მამრავლები. თითოეულ წყვილში 3 × 3 = 9."
+   ]
+  ]
+ },
+ "product": {
+  "title": "ხარისხების ნამრავლი",
+  "q": "რატომ ვკრებთ მაჩვენებლებს?",
+  "links": [
+   "base",
+   "zero"
+  ],
+  "art": "power",
+  "steps": [
+   [
+    "3² × 3³",
+    "ორივე ხარისხში ფუძეა 3."
+   ],
+   [
+    "(3 × 3) × (3 × 3 × 3)",
+    "გავხსნათ ხარისხები. ორ სამიანს კიდევ სამი სამიანი მოჰყვება."
+   ],
+   [
+    "3²⁺³ = 3⁵",
+    "სულ ხუთი ერთნაირი მამრავლია. ამიტომ ერთი და იმავე ფუძის ხარისხების გამრავლებისას მაჩვენებლებს ვკრებთ."
+   ]
+  ]
+ },
+ "divide": {
+  "title": "წილადის გაყოფა",
+  "q": "რატომ იზრდება მნიშვნელი?",
+  "links": [
+   "equal",
+   "neg"
+  ],
+  "art": "bars",
+  "steps": [
+   [
+    "1 ÷ 3 = ⅓",
+    "ერთი მთელი სამ ტოლ ნაწილად დავყავით."
+   ],
+   [
+    "⅓ ÷ 3",
+    "თითოეული მესამედი სამ პატარა ნაწილად დაყავი. მთელში უკვე ცხრა ტოლი ნაწილი ეტევა."
+   ],
+   [
+    "⅓ ÷ 3 = ⅑",
+    "საწყისი მესამედიდან ავიღეთ მხოლოდ ერთი ასეთი პატარა ნაწილი."
+   ]
+  ]
+ },
+ "equal": {
+  "title": "ტოლი წილადები",
+  "q": "რატომ არ იცვლება წილადის მნიშვნელობა?",
+  "links": [
+   "divide"
+  ],
+  "art": "bars",
+  "steps": [
+   [
+    "½",
+    "ზოლის ნახევარი მონიშნულია."
+   ],
+   [
+    "2/4",
+    "თითოეული ნახევარი ორად გავყავით. მონიშნული სიგრძე იგივეა."
+   ],
+   [
+    "3/6",
+    "ახლა თითოეული ნახევარი სამად გავყავით. მრიცხველიც და მნიშვნელიც სამჯერ გაიზარდა."
+   ]
+  ]
+ },
+ "sub": {
+  "title": "საერთო მნიშვნელი",
+  "q": "ერთი მამრავლი 3 საიდან მივიღეთ?",
+  "links": [
+   "equal",
+   "product"
+  ],
+  "art": "power",
+  "steps": [
+   [
+    "3⁵ = 3⁴ × 3",
+    "პირველი წილადის მნიშვნელში 3⁴ გვაქვს. 3⁵-მდე მისასვლელად ერთი სამიანი გვაკლია."
+   ],
+   [
+    "5/3⁴ = (5 × 3)/(3⁴ × 3)",
+    "ორივე ნაწილი 3-ზე გავამრავლეთ. ფაქტობრივად წილადი 3/3-ზე, ანუ ერთზე გავამრავლეთ."
+   ],
+   [
+    "15/3⁵ − 1/3⁵ = 14/243",
+    "ახლა ორივე წილადი ერთნაირი ზომის ნაწილებს ითვლის. შეგვიძლია მრიცხველები გამოვაკლოთ."
+   ]
+  ]
+ },
+ "root": {
+  "title": "კვადრატული ფესვი",
+  "q": "რატომ ჩნდება √3?",
+  "links": [
+   "base",
+   "pyth"
+  ],
+  "art": "square",
+  "steps": [
+   [
+    "2² − 1² = 3",
+    "თუ ჰიპოტენუზაა 2 და ერთი კათეტი 1, მეორე კათეტზე აგებული კვადრატის ფართობია 3."
+   ],
+   [
+    "x² = 3",
+    "რომელი დადებითი სიგრძე მოგვცემს თავის თავზე გამრავლებისას 3-ს?"
+   ],
+   [
+    "x = √3 ≈ 1.732",
+    "√3 სწორედ ამ რიცხვის სახელია. სიგრძისთვის დადებით ფესვს ვიღებთ. განტოლება x² = 3 კი ორ პასუხს გვაძლევს, ±√3."
+   ]
+  ]
+ },
+ "pyth": {
+  "title": "პითაგორას თეორემა",
+  "q": "რატომ არის a² + b² = c²?",
+  "links": [
+   "root",
+   "base"
+  ],
+  "art": "tiles",
+  "steps": [
+   [
+    "(a + b)²",
+    "კვადრატში მოვათავსოთ ოთხი ტოლი მართკუთხა სამკუთხედი. თითოეულის კათეტებია a და b."
+   ],
+   [
+    "4 × ab/2 = 2ab",
+    "ფერადი სამკუთხედების ჯამური ფართობია 2ab. შუაში დარჩენილი კვადრატის ყოველი გვერდი ჰიპოტენუზა c-ია."
+   ],
+   [
+    "c² = (a + b)² − 2ab = a² + b²",
+    "დიდ ფართობს გამოვაკლოთ ოთხივე სამკუთხედი. ფრჩხილების გახსნისას ორი შერეული წევრი ერთმანეთს აბათილებს."
+   ]
+  ]
+ },
+ "angle": {
+  "title": "კათეტები და კუთხე",
+  "q": "როდის იცვლება კუთხე?",
+  "links": [
+   "ratio",
+   "pyth"
+  ],
+  "art": "triangle",
+  "steps": [
+   [
+    "a = 3, b = 6",
+    "კუთხეს განსაზღვრავს, რამდენით ავდივართ მაღლა ყოველ ჰორიზონტალურ ერთეულზე."
+   ],
+   [
+    "a = 6, b = 6",
+    "ფუძე იგივე დავტოვეთ, სიმაღლე გავაორმაგეთ. გვერდი უფრო ციცაბოა და კუთხე 45° გახდა."
+   ],
+   [
+    "a = 6, b = 12",
+    "ახლა ორივე საწყისი კათეტი ორჯერ დიდია. შეფარდება ისევ ½-ია და საწყისი კუთხე დაბრუნდა."
+   ]
+  ]
+ },
+ "ratio": {
+  "title": "სინუსი და კოსინუსი",
+  "q": "რატომ ვიყენებთ შეფარდებას?",
+  "links": [
+   "angle",
+   "equal"
+  ],
+  "art": "triangle",
+  "steps": [
+   [
+    "sin α = a/c",
+    "α-ს მოპირდაპირე კათეტის სიგრძეს ჰიპოტენუზას ვადარებთ."
+   ],
+   [
+    "cos α = b/c",
+    "ახლა მიმდებარე კათეტს ვადარებთ იმავე ჰიპოტენუზას."
+   ],
+   [
+    "2a/2c = a/c",
+    "მსგავსი სამკუთხედის ორჯერ გაზრდისას შეფარდებები უცვლელია. ამიტომ ისინი მხოლოდ კუთხეზეა დამოკიდებული."
+   ]
+  ]
+ },
+ "complement": {
+  "title": "დამატებითი კუთხეები",
+  "q": "რატომ არის sin α = cos β?",
+  "links": [
+   "ratio",
+   "tangent"
+  ],
+  "art": "triangle",
+  "steps": [
+   [
+    "α + β = 90°",
+    "მართი კუთხე უკვე 90°-ია. დანარჩენი ორი კუთხისთვის 180°-დან კიდევ 90° რჩება."
+   ],
+   [
+    "sin α = a/c",
+    "α-ს მოპირდაპირე კათეტია a."
+   ],
+   [
+    "cos β = a/c",
+    "იმავე სამკუთხედში β-სთვის a მიმდებარე კათეტია. ამიტომ ორივე შეფარდება ტოლია."
+   ]
+  ]
+ },
+ "radian": {
+  "title": "რადიანი",
+  "q": "რატომ არის 180° იგივე π რადიანი?",
+  "links": [
+   "ratio",
+   "unit"
+  ],
+  "art": "circle",
+  "steps": [
+   [
+    "θ = s/r",
+    "რადიანებში კუთხეს ვზომავთ რკალის სიგრძის რადიუსზე გაყოფით. როცა s = r, გვაქვს ერთი რადიანი."
+   ],
+   [
+    "2πr ÷ r = 2π",
+    "სრული ბრუნვის რკალი მთელი წრეწირია. რადიუსი იკვეცება და რჩება 2π."
+   ],
+   [
+    "180° = π რად",
+    "ნახევარი ბრუნვა ორივე ზომაშიც ნახევარია. გრადუსებიდან რადიანებზე გადასასვლელად გაამრავლე π/180-ზე."
+   ]
+  ]
+ },
+ "unit": {
+  "title": "ერთეულოვანი წრეწირი",
+  "q": "რატომ არის x კოსინუსი და y სინუსი?",
+  "links": [
+   "ratio",
+   "radian"
+  ],
+  "art": "circle",
+  "steps": [
+   [
+    "P = (x, y)",
+    "პირველ მეოთხედში ჩამოვუშვათ წერტილიდან მართობი x ღერძზე. რადიუსი ჰიპოტენუზად იქცა."
+   ],
+   [
+    "cos α = x/1 = x",
+    "მიმდებარე კათეტის სიგრძეა x და რადიუსი ერთია."
+   ],
+   [
+    "sin α = y/1 = y",
+    "მოპირდაპირე კათეტის სიგრძეა y. სხვა მეოთხედებში კოორდინატების ნიშნებიც გავითვალისწინოთ."
+   ]
+  ]
+ },
+ "identity": {
+  "title": "ძირითადი იგივეობა",
+  "q": "რატომ უდრის ჯამი ერთს?",
+  "links": [
+   "pyth",
+   "unit",
+   "root"
+  ],
+  "art": "circle",
+  "steps": [
+   [
+    "x² + y² = r²",
+    "პითაგორას თეორემით წერტილის კოორდინატების კვადრატთა ჯამი ცენტრამდე მანძილის კვადრატია."
+   ],
+   [
+    "x = cos α, y = sin α",
+    "ერთეულოვან წრეწირზე რადიუსია 1. ჩავსვათ კოორდინატების მნიშვნელობები."
+   ],
+   [
+    "sin²α + cos²α = 1",
+    "მობრუნებისას კოორდინატები იცვლება, ცენტრამდე მანძილი იგივე რჩება."
+   ]
+  ]
+ },
+ "tangent": {
+  "title": "ტანგენსი და კოტანგენსი",
+  "q": "რატომ არის tg α = sin α / cos α?",
+  "links": [
+   "ratio",
+   "divide",
+   "zeroDiv"
+  ],
+  "art": "triangle",
+  "steps": [
+   [
+    "sin α = a/c, cos α = b/c",
+    "ორივე კათეტი ერთსა და იმავე ჰიპოტენუზას შევადარეთ."
+   ],
+   [
+    "(a/c) ÷ (b/c) = (a/c) × (c/b)",
+    "მეორე წილადის შებრუნებულზე ვამრავლებთ. საერთო c იკვეცება."
+   ],
+   [
+    "tg α = a/b, ctg α = b/a",
+    "ორი კათეტის შეფარდება დაგვრჩა. ყოველი განაყოფისთვის მნიშვნელი ნულისგან განსხვავებული უნდა იყოს."
+   ]
+  ]
+ },
+ "zeroDiv": {
+  "title": "ნულზე გაყოფა",
+  "q": "რატომ არ არსებობს tg 90°?",
+  "links": [
+   "unit",
+   "tangent"
+  ],
+  "art": "circle",
+  "steps": [
+   [
+    "tg α = y/x",
+    "ტანგენსი გვიჩვენებს სიმაღლის შეფარდებას ჰორიზონტალურ გადაადგილებასთან."
+   ],
+   [
+    "P = (0, 1)",
+    "90°-ზე წერტილი ზედა კიდეზეა. მისთვის განაყოფი უნდა ყოფილიყო 1/0."
+   ],
+   [
+    "0 × t = 1 ?",
+    "ასეთი ნამდვილი t არ არსებობს. ნებისმიერი რიცხვის ნულზე ნამრავლი ნულია. კოტანგენსი აქ 0/1 = 0 გამოდის."
+   ]
+  ]
+ },
+ "sign": {
+  "title": "მეოთხედები",
+  "q": "როგორ ვიგებთ ნიშანს?",
+  "links": [
+   "unit",
+   "tangent"
+  ],
+  "art": "circle",
+  "steps": [
+   [
+    "I · x > 0, y > 0",
+    "მარჯვნივ და ზემოთ ორივე კოორდინატი დადებითია."
+   ],
+   [
+    "II · x < 0, y > 0",
+    "მარცხნივ გადასვლისას კოსინუსი უარყოფითია, სინუსი დადებითი რჩება. მათი განაყოფი უარყოფითია."
+   ],
+   [
+    "III · x < 0, y < 0",
+    "ახლა ორივე კოორდინატი უარყოფითია და ტანგენსი დადებითია. IV მეოთხედში x დადებითია, y უარყოფითი."
+   ]
+  ]
+ },
+ "mirror": {
+  "title": "სიმეტრია",
+  "q": "რატომ არის სინუსი კენტი?",
+  "links": [
+   "unit",
+   "sign"
+  ],
+  "art": "circle",
+  "steps": [
+   [
+    "P(α) = (x, y)",
+    "დადებით კუთხეს საათის ისრის საწინააღმდეგოდ გადავზომავთ."
+   ],
+   [
+    "P(−α) = (x, −y)",
+    "იმავე სიდიდის უარყოფითი კუთხე საწყის წერტილს x ღერძის მიმართ აირეკლავს."
+   ],
+   [
+    "sin(−α) = −sin α",
+    "სიმაღლემ ნიშანი შეიცვალა. ჰორიზონტალური კოორდინატი იგივეა, ამიტომ cos(−α) = cos α."
+   ]
+  ]
+ },
+ "period": {
+  "title": "პერიოდი",
+  "q": "რატომ მეორდება მნიშვნელობა?",
+  "links": [
+   "unit",
+   "radian",
+   "tangent"
+  ],
+  "art": "circle",
+  "steps": [
+   [
+    "P(α) = (x, y)",
+    "დავიმახსოვროთ საწყისი წერტილი."
+   ],
+   [
+    "P(α + π) = (−x, −y)",
+    "ნახევარ ბრუნვაზე ორივე ნიშანი იცვლება. ამიტომ მათი განაყოფი იგივეა, როცა განსაზღვრულია."
+   ],
+   [
+    "P(α + 2π) = (x, y)",
+    "სრული ბრუნვა ორივე კოორდინატს აბრუნებს. სინუსისა და კოსინუსის პერიოდია 2π, ტანგენსისა და კოტანგენსის კი π."
+   ]
+  ]
+ },
+ "special": {
+  "title": "30°, 45° და 60°",
+  "q": "საიდან მოდის ცხრილის რიცხვები?",
+  "links": [
+   "root",
+   "pyth",
+   "ratio"
+  ],
+  "art": "triangle",
+  "steps": [
+   [
+    "sin 30° = 1/2",
+    "ტოლგვერდა სამკუთხედი გვერდით 2 სიმაღლით შუაზე გავყოთ. მოკლე კათეტი 1 გამოვა, ჰიპოტენუზა 2."
+   ],
+   [
+    "sin 60° = √3/2",
+    "იმავე სამკუთხედში დიდი კათეტი √(4 − 1) = √3 გამოდის. ის 60°-ის მოპირდაპირეა."
+   ],
+   [
+    "sin 45° = 1/√2 = √2/2",
+    "თუ ორივე კათეტია 1, ჰიპოტენუზა √2-ია. მრიცხველი და მნიშვნელი √2-ზე გავამრავლოთ."
+   ]
+  ]
+ },
+ "reduce": {
+  "title": "დაყვანის ფორმულები",
+  "q": "რატომ იცვლება ფუნქციის სახელი?",
+  "links": [
+   "complement",
+   "sign",
+   "period"
+  ],
+  "art": "circle",
+  "steps": [
+   [
+    "P(30°) = (√3/2, 1/2)",
+    "წერტილი პირველ მეოთხედშია."
+   ],
+   [
+    "P(120°) = (−1/2, √3/2)",
+    "90°-ით მობრუნება (x, y)-ს გადააქცევს წყვილად (−y, x). კოორდინატები ადგილს იცვლიან."
+   ],
+   [
+    "cos(90° + α) = −sin α",
+    "ახალი x ძველი y-ის მოპირდაპირეა. ამიტომ კოსინუსის ადგილას მინუს სინუსი ჩნდება."
+   ]
+  ]
+ },
+ "sum": {
+  "title": "კუთხეების ჯამი",
+  "q": "როგორ მიიღება ჯამის ფორმულა?",
+  "links": [
+   "ratio",
+   "unit",
+   "complement"
+  ],
+  "art": "sum",
+  "steps": [
+   [
+    "α + β",
+    "ერთეულ სიგრძეს α მიმართულებით და მის მართობულად ორ ნაწილად ვშლით. მათი სიგრძეებია cos β და sin β."
+   ],
+   [
+    "sin α · cos β",
+    "პირველი ნაწილის სიმაღლეა მისი სიგრძე გამრავლებული sin α-ზე."
+   ],
+   [
+    "sin(α + β) = sin α cos β + cos α sin β",
+    "დავუმატოთ მეორე ნაწილის სიმაღლე. ჰორიზონტალურად მეორე ნაწილი მარცხნივ მიდის, ამიტომ კოსინუსის ფორმულაში სხვაობა გვხვდება."
+   ]
+  ]
+ },
+ "double": {
+  "title": "ორმაგი კუთხე",
+  "q": "საიდან ჩნდება ორმაგი ნამრავლი?",
+  "links": [
+   "sum",
+   "identity"
+  ],
+  "art": "sum",
+  "steps": [
+   [
+    "sin(α + β) = sin α cos β + cos α sin β",
+    "დავიწყოთ ორი კუთხის ჯამით."
+   ],
+   [
+    "β = α",
+    "ორივე შესაკრები ერთი და იგივე ნამრავლია. მამრავლების ადგილების შეცვლა შედეგს არ ცვლის."
+   ],
+   [
+    "sin 2α = 2 sin α cos α",
+    "ორი ტოლი შესაკრების ჯამი ერთის გაორმაგებაა."
+   ]
+  ]
+ },
+ "half": {
+  "title": "ნახევარი კუთხე",
+  "q": "რატომ გვჭირდება ± ნიშანი?",
+  "links": [
+   "double",
+   "identity",
+   "root"
+  ],
+  "art": "circle",
+  "steps": [
+   [
+    "cos 2t = 1 − 2 sin²t",
+    "დავწეროთ t = α/2. მაშინ 2t = α."
+   ],
+   [
+    "sin²(α/2) = (1 − cos α)/2",
+    "კოსინუსი გადავიტანოთ მეორე მხარეს და გავყოთ ორზე."
+   ],
+   [
+    "sin(α/2) = ±√((1 − cos α)/2)",
+    "რიცხვსა და მის მოპირდაპირეს ერთნაირი კვადრატები აქვთ. ნიშანს ნახევარი კუთხის მეოთხედი გვიჩვენებს."
+   ]
+  ]
+ },
+ "wave": {
+  "title": "სინუსოიდა",
+  "q": "როგორ იქცევა ბრუნვა ტალღად?",
+  "links": [
+   "unit",
+   "period"
+  ],
+  "art": "wave",
+  "steps": [
+   [
+    "sin 0° = 0",
+    "წრის წერტილის სიმაღლე გრაფიკზე გადავიტანოთ. ჰორიზონტალურად კუთხეს გადავზომავთ."
+   ],
+   [
+    "sin 90° = 1",
+    "მეოთხედ ბრუნვაზე წერტილი ზედა კიდეს აღწევს. გრაფიკიც მაქსიმუმზეა."
+   ],
+   [
+    "sin 360° = 0",
+    "სიმაღლე ნულზე გაივლის, −1-მდე ჩამოვა და საწყის სიმაღლეს დაუბრუნდება."
+   ]
+  ]
+ },
+ "coswave": {
+  "title": "კოსინუსოიდა",
+  "q": "რატომ იწყება კოსინუსი ერთით?",
+  "links": [
+   "unit",
+   "period"
+  ],
+  "art": "wave",
+  "steps": [
+   [
+    "cos 0° = 1",
+    "წრეწირზე საწყისი წერტილია (1, 0). კოსინუსი მის x კოორდინატს გვიჩვენებს."
+   ],
+   [
+    "cos 90° = 0",
+    "ზედა წერტილის x კოორდინატი ნულია."
+   ],
+   [
+    "cos 360° = 1",
+    "მარცხენა კიდეზე კოსინუსი −1-ს აღწევს, შემდეგ ნულს გაივლის და ერთს უბრუნდება."
+   ]
+  ]
+ },
+ "breaks": {
+  "title": "გრაფიკის წყვეტა",
+  "q": "რატომ წყდება ტანგენსის გრაფიკი?",
+  "links": [
+   "zeroDiv",
+   "tangent",
+   "period"
+  ],
+  "art": "wave",
+  "steps": [
+   [
+    "tg 89° ≈ 57.29",
+    "კოსინუსი მცირე დადებითი რიცხვია, ამიტომ განაყოფი დიდია."
+   ],
+   [
+    "tg 90°",
+    "კოსინუსი ნულია. ამ კუთხეზე გრაფიკს წერტილი არ აქვს."
+   ],
+   [
+    "tg 91° ≈ −57.29",
+    "კოსინუსმა ნიშანი შეიცვალა. წყვეტის ორ მხარეს ტოტებს ვერ შევაერთებთ."
+   ]
+  ]
+ },
+ "asin": {
+  "title": "არკსინუსი",
+  "q": "რატომ არის arcsin(½) მხოლოდ 30°?",
+  "links": [
+   "special",
+   "unit",
+   "period"
+  ],
+  "art": "circle",
+  "steps": [
+   [
+    "sin 30° = ½",
+    "თუ სინუსი ვიცით და კუთხეს ვეძებთ, რამდენიმე პასუხი შეიძლება მივიღოთ."
+   ],
+   [
+    "sin 150° = ½",
+    "მეორე წერტილიც იმავე სიმაღლეზეა."
+   ],
+   [
+    "arcsin(½) = 30°",
+    "ერთმნიშვნელოვანი პასუხისთვის ვირჩევთ შუალედს [−90°, 90°]. აქ ამ სიმაღლეს მხოლოდ 30° შეესაბამება."
+   ]
+  ]
+ },
+ "acos": {
+  "title": "არკკოსინუსი",
+  "q": "რატომ არის arccos(½) მხოლოდ 60°?",
+  "links": [
+   "mirror",
+   "unit"
+  ],
+  "art": "circle",
+  "steps": [
+   [
+    "cos 60° = ½",
+    "ვიპოვოთ წრეწირზე წერტილი, რომლის x კოორდინატიც ნახევარია."
+   ],
+   [
+    "cos(−60°) = ½",
+    "ქვედა ნახევარზეც იგივე x გვხვდება."
+   ],
+   [
+    "arccos(½) = 60°",
+    "არკკოსინუსის მნიშვნელობები [0°, 180°] შუალედშია. ზედა ნახევარზე მხოლოდ ერთი შესაბამისი წერტილია."
+   ]
+  ]
+ },
+ "atan": {
+  "title": "არკტანგენსი",
+  "q": "რატომ ვზღუდავთ კუთხეს?",
+  "links": [
+   "tangent",
+   "period",
+   "breaks"
+  ],
+  "art": "circle",
+  "steps": [
+   [
+    "tg 45° = 1",
+    "როცა x და y ტოლი და არანულოვანია, მათი განაყოფი ერთია."
+   ],
+   [
+    "tg 225° = 1",
+    "ნახევარი ბრუნვის შემდეგაც განაყოფი იგივეა."
+   ],
+   [
+    "arctg 1 = 45°",
+    "ვირჩევთ (−90°, 90°) შუალედს, სადაც ყოველი ნამდვილი მნიშვნელობა ზუსტად ერთხელ გვხვდება."
+   ]
+  ]
+ }
+};
+const reasonByPage='angle ratio complement unit radian radian mirror unit unit tangent identity identity sign sign mirror mirror period period complement unit zeroDiv zeroDiv special special special reduce reduce reduce sum sum sum sum double half half wave wave coswave coswave breaks breaks asin acos atan'.split(' ');
+const reasonByLesson={'power-basics':'base','power-product':'product','zero-power':'zero',powers:'neg','fraction-base':'equal','fraction-sub':'sub'};
+function whyButton(anchor,id){
+ const b=document.createElement('button');b.className='whyLaunch';b.type='button';b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-label','რატომ? '+reasonCards[id].q);
+ b.innerHTML='<span>?</span> რატომ?';b.onclick=()=>openReason(id);anchor.after(b)
+}
+function attachWhy(a,i){
+ const id=reasonByPage[i],title=a.querySelector('h1');
+ whyButton(title,id);
+ a.querySelectorAll('.eq30>div,.thCopy>.thEq').forEach(f=>{
+ const txt=f.textContent;
+ const topic=txt.includes('√')?'root':txt.includes('sin²α + cos²α')?'identity':id;
+ f.setAttribute('role','button');f.tabIndex=0;f.classList.add('whyFormula');f.setAttribute('aria-label',txt+' · ახსნა');f.setAttribute('aria-haspopup','dialog');
+ f.onclick=()=>openReason(topic);
+ f.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openReason(topic)}}
+ });
+ for(const p of a.querySelectorAll('p')){
+  const walker=document.createTreeWalker(p,NodeFilter.SHOW_TEXT),nodes=[];
+  while(walker.nextNode())if(walker.currentNode.data.includes('√'))nodes.push(walker.currentNode);
+  for(const node of nodes){
+   const parts=node.data.split(/(√[0-9]*)/g),frag=document.createDocumentFragment();
+   for(const word of parts)if(word.startsWith('√')){const b=el(frag,word,()=>openReason('root'),'whyRoot');b.setAttribute('aria-label',word+' · კვადრატული ფესვი')}else frag.append(word);
+   node.replaceWith(frag)
+  }
+ }
+}
+function whyDrawing(id,k){
+ const {art,steps}=reasonCards[id],g='var(--gold-bright)',c='var(--whyC)',m='var(--muted)',ink='var(--text)';
+ const txt=(x,y,t,color=ink,size=15)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="'+size+'" fill="'+color+'">'+esc(t)+'</text>';
+ const line=(x,y,X,Y,color=m,dash='')=>'<path d="M'+x+' '+y+'L'+X+' '+Y+'" stroke="'+color+'" stroke-width="2" stroke-dasharray="'+dash+'" fill="none"/>';
+ const dot=(x,y,r=5,color=g)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+color+'"/>';
+ const rect=(x,y,w,h,color,op=1)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="3" fill="'+color+'" opacity="'+op+'"/>';
+ let s='',pi=Math.PI;
+ if(art==='power'){
+ const vals={neg:['3²','3¹','3⁰','3⁻¹','3⁻²'],zero:['3²','3¹','3⁰'],base:['3 × 4','3⁴','3⁴'],product:['3²','× 3³','3⁵'],sub:['3⁴','× 3','3⁵']}[id];
+ const nums={neg:['9','3','1','⅓','⅑'],zero:['9','3','1'],base:['12','3⁴','81'],product:['9','× 27','243'],sub:['81','× 3','243']}[id];
+ const gap=260/(vals.length-1);
+ for(let j=0;j<vals.length;j++){
+ const x=40+j*gap,col=j===k?g:j<k?c:m;
+ if(j)s+=line(x-gap+12,77,x-12,77,j<=k?c:m,'3 4');
+ if(k===j)s+=rect(x-28,23,56,108,g,.1);
+ s+=txt(x,53,vals[j],col,18)+dot(x,77,j===k?7:4,col)+txt(x,111,nums[j],col,21);
+ if(j&&['neg','zero'].includes(id))s+=txt(x-gap/2,71,'÷3',m,12)
+ }
+ }else if(art==='bars'){
+ const n=(id==='equal'?[2,4,6]:[3,9,9])[k],fill=(id==='equal'?[1,2,3]:[1,3,1])[k];
+ for(let j=0;j<n;j++)s+=rect(24+j*292/n,54,292/n-3,49,j<fill?g:m,j<fill?.9:.16);
+ s+=txt(170,36,fill+' / '+n,g,21)+line(24,119,313,119,c)+txt(170,140,'1',c)
+ }else if(art==='tiles'){
+ const v=['110,15 185,15 110,60','185,15 230,15 230,90','230,90 230,135 155,135','155,135 110,135 110,60'];
+ s+=rect(110,15,120,120,g,k===2?.24:.08)+v.map(p=>'<polygon points="'+p+'" fill="'+c+'" fill-opacity="'+(k===1?.66:.2)+'" stroke="'+c+'"/>').join('')+txt(145,12,'a')+txt(210,12,'b')+txt(170,82,'c²',g,22)
+ }else if(art==='square'){
+ const side=113;s+=rect(170-side/2,76-side/2,side,side,g,.32)+txt(170,83,['4 − 1','3','3'][k],g,24)+txt(260,81,['?','x','√3'][k],c,18)
+ }else if(art==='triangle'){
+ const [w,h]=({angle:[[90,45],[90,90],[180,90]],ratio:[[112,58],[112,58],[224,116]],special:[[90*Math.sqrt(3),90],[90*Math.sqrt(3),90],[106,106]]}[id]||Array(3).fill([166,98]))[k];
+ const x=170-w/2,X=x+w,y=131-h;
+ s+=line(x,131,X,131,c)+line(X,131,X,y,g)+line(x,131,X,y,ink)+line(X-10,131,X-10,121)+line(X-10,121,X,121)+txt(170,148,'b',c)+txt(X+15,(131+y)/2+5,'a',g)+txt(160,(131+y)/2-9,'c')+txt(x+38,126,id==='special'?(k===2?'45°':'30°'):'α',g)+txt(X-18,y+34,id==='special'?(k===2?'45°':'60°'):'β',c);
+ }else if(art==='sum'){
+ const a=pi/6,b=id==='double'&&k?pi/6:pi/8,x=95+121*Math.cos(a)*Math.cos(b),y=136-121*Math.sin(a)*Math.cos(b),X=95+121*Math.cos(a+b),Y=136-121*Math.sin(a+b);
+ s+=line(95,136,250,136)+line(95,136,x,y,c)+line(x,y,X,Y,g)+line(95,136,X,Y)+line(95,Y,95,136,m,'4 4')+line(95,Y,X,Y,m,'4 4')+line(X,Y,245,Y,m,'4 4')+line(x,y,245,y,m,'4 4')+line(245,136,245,y,c)+line(245,y,245,Y,g)+txt(140,129,'α')+txt(145,90,'β')+txt(265,109,'y',c)+txt(265,(Y+y)/2+5,'d',g)
+ }else if(art==='wave'){
+ const deg=(id==='breaks'?[89,90,91]:[0,90,360])[k],f=id==='wave'?Math.sin:id==='coswave'?Math.cos:Math.tan;
+ const X=n=>24+n*.805,Y=n=>76-f(n*pi/180)*(id==='breaks'?22:52);
+ s+=line(15,76,326,76)+line(24,10,24,140);
+ let last=null;
+ for(let n=0;n<=360;n+=2){const y=Y(n);if(y<7||y>144){last=null;continue}if(last!==null)s+=line(X(n-2),last,X(n),y,n<=deg?g:c);last=y}
+ s+=line(X(deg),9,X(deg),141,g,'4 3');if(id!=='breaks')s+=dot(X(deg),Y(deg));
+ }else{
+ const deg=({radian:[180/pi,360,180],unit:[32,32,32],identity:[25,45,60],zeroDiv:[65,90,90],sign:[35,145,215],mirror:[40,-40,-40],period:[30,210,390],reduce:[30,120,120],half:[120,60,60],asin:[30,150,30],acos:[60,-60,60],atan:[45,225,45]}[id])[k];
+ const X=d=>170+59*Math.cos(d*pi/180),Y=d=>76-59*Math.sin(d*pi/180),x=X(deg),y=Y(deg);
+ s+='<circle cx="170" cy="76" r="59" fill="none" stroke="'+m+'"/>'+line(83,76,255,76)+line(170,6,170,146)+txt(265,82,'x')+txt(181,14,'y');
+ if(id==='radian'){
+ for(let j=0;j<72;j++)s+=line(X(j*deg/72),Y(j*deg/72),X((j+1)*deg/72),Y((j+1)*deg/72),g)
+ }
+ if(id==='mirror'||id==='asin'||id==='acos')s+=dot(id==='asin'?340-x:x,id==='asin'?y:152-y,4,m);
+ s+=line(170,76,x,y,g)+line(x,y,x,76,c,'4 3')+line(170,76,x,76,c)+dot(x,y)+txt(50,81,id==='radian'&&!k?'1 rad':Math.round(deg)+'°',g,16)
+ }
+ return '<svg viewBox="0 0 340 155" aria-hidden="true">'+s+'</svg>'
+}
+function openReason(first){
+ const sheet=document.createElement('dialog'),stack=[{id:first,k:0}];let timer;
+ sheet.id='whySheet';sheet.setAttribute('aria-label','ნაბიჯობრივი ახსნა');document.body.append(sheet);
+ const view=()=>stack[stack.length-1];
+ const clear=()=>{clearTimeout(timer);timer=null};
+ const leave=()=>{clear();sheet.close();sheet.remove()};
+ sheet.onclose=()=>{clear();sheet.remove()};
+ const back=()=>{clear();if(stack.length===1)return leave();stack.pop();draw()};
+ sheet.oncancel=e=>{e.preventDefault();back()};
+ sheet.onkeydown=e=>{e.stopPropagation();if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)};
+ function step(n){clear();const v=view();v.k=Math.max(0,Math.min(reasonCards[v.id].steps.length-1,v.k+n));draw()}
+ function draw(){
+ const {id,k}=view(),{q,steps,links}=reasonCards[id],last=k===steps.length-1;
+ sheet.innerHTML='<header></header><h2>'+esc(q)+'</h2><div class="whyArt">'+whyDrawing(id,k)+'</div><div aria-live="polite"><div class="whyMath">'+esc(steps[k][0])+'</div><p>'+esc(steps[k][1])+'</p></div><nav></nav><small>გაიხსენე</small><div class="whyLinks"></div>';
+ const h=sheet.querySelector('header'),nav=sheet.querySelector('nav'),linksBox=sheet.querySelector('.whyLinks');
+ el(h,stack.length>1?'‹ წინა ახსნა':'‹ გაკვეთილი',back);h.insertAdjacentHTML('beforeend','<span>'+(k+1)+' / '+steps.length+'</span>');
+ el(h,'×',leave).setAttribute('aria-label','დახურვა');
+ el(nav,'‹',()=>step(-1)).disabled=k===0;
+ const play=el(nav,timer?'Ⅱ პაუზა':'▷ ჩვენება',()=>{
+ if(timer){clear();draw();return}
+ if(last)view().k=0;
+ const tick=()=>{const v=view();v.k++;timer=v.k<steps.length-1?setTimeout(tick,3900):null;draw()};
+ timer=setTimeout(tick,3200);draw()
+ });
+ play.setAttribute('aria-label',timer?'პაუზა':'ნაბიჯების ავტომატური ჩვენება');
+ el(nav,last?'დაბრუნება':'შემდეგი ›',last?back:()=>step(1),'whyGo');
+ for(const link of links)el(linksBox,reasonCards[link].title+' ↗',()=>{
+ clear();const prev=stack.findIndex(x=>x.id===link);
+ if(prev>=0)stack.splice(prev+1);else stack.push({id:link,k:0});draw()
+ });
+ sheet.scrollTop=0
+ }
+ draw();sheet.showModal()
+}
+
 function trigCard(parent){
 const pages=[
  [
@@ -1817,7 +2663,7 @@ const captions=['კუთხეები და გვერდები','ტ�
 let height=6,ratioIndex=0;
 function theory(i){
 const a=frame('თეორია · '+(i+1)+' / 43',true);
-index=i;try{localStorage.setItem(key,i)}catch{}refresh();paint(a,i);applyText(a,i)
+index=i;try{localStorage.setItem(key,i)}catch{}refresh();paint(a,i);applyText(a,i);attachWhy(a,i)
 }
 function paint(a,i){
 if(i>=3)return render(a,i);

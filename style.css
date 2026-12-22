@@ -1582,3 +1582,26 @@ html[data-theme=light]{
 #trig .teBar button{width:auto;padding:8px 12px}
 #trig .teBar small{font-size:12px;max-width:51%}
 .teDialog .teCompare{display:block;white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;background:var(--surface-2);border-left:2px solid var(--gold);color:var(--text)}
+#whySheet{--whyC:#50b9b0;position:fixed;inset:0;margin:auto;width:min(94%,460px);max-width:96vw;max-height:92dvh;box-sizing:border-box;padding:0 19px 20px;color:var(--text);background:var(--surface);border:1px solid #c6954a70;border-radius:24px;overflow:auto;overscroll-behavior:contain;box-shadow:0 16px 70px #0008}
+#whySheet::backdrop{background:#050300bb;backdrop-filter:blur(5px)}
+#whySheet header,#whySheet nav,#whySheet .whyLinks{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#whySheet header{position:sticky;top:0;padding:10px 0;background:var(--surface);color:var(--muted);z-index:1;font-size:13px}
+#whySheet h2{font-size:20px;line-height:1.43;margin:5px 0 15px}
+#whySheet button,#trig .whyLaunch,#trig .whyRoot{font:inherit;font-size:14px;border:1px solid #d9aa5444;border-radius:13px;color:var(--gold-bright);background:var(--surface-2);padding:9px;cursor:pointer;min-height:42px}
+#whySheet button:disabled{opacity:.38}
+#whySheet header button:last-child{font-size:22px;line-height:1;width:42px}
+#whySheet .whyArt{background:radial-gradient(ellipse,#cca44813,transparent),var(--surface-2);border-radius:16px;overflow:hidden}
+#whySheet svg{display:block;width:100%;max-height:24dvh;font-family:Georgia,serif}
+#whySheet .whyMath{font:21px/1.45 Georgia,serif;color:var(--gold-bright);margin:16px 0 6px}
+#whySheet p{font-size:15px;line-height:1.7;margin:0 0 15px;min-height:5em}
+#whySheet nav button:first-child{min-width:38px;font-size:20px;padding:4px}
+#whySheet nav .whyGo{flex:1;background:linear-gradient(115deg,#ffde96,#eeb24a);color:#281800;font-weight:bold}
+#whySheet small{display:block;color:var(--muted);padding:16px 0 9px}
+#whySheet .whyLinks{flex-wrap:wrap;justify-content:flex-start}
+#whySheet .whyLinks button{font-size:13px;border-radius:20px;padding:8px 12px}
+#trig .whyLaunch,#page .whyLaunch{display:inline-flex;align-items:center;justify-content:center;gap:7px;width:auto;color:var(--gold-bright);padding:6px 13px;border:1px solid #dcad535c;border-radius:22px;background:#dba14a0e;font-size:14px;margin:3px 0 10px;min-height:40px}
+.whyLaunch span{border:1px solid currentColor;border-radius:50%;width:20px;height:20px;font:bold 15px/19px Georgia;text-align:center}
+#trig .whyFormula{cursor:pointer;position:relative;padding:6px 25px 6px 0}
+#trig .whyFormula:after{content:'?';font:14px/19px Georgia;border:1px solid #cb9b5480;border-radius:50%;text-align:center;width:19px;height:19px;position:absolute;right:0;top:calc(50% - 10px)}
+#trig .whyRoot{display:inline;width:auto;margin:0;padding:0 2px;min-height:0;color:var(--gold-bright);font:inherit;border-radius:0;border:none;border-bottom:1px dotted currentColor}
+@media(prefers-reduced-motion:no-preference){#whySheet svg,#whySheet .whyMath{animation:whyIn .45s ease-out} @keyframes whyIn{from{opacity:.2;transform:translateY(6px)}}}

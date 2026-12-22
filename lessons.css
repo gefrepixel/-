@@ -208,3 +208,6 @@ label input,label textarea,label select{color:var(--text)}
 #panel .widgetDemo{margin:0 -6px}
 #panel .widgetDemo .labKey{font-size:11px}
 #panel .widgetDemo .labInfo{overflow-wrap:anywhere}
+
+#trig .whyLaunch,#page .whyLaunch{display:inline-flex;align-items:center;justify-content:center;gap:7px;width:auto;color:var(--gold-bright);padding:6px 13px;border:1px solid #dcad535c;border-radius:22px;background:#dba14a0e;font-size:14px;margin:3px 0 10px;min-height:40px}
+.whyLaunch span{border:1px solid currentColor;border-radius:50%;width:20px;height:20px;font:bold 15px/19px Georgia;text-align:center}
