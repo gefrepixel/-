@@ -1499,3 +1499,33 @@ html[data-theme=light]{
 #creatorActions{display:grid;grid-template-columns:1fr 1.5fr;gap:9px;margin:6px 18px 0;flex:none}
 #lobby #creatorActions button{border:1px solid var(--border);text-align:center;background:var(--surface);border-radius:13px;min-height:43px;font-size:13px;font-weight:650;color:var(--gold-bright)}
 #lobby #creatorActions #makeLesson{background:linear-gradient(110deg,#ffe1a2,#ecaa36);color:#251700}
+
+#trig{--trigblue:#64acae;position:fixed;inset:0;margin:auto;width:min(100%,580px);height:100dvh;max-height:100dvh;max-width:100vw;padding:0;border:0;background:var(--surface);color:var(--text);overflow:auto;overscroll-behavior:contain;line-height:1.65}
+#trig::backdrop{background:#060400dc}
+#trig header{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;background:var(--surface);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid #bd913d44;z-index:2;color:var(--gold-bright);font-size:14px}
+#trig article{padding:22px 5% calc(42px + env(safe-area-inset-bottom));overflow-wrap:anywhere}
+#trig button{display:block;width:100%;text-align:left;background:var(--surface-2);color:var(--text);border:1px solid #c79a5244;border-radius:14px;padding:13px;margin:7px 0;font:inherit;font-size:15px;white-space:normal;cursor:pointer;min-height:44px}
+#trig header button{width:auto;margin:0;padding:4px 12px}
+#trig header button:last-child{font-size:24px}
+#trig h1{font-size:clamp(23px,6vw,31px);line-height:1.35;margin:6px 0 16px}
+#trig h3,#trig small{color:var(--gold-bright);font-size:14px}
+#trig h3{margin:24px 0 10px}
+#trig h2{font-size:19px;margin:12px 0}
+#trig p{margin:12px 0;font-size:16px;line-height:1.8}
+#trig progress,#trig input{accent-color:var(--gold);display:block;width:100%;margin:12px 0;min-height:14px}
+#trig input{height:32px}
+#trig button.primary{background:linear-gradient(110deg,#ffdd94,#efa829);color:#291a06;font-weight:bold;margin:18px 0;text-align:center}
+#trig .rule,#trig section{margin:16px 0;border-radius:20px;padding:15px;border:1px solid #cc993c50;background:linear-gradient(145deg,#daa43810,transparent)}
+#trig .rule{color:var(--gold-bright);font-size:19px;font-family:Georgia,system-ui;white-space:pre-wrap}
+#trig button.passed{color:var(--gold-bright);border-color:var(--gold)}
+#trig button.wrong{background:#bc454528;border-color:#ba5454}
+#trig svg{display:block;width:100%;max-width:370px;margin:auto}
+#trig svg:first-of-type{touch-action:none;cursor:crosshair}
+#trig .func,#trig .presets{display:flex;gap:4px;flex-wrap:wrap}
+#trig .func button,#trig .presets button{flex:1;min-width:49px;padding:4px 0;text-align:center;font-size:13px;margin:4px 0}
+#trig .func button[aria-pressed=true]{border-color:var(--gold);color:var(--gold-bright)}
+#trig .presets{display:grid;grid-template-columns:repeat(4,1fr)}
+#trig details{padding:10px 0}
+#trig summary{cursor:pointer;color:var(--gold-bright);font-size:14px}
+#trig table{width:100%;text-align:center;font:15px/2 Georgia;margin:12px 0}
+#trig td{border-top:1px solid #bc943b44}

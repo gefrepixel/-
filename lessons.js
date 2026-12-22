@@ -999,7 +999,156 @@ function planScreen(body,draw){
 }
 
 function launchCourse(){showHome('course')}
+function trigCard(parent,query=''){
+const chapters=['სამკუთხედი და ბრუნვა','ერთეულოვანი წრეწირი','სიმეტრია და ზუსტი მნიშვნელობები','ფორმულების სახელოსნო','გრაფიკები და შებრუნებული ფუნქციები'];
+// Chapter, lesson, rule, reasoning, example, prompt, options (first is correct), feedback, initial degrees, curve
+const units=[
+[0,'რომელი გვერდია მოპირდაპირე?','sin α = მოპირდაპირე კათეტი / ჰიპოტენუზა','მართკუთხა სამკუთხედში ჯერ მონიშნე მახვილი კუთხე α. მისი მოპირდაპირე გვერდი ამ კუთხეს არ ეხება. ჰიპოტენუზა კი ყოველთვის მართი კუთხის მოპირდაპირეა.','კიბის სიგრძეა 5 მ, ზედა ბოლო კედელზე 3 მ სიმაღლეს აღწევს. კიბესა და მიწას შორის კუთხის სინუსია 3/5. კიბისა და სიმაღლის გაორმაგებით იგივე 6/10 გამოდის.','თუ იმავე კიბის კედელთან შექმნილ კუთხეს ავიღებთ, რა იქნება მისი სინუსი?',['4/5','3/5','3/4'],'მიწაზე მანძილია √(25−9) = 4. ზედა კუთხეს სწორედ ეს გვერდი უპირისპირდება.',37],
+[0,'ოთხი შეფარდება','cos α = b/c   ·   tg α = a/b   ·   ctg α = b/a','a მოპირდაპირე კათეტია, b მიმდებარეა, c ჰიპოტენუზაა. სინუსი და კოსინუსი კათეტებს ჰიპოტენუზას ადარებს. ტანგენსი და კოტანგენსი კი კათეტებს ერთმანეთს ადარებს.','თუ a = 5 და b = 12, მაშინ c = √(25 + 144) = 13. ამიტომ sin α = 5/13, cos α = 12/13 და tg α = 5/12.','რას უდრის ctg α ამ სამკუთხედში?',['12/5','5/12','12/13'],'მიმდებარე კათეტი გაყავი მოპირდაპირეზე. tg α · ctg α = 1, როცა ორივე არსებობს.',23,2],
+[0,'კუთხე როგორც ბრუნვა','α და α + 360°·k  (k ∈ ℤ)','დაიწყე დადებითი x ღერძიდან. საათის ისრის საწინააღმდეგო ბრუნვა დადებითია, მის გასწვრივ კი უარყოფითი. სრული ბრუნვა სხივს საწყის ადგილზე აბრუნებს.','−60° და 300° ერთსა და იმავე სხივს გვაძლევს, რადგან −60° + 360° = 300°.','რომელ კუთხეს ემთხვევა 810°-ის ბოლო სხივი?',['90°','45°','180°'],'810° − 2·360° = 90°.',-60],
+[0,'გრადუსიდან რადიანამდე','θ = s/r   ·   180° = π რად','რადიანი გვეუბნება, რკალის სიგრძე s რადიუსზე რამდენჯერ დიდია. სრული წრისთვის s = 2πr, ამიტომ სრული ბრუნვა 2π რადიანია.','150° · π/180° = 5π/6. უკუღმა გადასაყვანად რადიანების რაოდენობა 180°/π-ზე გაამრავლე.','რამდენი გრადუსია 3π/4 რადიანი?',['135°','120°','270°'],'3·180°/4 = 135°.',135],
+[1,'წერტილის ორი კოორდინატი','P = (cos α, sin α)','ერთეულოვანი წრეწირის რადიუსია 1. დახრილი რადიუსის ჰორიზონტალური პროექცია კოსინუსია, ვერტიკალური კი სინუსი. სცადე წერტილის თითით გადაადგილება.','90°-ზე წერტილი ზუსტად ცენტრის ზემოთაა. ამიტომ x = 0 და y = 1.','რა კოორდინატები აქვს წერტილს 180°-ზე?',['(−1, 0)','(0, −1)','(1, 0)'],'ნახევარი ბრუნვის შემდეგ მარცხენა კიდეზე ხარ.',90,1],
+[1,'ტანგენსი და კოტანგენსი','tg α = sin α / cos α   ·   ctg α = cos α / sin α','წრეწირზე tg α არის y/x. თუ x ნულია, განაყოფი არ არსებობს. ctg α-სთვის პირიქით, y უნდა განსხვავდებოდეს ნულისგან.','90°-ზე tg განუსაზღვრელია, ctg კი 0/1 = 0. გადართე გრაფიკი და ნახე, სად წყდება ხაზი.','რომელი არ არის განსაზღვრული 180°-ზე?',['ctg','tg','cos'],'sin 180° = 0, რაც კოტანგენსის მნიშვნელს ანულებს.',90,2],
+[1,'პითაგორას იგივეობა','sin²α + cos²α = 1','წრეწირის წერტილისთვის x² + y² = 1. ჩასვი კოორდინატები. თუ ტოლობას cos²α-ზე გაყოფ, მიიღებ 1 + tg²α = 1/cos²α, როცა cos α ≠ 0.','თუ sin α = 3/5, მაშინ cos²α = 1 − 9/25 = 16/25. ნიშნის ასარჩევად მეოთხედი გვჭირდება.','მეორე მეოთხედში რას უდრის ამ კუთხის კოსინუსი?',['−4/5','4/5','−16/25'],'მარცხენა ნახევარში x უარყოფითია, ამიტომ ვირჩევთ −√(16/25).',143,1],
+[1,'ნიშნები ოთხ მეოთხედში','I (+,+)   II (−,+)   III (−,−)   IV (+,−)','წყვილში ჯერ x-ის, შემდეგ y-ის ნიშანია. ტანგენსი და კოტანგენსი დადებითია, როცა ნიშნები ემთხვევა. ღერძებზე მნიშვნელობები ცალკე შეამოწმე.','210° მესამე მეოთხედშია. სინუსი და კოსინუსი ორივე უარყოფითია, ამიტომ მათი განაყოფი დადებითია.','რომელი ფუნქციაა დადებითი 320°-ზე?',['cos','sin','tg'],'მეოთხე მეოთხედში x > 0 და y < 0.',320,1],
+[2,'ლუწობა და პერიოდულობა','sin(−α) = −sin α   ·   cos(−α) = cos α','x ღერძის მიმართ არეკვლისას სიმაღლე ნიშანს იცვლის. სინუსი, ტანგენსი და კოტანგენსი კენტია. სინუსისა და კოსინუსის უმცირესი დადებითი პერიოდია 2π, ტანგენსისა და კოტანგენსის კი π.','ნახევარი ბრუნვისას ორივე კოორდინატი ნიშანს იცვლის, ამიტომ tg 225° = tg 45° = 1.','რას უდრის tg(−225°)?',['−1','1','0'],'კენტი ფუნქციისთვის არგუმენტის ნიშნის შეცვლა პასუხის ნიშანსაც ცვლის.',-225,2],
+[2,'30°, 45° და 60°','sin 30° = ½   ·   sin 45° = √2/2   ·   sin 60° = √3/2','გვერდით 2 ტოლგვერდა სამკუთხედი სიმაღლით გაყავი. მიიღებ კათეტებს 1 და √3. 45°-ისთვის აიღე ორი ტოლი კათეტი სიგრძით 1 და ჰიპოტენუზა √2.','cos 30° = √3/2. ამიტომ tg 30° = (1/2)/(√3/2) = √3/3.','რას უდრის tg 60°?',['√3','√3/2','√3/3'],'(√3/2)/(1/2) = √3.',60,2],
+[2,'დაყვანის ფორმულები','sin(90° − α) = cos α   ·   cos(180° − α) = −cos α','ჯერ გაარკვიე საბოლოო ნიშანი მეოთხედით. 90°-ისა და 270°-ის მიმართ გადათვლისას sin და cos ადგილებს ცვლიან, 180°-ისა და 360°-ის მიმართ ფორმულებში ფუნქცია იგივე რჩება.','cos 120° = cos(90° + 30°) = −sin 30° = −1/2.','რას უდრის sin 240°?',['−√3/2','√3/2','−1/2'],'240° = 180° + 60°. მესამე მეოთხედში სინუსი უარყოფითია.',240],
+[3,'ჯამი და სხვაობა','sin(a ± b) = sin a cos b ± cos a sin b','კოსინუსისთვის ნიშანი იცვლება. cos(a ± b) = cos a cos b ∓ sin a sin b. კუთხე დაშალე ორ ისეთ კუთხედ, რომელთა მნიშვნელობები იცი.','sin 75° = sin(45° + 30°) = √2/2 · √3/2 + √2/2 · 1/2 = (√6 + √2)/4.','რას უდრის cos 75°?',['(√6 − √2)/4','(√6 + √2)/4','√3/2'],'cos 45° cos 30° − sin 45° sin 30° = (√6 − √2)/4.',75,1],
+[3,'დახრილობა და ტანგენსი','tg(a + b) = (tg a + tg b)/(1 − tg a tg b)','წრფის დახრილობაა სიმაღლის ცვლილება გაყოფილი ჰორიზონტალურ ცვლილებაზე. ჯამის ფორმულა მიიღება sin(a+b)-ის cos(a+b)-ზე გაყოფით. შეამოწმე, რომ ყველა განაყოფი არსებობს.','თუ tg a = 1/2 და tg b = 1/3, მაშინ tg(a+b) = (5/6)/(5/6) = 1.','რატომ ვერ მივიღებთ რიცხვს, თუ a = b = 45°?',['მნიშვნელი ნულია','მრიცხველი ნულია','tg 45° არ არსებობს'],'1 − 1·1 = 0. ჯამი 90°-ია და წრფე ვერტიკალურია.',45,2],
+[3,'ორმაგი კუთხე','sin 2a = 2 sin a cos a   ·   cos 2a = cos²a − sin²a','ჯამის ფორმულაში ორივე კუთხე a-თი შეცვალე. პითაგორას იგივეობით კიდევ ორ ფორმას მიიღებ. cos 2a = 1 − 2sin²a = 2cos²a − 1.','თუ sin a = 3/5, მაშინ cos 2a = 1 − 2·9/25 = 7/25.','რას უდრის cos 2a, როცა cos a = 1/2?',['−1/2','1/2','0'],'2·(1/2)² − 1 = −1/2.',120,1],
+[3,'ნახევარი კუთხე და ხარისხის დაწევა','sin²(a/2) = (1 − cos a)/2','ანალოგიურად cos²(a/2) = (1 + cos a)/2. ფესვის ამოღებისას ნიშანს a/2-ის მდებარეობა განსაზღვრავს.','sin²15° = (1 − cos 30°)/2 = (2 − √3)/4. რადგან 15° პირველ მეოთხედშია, sin 15° = √(2 − √3)/2.','რა არის cos 150°, თუ cos 300° = 1/2?',['−√3/2','√3/2','−1/2'],'cos²150° = 3/4 და მეორე მეოთხედში კოსინუსი უარყოფითია.',150,1],
+[4,'სინუსის გრაფიკი','y = A sin(bx)   ·   T = 2π/|b|','წერტილი რომ მოძრაობს, მისი სიმაღლე გრაფიკზე გადაიტანე. ერთი ბრუნვისას მიიღებ მიმდევრობას 0, 1, 0, −1, 0. არანულოვანი A და b-სთვის ამპლიტუდაა |A|.','y = 3 sin(2x) ორჯერ სწრაფად მეორდება, ხოლო სიმაღლე −3-დან 3-მდე იცვლება.','რა პერიოდია y = 3 sin(2x)-ისთვის?',['π','2π','3π'],'2π/2 = π. გარეთა 3 მხოლოდ სიმაღლეს ცვლის.',90],
+[4,'კოსინუსი და ფაზა','cos x = sin(x + π/2)','გრაფიკზე გადართე sin და cos. კოსინუსი მაქსიმუმით იწყება. მისი ნულებია π/2 + πk, სადაც k მთელი რიცხვია.','y = cos x + 2-ის ყველა წერტილი 2 ერთეულით ზემოთ ადის. მინიმუმი ხდება 1, მაქსიმუმი 3.','რა არის cos x-ის მინიმუმი და სად მიიღება ის [0, 2π]-ზე?',['−1, როცა x = π','0, როცა x = 0','−1, როცა x = π/2'],'ნახევარ ბრუნვაზე x კოორდინატი −1-ია.',180,1],
+[4,'გრაფიკის წყვეტა','tg x → წყვეტა π/2 + πk   ·   ctg x → წყვეტა πk','როცა მნიშვნელი ნულს უახლოვდება, განაყოფის მოდული შეუზღუდავად იზრდება. წყვეტის ორივე მხარეს გრაფიკის ტოტები ერთმანეთთან არ შეაერთო.','შეადარე tg 89° და tg 91°. ისინი დაახლოებით 57.29 და −57.29 გამოდის. 90°-ზე მნიშვნელობა არ არსებობს.','რა არის ctg x-ის პერიოდი?',['π','π/2','2π მხოლოდ'],'ორივე კოორდინატის ნიშანი π-ით ბრუნვისას იცვლება, მათი შეფარდება იგივე რჩება.',89,2],
+[4,'არკსინუსი და არკკოსინუსი','arcsin x ∈ [−π/2, π/2]   ·   arccos x ∈ [0, π]','რომელ კუთხეს აქვს ეს მნიშვნელობა? ერთ პასუხს რომ მივიღოთ, კუთხეების შუალედს ვზღუდავთ. ორივე ფუნქციის არგუმენტი −1-დან 1-მდე უნდა იყოს.','sin 150° = 1/2, მაგრამ arcsin(1/2) = 30°, რადგან 150° მთავარ შუალედში არ შედის.','რას უდრის arccos(−1/2)?',['120°','240°','60°'],'ორივე 120° და 240° იძლევა −1/2-ს, მაგრამ მხოლოდ 120° ეკუთვნის [0°, 180°]-ს.',120,1],
+[4,'არკტანგენსი და არკკოტანგენსი','arctg x ∈ (−π/2, π/2)   ·   arcctg x ∈ (0, π)','აქ arcctg-სთვის ვირჩევთ (0, π) შუალედს. ორივე ფუნქცია ნებისმიერ ნამდვილ რიცხვს იღებს. შესაბამისი კუთხეების ჯამი π/2-ია.','arctg(−1) = −π/4. ამიტომ arcctg(−1) = π/2 + π/4 = 3π/4.','რას უდრის arcctg 0?',['π/2','0','π'],'π/2-ზე cos ნულია და sin ერთია, ამიტომ ctg = 0.',90,3]
+];
+const exam=[
+['კედლიდან 6 მ-ში დგახარ. წვეროს 45°-ით ზემოთ ხედავ. რამდენით მაღლაა წვერო შენს თვალებზე?',['6 მ','3 მ','6√2 მ'],'tg 45° = h/6 = 1.'],
+['რა სიგრძისაა 120°-იანი რკალი 3 სმ რადიუსის წრეწირზე?',['2π სმ','π სმ','6π სმ'],'s = rθ = 3 · 2π/3.'],
+['რომელ მეოთხედშია კუთხე, თუ sin α < 0 და tg α < 0?',['IV','II','III'],'y უარყოფითია და x დადებითი უნდა იყოს.'],
+['რას უდრის cos(−420°)?',['1/2','−1/2','√3/2'],'კოსინუსი ლუწია. 420° − 360° = 60°.'],
+['sin a = 3/5 და cos a = 4/5. იპოვე sin 2a.',['24/25','7/25','12/25'],'2 · 3/5 · 4/5 = 24/25.'],
+['სად არ არსებობს tg x?',['3π/2','π','π/4'],'cos(3π/2) = 0.'],
+['რა არის y = 2 cos(4x)-ის უმცირესი დადებითი პერიოდი?',['π/2','π','4π'],'2π/4 = π/2.'],
+['რას უდრის arcsin(sin 210°)?',['−30°','210°','30°'],'sin 210° = −1/2. მთავარ შუალედში კუთხეა −30°.']
+];
+const key='gefre.trig.1.'+(currentUser?.id||'guest');
+let data={done:[],best:0},local=true;
+try{let v=JSON.parse(localStorage.getItem(key));if(Array.isArray(v?.done))data=v}catch{local=false}
+const n=units.length;
+const card=el(parent,'',open,'courseCard');card.id='trigCard';
+function update(){
+card.innerHTML='<span style="font:italic 32px Georgia;color:var(--gold)">π</span><span><small>მათემატიკა · '+data.done.length+' / '+n+'</small><b>ტრიგონომეტრია</b></span>'+ico('next')}
+update();
+function save(){try{localStorage.setItem(key,JSON.stringify(data))}catch{local=false}update()}
+function open(){
+const d=document.createElement('dialog');d.id='trig';d.setAttribute('aria-label','ტრიგონომეტრია');document.body.append(d);
+d.onclose=()=>d.remove();d.onkeydown=e=>e.stopPropagation();d.showModal();
+const add=(p,s,f,c='')=>el(p,s,f,c);
+function frame(label,back){
+d.innerHTML='<main><header></header><article></article></main>';
+const h=d.querySelector('header');if(back)add(h,'‹ სარჩევი',()=>map());
+const title=document.createElement('strong');title.textContent=label;h.append(title);
+add(h,'×',()=>d.close()).setAttribute('aria-label','დახურვა');
+d.scrollTop=0;return d.querySelector('article')
+}
+function map(q=''){
+let a=frame('GeFRe  /  მათემატიკა');let next=units.findIndex((_,i)=>!data.done.includes(i));
+a.innerHTML='<h1>ტრიგონომეტრია</h1><small>'+data.done.length+' / '+n+' გაკვეთილი · '+(local?'პროგრესი ამ ბრაუზერში ინახება':'შენახვა მიუწვდომელია')+'</small><progress max="20" value="'+data.done.length+'"></progress>';
+if(!q)add(a,next<0?'საბოლოო ტესტი':(data.done.length?'გაგრძელება · ':'დაწყება · ')+units[next][1],()=>next<0?test():lesson(next),'primary');
+else add(a,'ყველა გაკვეთილი',()=>map());
+chapters.forEach((t,j)=>{
+let label=false;
+units.forEach((u,i)=>{
+if(u[0]!==j||q&&!searchable(u.join(' ')+' '+t+' ტრიგონომეტრია').includes(q))return;
+if(!label){a.insertAdjacentHTML('beforeend','<h3>0'+(j+1)+'  /  '+t+'</h3>');label=true}
+add(a,(data.done.includes(i)?'✓ ':String(i+1).padStart(2,'0')+'  ')+u[1],()=>lesson(i),data.done.includes(i)?'passed':'')
+})});
+add(a,'საბოლოო ტესტი · საუკეთესო '+data.best+'/8',()=>test(),'primary')
+}
+function question(a,[prompt,opts,why],finish){
+const box=document.createElement('section');a.append(box);box.innerHTML='<h2>'+prompt+'</h2>';
+let order=[0,1,2],attempt=0,locked=false;
+for(let k=2;k>0;k--){let r=Math.floor(Math.random()*(k+1));[order[k],order[r]]=[order[r],order[k]]}
+const msg=document.createElement('p');msg.setAttribute('role','status');
+for(let i of order){
+let b=add(box,opts[i],()=>{
+if(locked)return;
+attempt++;b.disabled=true;
+if(i){b.className='wrong';msg.textContent='კიდევ სცადე. '+why;return}
+locked=true;b.className='passed';box.querySelectorAll('button').forEach(x=>x.disabled=true);msg.textContent='სწორია! '+why;finish(box,attempt===1);
+box.lastElementChild.scrollIntoView({block:'nearest'})
+})}
+box.append(msg)
+}
+function lesson(i){
+const u=units[i],a=frame((i+1)+' / '+n,true);
+a.innerHTML='<small>'+chapters[u[0]]+'</small><h1>'+u[1]+'</h1><p>'+u[3]+'</p><div class="rule">'+u[2]+'</div><h3>მაგალითი</h3><p>'+u[4]+'</p>';
+if(i===11||i===14)a.insertAdjacentHTML('beforeend',i===11?'<details><summary>ჯამის ნამრავლად გარდაქმნა</summary><p>ავიღოთ m = (a+b)/2 და n = (a−b)/2. მაშინ a = m+n და b = m−n. ჯამისა და სხვაობის ფორმულების შეკრებით მივიღებთ</p><div class="rule">sin a + sin b = 2 sin m cos n<br>cos a + cos b = 2 cos m cos n<br>sin a − sin b = 2 cos m sin n<br>cos a − cos b = −2 sin m sin n</div><p>მაგალითად, sin 75° + sin 15° = 2 sin 45° cos 30° = √6/2.</p></details>':'<details><summary>ორმაგი კუთხიდან ნამრავლამდე</summary><p>2 sin a cos b = sin(a+b) + sin(a−b)<br>2 cos a cos b = cos(a−b) + cos(a+b)<br>2 sin a sin b = cos(a−b) − cos(a+b)</p><p>როცა b = a, ბოლო ფორმულა გვაძლევს 2 sin²a = 1 − cos 2a.</p></details>');
+labView(a,u[8],u[9]||0,i<2);
+question(a,u.slice(5,8),(box)=>{
+if(!data.done.includes(i))data.done.push(i);save();
+add(box,i+1<n?'შემდეგი გაკვეთილი →':'საბოლოო ტესტი →',()=>i+1<n?lesson(i+1):test(),'primary')
+});
+if(i)add(a,'‹ წინა გაკვეთილი',()=>lesson(i-1));
+if(data.done.includes(i)&&i+1<n)add(a,'შემდეგი გაკვეთილი ›',()=>lesson(i+1))
+}
+function test(){
+let misses=[];
+function step(k){
+if(k===exam.length){
+let a=frame('შედეგი',true),score=8-misses.length;data.best=Math.max(score,data.best);save();
+a.innerHTML='<small>პირველივე ცდაზე სწორია</small><h1>'+score+' / 8</h1><p>'+(misses.length?'გაიმეორე ეს გაკვეთილები':'ყველა პასუხი სწორია!')+'</p>';
+for(let m of misses){let i=[1,3,7,8,13,5,16,18][m];add(a,units[i][1],()=>lesson(i))}
+add(a,'თავიდან ცდა',test,'primary');add(a,'სარჩევი',()=>map());return}
+let a=frame('ტესტი · '+(k+1)+' / 8',true);a.innerHTML='<small>ქულას პირველი პასუხი განსაზღვრავს.</small>';
+question(a,exam[k],(box,ok)=>{if(!ok)misses.push(k);add(box,k===7?'შედეგი':'შემდეგი →',()=>step(k+1),'primary')})
+}step(0)
+}
+function labView(a,angle,curve,triangle){
+const w=document.createElement('section');a.append(w);
+w.innerHTML='<small>'+(triangle?'შეცვალე მახვილი კუთხე':'გადაადგილე წერტილი ან შეცვალე კუთხე')+'</small><h2></h2><svg viewBox="0 0 320 224" aria-label="კუთხე და პროექციები"></svg><input type="range" aria-label="გრადუსი" min="'+(triangle?1:-360)+'" max="'+(triangle?89:360)+'" value="'+angle+'"><div class="presets"></div><div class="func"></div><svg viewBox="0 0 320 130" aria-label="ფუნქციის გრაფიკი"></svg>';
+if(!triangle)w.querySelector('.presets').insertAdjacentHTML('afterend','<details><summary>ზუსტი მნიშვნელობები</summary><table><tr><th>α</th><th>sin</th><th>cos</th><th>tg</th><th>ctg</th></tr>'+['0° 0 1 0 —','30° ½ √3/2 √3/3 √3','45° √2/2 √2/2 1 1','60° √3/2 ½ √3 √3/3','90° 1 0 — 0'].map(r=>'<tr><td>'+r.split(' ').join('</td><td>')+'</td></tr>').join('')+'</table><small>ტირე განუსაზღვრელ მნიშვნელობას აღნიშნავს.</small></details>');
+const [circle,plot]=w.querySelectorAll('svg'),slider=w.querySelector('input');
+const pi=Math.PI,rad=x=>x*pi/180,fn=(x,j)=>{let c=Math.cos(rad(x)),s=Math.sin(rad(x));return [s,c,Math.abs(c)<1e-9?NaN:s/c,Math.abs(s)<1e-9?NaN:c/s][j]};
+const names=['sin','cos','tg','ctg'],fmt=x=>isFinite(x)?String(+x.toFixed(3)):'არ არსებობს';
+const line=(x,y,X,Y,c='currentColor',dash='')=>'<path d="M'+x+' '+y+'L'+X+' '+Y+'" stroke="'+c+'" stroke-width="1.5" stroke-dasharray="'+dash+'"/>';
+const dot=(x,y,r)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="var(--gold-bright)"/>';
+const txt=(x,y,s)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="12" fill="currentColor">'+s+'</text>';
+const gold='var(--gold)',soft='var(--muted)',blue='var(--trigblue)';
+for(let x of triangle?[15,30,45,60,75]:[0,30,45,60,90,120,180,270])add(w.querySelector('.presets'),x+'°',()=>set(x));
+const buttons=names.map((name,j)=>add(w.querySelector('.func'),name,()=>{curve=j;draw()}));
+function set(x){slider.value=x;angle=+slider.value;draw()}
+slider.oninput=()=>set(slider.value);
+function move(e){
+const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(circle.getScreenCTM().inverse());
+let x=p.x-(triangle?55:160),y=(triangle?199:112)-p.y;
+if(Math.hypot(x,y)>4)set(Math.round(Math.atan2(y,x)*180/pi))
+}
+circle.onpointerdown=e=>{circle.setPointerCapture(e.pointerId);move(e)};
+circle.onpointermove=e=>{if(circle.hasPointerCapture(e.pointerId))move(e)};
+function draw(){
+const gcd=(a,b)=>b?gcd(b,a%b):a,g=gcd(Math.abs(angle),180),num=angle/g,den=180/g;
+w.querySelector('h2').textContent=angle+'°  =  '+(num===0?'0':(num<0?'−':'')+(Math.abs(num)===1?'':Math.abs(num))+'π'+(den===1?'':'/'+den))+' რად';
+let x=triangle?55:160,y=triangle?199:112,r=triangle?173:91,X=x+r*fn(angle,1),Y=y-r*fn(angle,0);
+circle.innerHTML=(triangle?txt((x+X)/2-17,(y+Y)/2-9,'c = 1')+txt((x+X)/2,216,'b')+txt(X+13,(y+Y)/2,'a'):'<circle cx="160" cy="112" r="91" stroke="'+soft+'" fill="none"/>'+line(40,112,280,112,soft)+line(160,8,160,217,soft)+txt(292,116,'x')+txt(175,12,'y')+txt(243,44,'I')+txt(77,44,'II')+txt(77,192,'III')+txt(243,192,'IV'))+
+'<path fill="'+gold+'" opacity=".13" d="M'+x+' '+y+' L'+X+' '+y+' L'+X+' '+Y+'Z"/>'+line(x,y,X,y,blue)+line(X,y,X,Y,gold)+line(x,y,X,Y)+'<path d="M'+(x+26)+' '+y+' '+Array.from({length:60},(_,j)=>'L'+(x+26*Math.cos(rad(angle*(j+1)/60)))+' '+(y-26*Math.sin(rad(angle*(j+1)/60)))).join(' ')+'" stroke="'+gold+'" stroke-width="2" fill="none"/>'+dot(X,Y,7);
+buttons.forEach((b,j)=>{b.innerHTML=names[j]+'<br>'+fmt(fn(angle,j));b.setAttribute('aria-pressed',j===curve)});
+const px=t=>160+t*.4,py=v=>59-v*(curve<2?42:15);
+let path='',pen=false;
+for(let i=-360;i<=360;i++){let h=py(fn(i,curve));if(!isFinite(h)||h<0||h>116){pen=false;continue}path+=(pen?'L':'M')+px(i).toFixed(1)+' '+h.toFixed(1);pen=true}
+const h=py(fn(angle,curve));
+plot.innerHTML=line(12,59,308,59,soft)+line(160,3,160,115,soft)+['−2π','−π','0','π','2π'].map((s,i)=>txt(16+i*72,128,s)).join('')+'<path d="'+path+'" fill="none" stroke="'+gold+'" stroke-width="2.3"/>'+line(px(angle),0,px(angle),115,blue,'4 3')+(h>=0&&h<=116?dot(px(angle),h,5):txt(160,14,isFinite(h)?'მასშტაბს სცდება':'არ არსებობს'))
+}draw()
+}
+map(query)
+}
+}
+
 function courseCard(body){
+ trigCard(body);
  const {count,total,next,started}=courseSummary();
  const card=el(body,'',launchCourse,'courseCard');
  const ring='<svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="22" stroke-opacity=".18"/><circle cx="26" cy="26" r="22" pathLength="100" transform="rotate(-90 26 26)" stroke-dasharray="'+(100*count/total)+' 100"/></svg>';
@@ -1089,7 +1238,9 @@ function showHome(next='main',path=[]){
   const q=searchable(search.value);
   if(q){
    const found=list.map(l=>searchLesson(l,q)).filter(Boolean).sort((a,b)=>a.rank-b.rank);
-   section(found.length?'ნაპოვნია · '+found.length:'თემა ვერ მოიძებნა');
+   const trigHit=['ტრიგონომეტრია','სინუსი','კოსინუსი','ტანგენსი','რადიანი','წრეწირი','კოტანგენსი','არკსინუსი','არკკოსინუსი','გრადუსი'].some(t=>t.includes(q));
+   if(trigHit)trigCard(body);
+   section(found.length?'ნაპოვნია · '+found.length:trigHit?'ტრიგონომეტრიის კურსი':'თემა ვერ მოიძებნა');
    for(const {l,i,rank} of found){
     const slide=l.slides[i];
     item(rank>1?(slide.title||slide.alt||l.name):l.name,

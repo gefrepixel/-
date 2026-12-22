@@ -1,5 +1,5 @@
-const version='gefre-academy-shell-v26';
-const files=['./','./index.html','./app.js?v=26','./style.css?v=26','./manifest.json','./icon-192.png?v=26','./icon-512.png?v=26','./lessons.js?v=26','./lessons.css?v=26'];
+const version='gefre-academy-shell-v27';
+const files=['./','./index.html','./app.js?v=27','./style.css?v=27','./manifest.json','./icon-192.png?v=27','./icon-512.png?v=27','./lessons.js?v=27','./lessons.css?v=27'];
 const urls=new Set(files.map(f=>new URL(f,self.location.href).href));
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(files.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('gefre-academy-shell-')&&k!==version).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
