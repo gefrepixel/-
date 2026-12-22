@@ -1038,9 +1038,9 @@ const key='gefre.trig.1.'+(currentUser?.id||'guest');
 let data={done:[],best:0},local=true;
 try{let v=JSON.parse(localStorage.getItem(key));if(Array.isArray(v?.done))data=v}catch{local=false}
 const n=units.length;
-const card=el(parent,'',open,'courseCard');card.id='trigCard';
+const card=el(parent,'',open,'catalogItem');card.id='trigCard';
 function update(){
-card.innerHTML='<span style="font:italic 32px Georgia;color:var(--gold)">π</span><span><small>მათემატიკა · '+data.done.length+' / '+n+'</small><b>ტრიგონომეტრია</b></span>'+ico('next')}
+card.innerHTML='<span><b>ტრიგონომეტრია</b><small>თეორია · 3 სლაიდი · პრაქტიკა '+data.done.length+'/'+n+'</small></span>'+ico('next')}
 update();
 function save(){try{localStorage.setItem(key,JSON.stringify(data))}catch{local=false}update()}
 function open(){
@@ -1054,9 +1054,81 @@ const title=document.createElement('strong');title.textContent=label;h.append(ti
 add(h,'×',()=>d.close()).setAttribute('aria-label','დახურვა');
 d.scrollTop=0;return d.querySelector('article')
 }
+const captions=['კუთხეები და გვერდები','ტრიგონომეტრიული თანაფარდობები','ურთიერთდამატებითი კუთხეები'];
+let height=6,ratioIndex=0;
+function theory(i){
+const a=frame('თეორია · '+(i+1)+' / 3',true);
+a.className='thSlide';
+const fraction=(x,y)=>'<span class="thFrac"><span>'+x+'</span><span>'+y+'</span></span>';
+const labels=['sin','cos','tg','ctg'],names=['სინუსი','კოსინუსი','ტანგენსი','კოტანგენსი'];
+const ratios=[['a','c'],['b','c'],['a','b'],['b','a']];
+const swap=x=>x==='a'?'b':x==='b'?'a':x;
+const title=['მართკუთხა სამკუთხედში კუთხეებს და გვერდებს შორის ტრიგონომეტრიული თანაფარდობები','მართკუთხა სამკუთხედში','ურთიერთდამატებითი კუთხეები'][i];
+const intro=[
+'მოცემული მართკუთხა სამკუთხედის (<em>△ABC</em>) მახვილი კუთხეებია <em>α</em> და <em>β</em>, კათეტებია <em>a</em> და <em>b</em>, ჰიპოტენუზა კი <em>c</em>.',
+'სახელითაა ცნობილი.',
+'მართკუთხა სამკუთხედში მახვილ კუთხეებს <em>ურთიერთდამატებით</em> კუთხეებსაც უწოდებენ, რადგანაც მათი ჯამი <em>ყოველთვის 90°-ის ტოლია.</em>'][i];
+a.innerHTML='<div class="thTabs"></div>'+(i===1?'<p class="thCarry">…'+intro+'</p>':'')+'<h1>'+title+'</h1>'+(i===1?'':'<p>'+intro+'</p>')+
+'<div class="thLab"><div class="thModes"></div><svg viewBox="0 0 340 235" aria-label="მართკუთხა სამკუთხედი ABC"></svg><div class="thNumbers"></div><label>კათეტი a <input type="range" aria-label="კათეტი a" min="2" max="8" step=".1" value="'+height+'"><output></output></label><div class="thHint"></div></div><div class="thCopy"></div><div class="thBottom"></div>';
+const tabs=a.querySelector('.thTabs');
+captions.forEach((t,k)=>{const b=add(tabs,'0'+(k+1),()=>theory(k));b.title=t;b.setAttribute('aria-current',i===k?'step':'false')});
+const lab=a.querySelector('.thLab'),svg=lab.querySelector('svg'),slider=lab.querySelector('input'),numbers=lab.querySelector('.thNumbers'),copy=a.querySelector('.thCopy'),modes=lab.querySelector('.thModes');
+const hint=lab.querySelector('.thHint');
+hint.innerHTML='<span>გადაადგილე '+(i?'B':'B₁')+' ↕</span>';
+add(hint,'საწყისი ზომა',()=>set(3));
+if(!i){
+copy.innerHTML='<p>სამკუთხედ △ABC-ში α მახვილი კუთხის ზომამ განაპირობა მოპირდაპირე კათეტის (a) და ჰიპოტენუზის (c) შესაბამისი ზომა. აქედან გამომდინარე <em>მართკუთხა სამკუთხედის მახვილი კუთხეების გრადუსული ზომის ცვლილება, განაპირობებს ამ სამკუთხედის გვერდების სიგრძეთა გარკვეულ ცვლილებას.</em></p><p>შესაბამისად, მართკუთხა სამკუთხედში კუთხეებსა და გვერდებს შორის არსებობს გარკვეული <em>თანაფარდობები</em>, რომელნიც <em>ტრიგონომეტრიული თანაფარდობების</em> (ფუნქციების)…</p>';
+}
+if(i===1){
+const side={a:'მოპირდაპირე კათეტის',b:'მიმდებარე კათეტის',c:'ჰიპოტენუზის'};
+ratios.forEach(([x,y],j)=>{
+ const pick=()=>{ratioIndex=j;draw()};
+ add(modes,labels[j],pick);
+ let b=add(copy,'',pick,'thDef');
+ b.innerHTML='<em>α კუთხის '+names[j]+'</em> ('+labels[j]+'α) ეწოდება ამ კუთხის <em>'+side[x]+' სიგრძის</em> შეფარდებას <em>'+side[y]+'</em> სიგრძესთან.<span class="thEq">'+labels[j]+' α = '+fraction(x,y)+'　'+labels[j]+' β = '+fraction(swap(x),swap(y))+'</span>';
+})
+}
+if(i===2){
+copy.innerHTML='<p>sin α და cos α ფუნქციები <em>კოფუნქციებია</em>, რადგან ორივე მათგანი გამოისახება კათეტის და ჰიპოტენუზის საშუალებით.</p><p>ასევე tg α და ctg α ფუნქციებსაც კოფუნქციებს უწოდებენ, რადგან ორივე მათგანი გამოისახება მხოლოდ კათეტების საშუალებით.</p><p><em>ურთიერთდამატებითი კუთხეების კოფუნქციები ტოლია.</em></p><div class="thEq">sin α = cos β　 sin β = cos α<br>tg α = ctg β　 ctg α = tg β</div><p>ერთი და იმავე კუთხის sin და cos ფუნქციების შეფარდებით ვიღებთ.</p><div class="thEq">'+fraction('sin α','cos α')+' = '+fraction('a','c')+' : '+fraction('b','c')+' = '+fraction('a','c')+' · '+fraction('c','b')+' = '+fraction('a','b')+' = tg α</div><p>აქედან გამომდინარე</p><div class="thEq">tg α = '+fraction('sin α','cos α')+'</div><p>ერთი და იმავე კუთხის tg და ctg გამრავლებით კი</p><div class="thEq">tg α · ctg α = '+fraction('a','b')+' · '+fraction('b','a')+' = 1</div><p>შესაბამისად</p><div class="thEq">tg α = '+fraction('1','ctg α')+'　ctg α = '+fraction('1','tg α')+'</div>';
+}
+const bottom=a.querySelector('.thBottom');
+if(i)add(bottom,'‹ წინა',()=>theory(i-1));
+add(bottom,i===2?'პრაქტიკა →':'შემდეგი →',()=>i===2?lesson(0):theory(i+1),'primary');
+let sx,sy;
+a.addEventListener('touchstart',e=>{sx=e.target.closest('svg,button,input,label')?null:e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+a.addEventListener('touchend',e=>{if(sx==null||e.touches.length)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>65&&Math.abs(dx)>2*Math.abs(e.changedTouches[0].clientY-sy)){if(dx<0&&i<2)theory(i+1);if(dx>0&&i>0)theory(i-1)}},{passive:true});
+function set(v){slider.value=v;height=+slider.value;draw()}
+slider.oninput=()=>set(slider.value);
+function move(e){let p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());set((201-p.y)/21)}
+svg.onpointerdown=e=>{svg.setPointerCapture(e.pointerId);move(e)};
+svg.onpointermove=e=>{if(svg.hasPointerCapture(e.pointerId))move(e)};
+function draw(){
+const y=201-height*21,angle=Math.atan2(height,10),alpha=angle*180/Math.PI,base=Math.atan2(3,10),fixed=x=>Number(x.toFixed(1)),gold='var(--gold-bright)',cool='var(--sea)',ink='var(--text)',muted='var(--muted)';
+const lengths={a:height,b:10,c:Math.hypot(10,height)},[x,z]=ratios[ratioIndex];
+const side=s=>i!==1?(s==='b'?cool:gold):s===x?gold:s===z?cool:muted;
+const label=(x,y,t,c=ink)=>'<text x="'+x+'" y="'+y+'" fill="'+c+'" text-anchor="middle">'+t+'</text>';
+const line=(path,c,dash='')=>'<path d="'+path+'" fill="none" stroke="'+c+'" stroke-width="2.3" stroke-dasharray="'+dash+'"/>';
+const arc=(r,theta,c)=>line('M'+(47+r)+' 201 A'+r+' '+r+' 0 0 0 '+(47+r*Math.cos(theta))+' '+(201-r*Math.sin(theta)),c);
+let ghost=!i&&Math.abs(height-3)>.35;
+svg.innerHTML=(ghost?line('M47 201 L257 138',cool,'5 4')+label(268,136,'B',cool)+arc(34,base,cool):'')+
+'<path d="M47 201 H257 V'+y+'Z" fill="'+gold+'" opacity=".075"/>'+
+line('M47 201H257',side('b'))+line('M257 201V'+y,side('a'))+line('M47 201L257 '+y,side('c'))+line('M245 201v-12h12',muted)+
+arc(56,angle,gold)+line('M257 '+(y+23)+' A23 23 0 0 1 '+(257-23*Math.cos(angle))+' '+(y+23*Math.sin(angle)),gold)+
+label(32,211,'A')+label(265,220,'C')+label(257,y-15,i?'B':'B₁',gold)+label(151,222,'b = 10',side('b'))+label(306,(201+y)/2+9,'a = '+height,side('a'))+
+label(145,(201+y)/2-16,'c = '+lengths.c.toFixed(2),side('c'))+label(119,205-72*Math.sin(angle/2),i?'α':'α₁',gold)+label(236,y+34,'β',gold)+
+'<circle cx="257" cy="'+y+'" r="15" fill="'+gold+'" opacity=".17"/><circle cx="257" cy="'+y+'" r="7" fill="'+gold+'"/>';
+lab.querySelector('output').textContent=height.toFixed(1);
+numbers.innerHTML=i===1?labels[ratioIndex]+' α = '+fraction(x,z)+' ≈ '+(lengths[x]/lengths[z]).toFixed(3):i===2?fixed(alpha)+'° + '+fixed(90-alpha)+'° = 90°':'<span style="color:var(--sea)">α = 16.7°</span> → <em>α₁ = '+fixed(alpha)+'°</em>';
+if(i===1){[modes,copy].forEach(row=>[...row.children].forEach((b,j)=>b.setAttribute('aria-pressed',j===ratioIndex)))}
+}
+draw()
+}
 function map(q=''){
 let a=frame('GeFRe  /  მათემატიკა');let next=units.findIndex((_,i)=>!data.done.includes(i));
 a.innerHTML='<h1>ტრიგონომეტრია</h1><small>'+data.done.length+' / '+n+' გაკვეთილი · '+(local?'პროგრესი ამ ბრაუზერში ინახება':'შენახვა მიუწვდომელია')+'</small><progress max="20" value="'+data.done.length+'"></progress>';
+add(a,'თეორია · მართკუთხა სამკუთხედი',()=>theory(0),'primary');
+captions.forEach((name,k)=>add(a,'0'+(k+1)+'　'+name,()=>theory(k)));
+a.insertAdjacentHTML('beforeend','<h3>დამატებითი პრაქტიკა</h3>');
 if(!q)add(a,next<0?'საბოლოო ტესტი':(data.done.length?'გაგრძელება · ':'დაწყება · ')+units[next][1],()=>next<0?test():lesson(next),'primary');
 else add(a,'ყველა გაკვეთილი',()=>map());
 chapters.forEach((t,j)=>{
@@ -1143,12 +1215,12 @@ const h=py(fn(angle,curve));
 plot.innerHTML=line(12,59,308,59,soft)+line(160,3,160,115,soft)+['−2π','−π','0','π','2π'].map((s,i)=>txt(16+i*72,128,s)).join('')+'<path d="'+path+'" fill="none" stroke="'+gold+'" stroke-width="2.3"/>'+line(px(angle),0,px(angle),115,blue,'4 3')+(h>=0&&h<=116?dot(px(angle),h,5):txt(160,14,isFinite(h)?'მასშტაბს სცდება':'არ არსებობს'))
 }draw()
 }
-map(query)
+theory(0)
 }
 }
 
 function courseCard(body){
- trigCard(body);
+
  const {count,total,next,started}=courseSummary();
  const card=el(body,'',launchCourse,'courseCard');
  const ring='<svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="22" stroke-opacity=".18"/><circle cx="26" cy="26" r="22" pathLength="100" transform="rotate(-90 26 26)" stroke-dasharray="'+(100*count/total)+' 100"/></svg>';
@@ -1301,6 +1373,7 @@ function showHome(next='main',path=[]){
    const shape=['math','nature','history','tech','money','mind'][fields.findIndex(x=>x[0]===child)]||'history';
    item(labelOf(child),part.length+' თემა'+(path.length?' · '+percent(part):''),()=>showHome('main',branch),grid,path.length?'catalogItem':'tile',path.length?'':ico(shape));
   }
+  if(path.length===2&&labelOf(path[1])==='მათემატიკა')trigCard(grid);
   topics(list.filter(l=>pathOf(l).length===path.length));
  }
  search.oninput=()=>{byId('backHome').hidden=!search.value&&!path.length&&next==='main';draw();navChanged()};draw();

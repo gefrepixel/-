@@ -1529,3 +1529,22 @@ html[data-theme=light]{
 #trig summary{cursor:pointer;color:var(--gold-bright);font-size:14px}
 #trig table{width:100%;text-align:center;font:15px/2 Georgia;margin:12px 0}
 #trig td{border-top:1px solid #bc943b44}
+#trig .thSlide{--sea:#59c4bc;padding:12px 5% 36px}
+#trig .thSlide h1{font-size:clamp(19px,5vw,25px);margin:16px 0 10px;line-height:1.48}
+#trig .thSlide em{font-style:normal;color:var(--gold-bright)}
+#trig .thSlide p{font-size:15px;line-height:1.85}
+#trig .thLab{border:1px solid #cb9e514a;background:linear-gradient(#c392330b 1px,transparent 1px),linear-gradient(90deg,#c392330b 1px,transparent 1px),var(--surface-2);background-size:20px 20px;border-radius:20px;padding:9px 12px;margin:15px 0}
+#trig .thLab svg{touch-action:none;cursor:ns-resize;font:italic 16px Georgia}
+#trig .thLab label,#trig .thTabs,#trig .thHint,#trig .thBottom,#trig .thModes{display:flex;align-items:center;gap:9px;justify-content:space-between}
+#trig .thLab label{font-size:14px;white-space:nowrap;color:var(--muted)}
+#trig .thLab input{flex:1;width:0;margin:6px 0}
+#trig .thHint{font-size:12px;color:var(--muted)}
+#trig .thHint button{width:auto;font-size:12px;padding:5px 9px;color:var(--gold-bright)}
+#trig .thModes button,#trig .thTabs button{font-size:15px;min-height:40px;padding:6px;text-align:center;margin:0}
+#trig .thSlide button[aria-current=step],#trig .thSlide button[aria-pressed=true]{border-color:var(--gold);color:var(--gold-bright);background:#e8b84810}
+#trig .thNumbers,#trig .thEq{text-align:center;display:block;font:19px/1.8 Georgia;color:var(--gold-bright);margin:8px 0}
+#trig .thFrac{display:inline-grid;vertical-align:middle;line-height:1.25;text-align:center}
+#trig .thFrac span:first-child{border-bottom:1px solid;padding:0 3px}
+#trig .thSlide .thDef{line-height:1.85;color:var(--text)}
+#trig .thCarry{color:var(--muted)}
+#trig .thSlide .thBottom button{margin:5px 0;text-align:center}
