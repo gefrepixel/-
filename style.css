@@ -1548,3 +1548,15 @@ html[data-theme=light]{
 #trig .thSlide .thDef{line-height:1.85;color:var(--text)}
 #trig .thCarry{color:var(--muted)}
 #trig .thSlide .thBottom button{margin:5px 0;text-align:center}
+#trig .eq30{background:var(--surface-2);border-left:2px solid var(--gold);border-radius:2px 13px 13px 2px;padding:10px 12px;margin:12px 0;color:var(--gold-bright);font:clamp(16px,4.4vw,20px)/1.75 Georgia,serif;font-variant-numeric:lining-nums}
+#trig .eq30>div+div{border-top:1px solid #ba934739;margin-top:7px;padding-top:7px}
+#trig .eq30 .thFrac{margin:4px 1px}
+#trig .thIndex{display:grid;grid-template-columns:26px 1fr;align-items:center;gap:10px}
+#trig .thIndex span{color:var(--gold-bright);font-family:Georgia}
+#trig .art30 svg{font:14px Georgia,serif;touch-action:pan-y}
+#trig .art30 table{font-size:clamp(13px,3.7vw,17px);border-spacing:0}
+#trig .art30 td{padding:4px 0}
+#trig .art30 td:nth-child(-n+2),#trig .art30 tr:first-child{color:var(--gold-bright)}
+#trig .art30 tr:active{background:#c8993130}
+#trig .thNumbers{font-size:17px}
+#trig .thSlide p{overflow-wrap:break-word}
