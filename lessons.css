@@ -211,3 +211,46 @@ label input,label textarea,label select{color:var(--text)}
 
 #trig .whyLaunch,#page .whyLaunch{display:inline-flex;align-items:center;justify-content:center;gap:7px;width:auto;color:var(--gold-bright);padding:6px 13px;border:1px solid #dcad535c;border-radius:22px;background:#dba14a0e;font-size:14px;margin:3px 0 10px;min-height:40px}
 .whyLaunch span{border:1px solid currentColor;border-radius:50%;width:20px;height:20px;font:bold 15px/19px Georgia;text-align:center}
+
+#reader,#page,#meta,#controls,.content{min-width:0}
+#meta #category{min-width:0;flex:1}
+#reader .content{width:100%;max-width:760px;margin:auto}
+#reader .content.full{max-width:none}
+#reader .content:has(.experiment){max-width:900px}
+@media(min-width:760px){
+ #page .art,#page .photo:not(.full) img{max-height:38dvh}
+ #page .stage{max-height:32dvh}
+ #page .content{padding-inline:18px}
+ #page h1{font-size:clamp(24px,2.1vw,30px)}
+ #page p{line-height:1.75}
+ #controls{max-width:760px;width:100%;margin-inline:auto}
+}
+@media(min-width:960px),(min-width:700px) and (max-height:500px){
+ #page .content:has(>.experiment){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);column-gap:24px;align-content:center;align-items:center}
+ #page .content:has(>.experiment)>*{grid-column:1}
+ #page .content>.experiment{grid-column:2!important;grid-row:1/span 6;min-width:0}
+}
+@media(max-height:500px){
+ #meta button,#controls button{min-height:32px;height:32px;padding-block:2px}
+ #page .content{padding-block:5px}
+ #page .art,#page .stage{max-height:44dvh}
+ #page h1{font-size:19px;margin:4px 0 8px}
+}
+@media(max-width:360px){
+ #meta,#controls{gap:2px}
+ #meta button,#controls button{padding-inline:5px}
+ dialog{padding:12px}
+ #page .answer{overflow-wrap:anywhere;min-width:0}
+}
+@media(min-width:510px) and (max-height:500px),(min-width:960px){
+ #page .content:has(>.art):not(:has(.experiment,.photo)){
+  max-width:960px;display:flow-root
+ }
+ #page .content:not(:has(.experiment,.photo))>.art{float:right;width:44%;margin:8px 0 10px 4%}
+ #page .content>.mathFigure{max-width:485px;margin-inline:auto;display:block}
+ #page .content .related,#page .content .mathLab{clear:both}
+}
+@media(max-height:500px){
+ #reader #meta,#reader #controls{min-height:34px}
+ #page .content:has(>.art) h1{font-size:18px}
+}

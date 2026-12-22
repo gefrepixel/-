@@ -1605,3 +1605,112 @@ html[data-theme=light]{
 #trig .whyFormula:after{content:'?';font:14px/19px Georgia;border:1px solid #cb9b5480;border-radius:50%;text-align:center;width:19px;height:19px;position:absolute;right:0;top:calc(50% - 10px)}
 #trig .whyRoot{display:inline;width:auto;margin:0;padding:0 2px;min-height:0;color:var(--gold-bright);font:inherit;border-radius:0;border:none;border-bottom:1px dotted currentColor}
 @media(prefers-reduced-motion:no-preference){#whySheet svg,#whySheet .whyMath{animation:whyIn .45s ease-out} @keyframes whyIn{from{opacity:.2;transform:translateY(6px)}}}
+
+/* Adaptive shell. Keep the same navigation nodes when rotating. */
+body{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+#mainApp,#lobby,#dock{min-width:0;max-width:1120px}
+#lobby header button:not(#homeLogo),#menuEntry{flex-shrink:0}
+#lobby .catalogItem>*,#lobby .resumeTile>*,#lobby .unitRow>*,#lobby .courseCard>*{min-width:0}
+#lobby .labTile{min-width:0;overflow-wrap:anywhere}
+#lobby .tile,#lobby .catalogItem,#lobby .pref,#trig button,.modal-card{overflow-wrap:anywhere}
+#trig,.teDialog{width:min(100%,1040px);padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+#trig article:not(.thSlide){max-width:800px;margin:auto}
+#trig .thSlide{padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+#trig .thBottom{clear:both}
+#trig .thLab,#trig .eq30{overflow-x:auto}
+#trig .thFrac{max-width:100%}
+#trig header{gap:5px}
+#trig header button{min-height:40px}
+.modal-actions{flex-wrap:wrap}
+#dock .dockBtn{min-width:0}
+@media(max-width:370px){
+ #lobby header{gap:5px;padding-inline:10px}
+ #lobby #homeLogo{font-size:13px}
+ #lobby label,#creatorActions{margin-inline:12px}
+ #lobby .labShelf>div{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #lobby .labTile{font-size:11px}
+ #trig header{padding-inline:8px;font-size:13px}
+ #trig header button{padding-inline:7px;font-size:13px}
+ #trig .thSlide{padding-inline:12px}
+ #dock .dockBtn{font-size:10px}
+ #mainApp .bottom-bar{padding-inline:5px}
+ #mainApp #viewToggle{font-size:12px;padding-inline:4px}
+ .modal-card{padding:12px}
+}
+@media(min-width:680px){
+ #lobby{--pad:clamp(20px,3vw,40px)}
+ #lobby header,#homeBody{padding-inline:var(--pad)}
+ #lobby label,#creatorActions{margin-inline:var(--pad)}
+ #lobby .tile{padding:17px;min-height:126px;font-size:15px}
+ #lobby .tiles,#lobby .labShelf>div{gap:14px}
+ #lobby .discover{padding:24px 30px}
+ #lobby .discover .planet{right:0;width:48%}
+ #lobby .recent{scrollbar-width:thin}
+ #mainApp .bottom-bar{flex-direction:row;align-items:stretch;gap:10px;padding-bottom:calc(7px + env(safe-area-inset-bottom))}
+ #mainApp .nav-tabs{flex:2;min-width:0;gap:10px}
+ #mainApp #bottomActionBtn{flex:1;width:auto;min-width:0;padding:8px}
+ #trig .thSlide p{font-size:17px}
+ #trig .thSlide h1{font-size:27px}
+ .teDialog{width:min(92%,800px)}
+}
+@media(min-width:960px),(min-width:510px) and (max-height:500px){
+ body{display:grid;grid-template-columns:var(--rail) minmax(0,1120px);grid-template-rows:minmax(0,1fr);justify-content:center;--rail:clamp(110px,13vw,176px)}
+ #mainApp,#lobby{grid-area:1/2}
+ #dock{grid-area:1/1;grid-template-columns:1fr;grid-auto-rows:max-content;align-content:start;gap:10px;padding:calc(18px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom));border:0;border-right:1px solid var(--border);overflow:auto}
+ #mainApp ~ #dock .dockBtn{border-radius:14px;min-height:68px;font-size:13px}
+ #dock .here{background:#dba33717;box-shadow:inset 0 0 0 1px #dcac522e}
+ #mainApp:not([inert]) ~ #dock{padding-top:calc(18px + env(safe-area-inset-top))}
+ #lobby #homeBody{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+}
+@media(min-width:960px){
+ #lobby header{padding-block:20px}
+ #lobby #homeLogo.brand-title{font-size:21px}
+ #lobby #homeBody:has(>.labShelf){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:22px;align-content:start}
+ #homeBody>*{grid-column:1/-1}
+ #lobby #homeBody:has(>.labShelf)>.discover{grid-column:1;grid-row:span 2;margin-top:18px;padding:22px;min-height:220px}
+ #lobby #homeBody>.labShelf,#lobby #homeBody>.labShelf+.courseCard{grid-column:2}
+ #lobby .labShelf>div{gap:6px}
+ #lobby .labTile{font-size:clamp(10px,1vw,13px)}
+ #lobby h2{font-size:19px}
+ #lobby .tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+ #lobby .tile{min-height:138px;font-size:16px}
+ #lobby .tile:hover,#lobby .catalogItem:hover,#lobby .labTile:hover,#dock button:hover{border-color:var(--gold);color:var(--gold-bright)}
+ #trig .thSlide:has(>.thLab):not(:has(.thLab~.thLab))>.thLab{float:right;width:46%;margin:8px 0 20px 28px}
+ #trig .thSlide{display:flow-root}
+ #trig .thSlide>.eq30,#trig .thCopy{display:flow-root}
+ #trig .thSlide .thBottom{gap:20px;padding-top:14px}
+}
+@media(min-width:510px) and (max-height:500px){
+ body{--rail:84px}
+ #dock{gap:4px;padding-inline:3px}
+ #mainApp ~ #dock .dockBtn{grid-auto-flow:row;min-height:52px!important;font-size:10px}
+ #dock svg{width:19px;height:19px}
+ #mainApp .top-bar{padding:calc(4px + env(safe-area-inset-top)) 7px 4px;display:flex;gap:9px;align-items:center}
+ #mainApp .brand-row{margin:0;gap:4px}
+ #mainApp .brand-heading{display:none}
+ #mainApp .category-row{flex:1;min-width:0;overflow:hidden}
+ #mainApp .brand-actions{gap:4px}
+ #mainApp .chip-btn{padding:6px;font-size:11px;min-height:34px}
+ #mainApp .stream-view,#mainApp .saved-view{min-height:145px}
+ #mainApp .bottom-bar{flex-direction:row;padding:3px 5px calc(3px + env(safe-area-inset-bottom))}
+ #mainApp .nav-tabs{flex:2;min-width:0}
+ #mainApp #bottomActionBtn{flex:1;min-width:0;padding:4px}
+ #lobby header{padding-block:2px}
+ #lobby label input{padding-block:8px}
+ #creatorActions{margin-top:2px}
+ #lobby #creatorActions button{min-height:34px}
+ #trig header{padding-block:calc(3px + env(safe-area-inset-top)) 3px}
+}
+@media(max-height:500px) and (max-width:509px){
+ #mainApp{overflow-y:auto}
+ #mainApp .stream-view,#mainApp .saved-view{min-height:190px}
+ #lobby{overflow-y:auto}
+ #homeBody{min-height:125px}
+}
+@media(min-width:680px) and (max-width:959px) and (min-height:501px){
+ #mainApp .bottom-bar{padding-bottom:6px}
+}
+@media(hover:hover) and (pointer:fine){
+ #lobby .recent{scrollbar-width:thin}
+ #dock button:focus-visible,#lobby button:focus-visible,#mainApp button:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
+}
