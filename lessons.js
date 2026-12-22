@@ -1536,20 +1536,37 @@ function cleanText(obj){
 }
 const encode=text=>JSON.stringify({format:'gefre-trig-1',text},null,2);
 function readText(k){try{return cleanText(JSON.parse(localStorage.getItem(k)))}catch{return {}}}
-let published=window.homeDemo?{}:readText(publicKey),edits=allowed()?readText(localKey):{};
-let loadIssue=false;
-const textAt=(id,source)=>(allowed()?edits[id]:undefined)??published[id]??source;
-const fetchText=async()=>{
- if(window.homeDemo||location.protocol==='file:')return;
- const control=new AbortController(),timer=setTimeout(()=>control.abort(),5000);
+const demo=!!window.homeDemo;
+const remoteKey=publicKey+'.cloud';
+let published=demo?{}:readText(publicKey),remote=demo?{}:readText(remoteKey),edits=allowed()?readText(localKey):{};
+let revision=null;
+const baseText=(id,source)=>remote[id]??published[id]??source;
+const textAt=(id,source)=>(allowed()?edits[id]:undefined)??baseText(id,source);
+const table=()=>sbClient.from('gefre_trig_text');
+function accept(row){
+ if(!Number.isInteger(row?.revision)||!row.content||Array.isArray(row.content))throw Error('format');
+ remote=cleanText({format:'gefre-trig-1',text:row.content});revision=row.revision;
+ try{localStorage.setItem(remoteKey,encode(remote))}catch{}
+}
+async function query(builder){
+ const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),9000);
+ try{const {data,error}=await builder.abortSignal(ac.signal).maybeSingle();if(error)throw error;return data}finally{clearTimeout(timer)}
+}
+async function fetchCloud(){
+ if(demo)return;
+ if(!sbClient&&window.supabase)connectAccount();
+ if(!sbClient)throw Error('offline');
+ accept(await query(table().select('revision,content').eq('id',1)))
+}
+async function legacy(){
+ if(demo||location.protocol==='file:')return;
+ const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),3500);
  try{
- const res=await fetch('./trig-text.json',{cache:'no-store',signal:control.signal});
- if(!res.ok)throw Error('offline');
- published=cleanText(await res.json());
- try{localStorage.setItem(publicKey,encode(published))}catch{}
- }catch{loadIssue=true}finally{clearTimeout(timer)}
-};
-const downloaded=fetchText();
+ const res=await fetch('./trig-text.json',{cache:'no-store',signal:ac.signal});
+ if(res.ok){published=cleanText(await res.json());localStorage.setItem(publicKey,encode(published))}
+ }catch{}finally{clearTimeout(timer)}
+}
+const downloaded=Promise.all([legacy(),fetchCloud().catch(()=>{})]);
 function fields(a,i){
  let j=0;
  return Array.from(a.querySelectorAll('h1,h3,p,.thDef'),node=>{
@@ -1576,33 +1593,30 @@ function applyText(a,i){
  if(allowed()){
  const bar=document.createElement('div');bar.className='teBar';
  add(bar,'✎  რედაქტირება',()=>editSlide(i),'teOpen');
- if(Object.keys(edits).length)add(bar,'ჩამოტვირთვა',downloadText,'teExport');
+ const note=document.createElement('small');
+ const draft=Object.keys(edits).some(k=>k.startsWith((i+1)+'.'));
+ note.textContent=demo?'დემო · ამ ბრაუზერში':draft?'ადგილობრივი მონახაზი':revision===null?'კავშირი ვერ დამყარდა':'Supabase · დაკავშირებულია';bar.append(note);
  a.prepend(bar)
  }
-}
-function downloadText(){
- if(!allowed())return;
- if(loadIssue&&!confirm('საიტის ბოლო ტექსტის მიღება ვერ მოხერხდა. ფაილი შეიძლება არასრული იყოს. ჩამოტვირთო ადგილობრივი ასლი?'))return;
- const url=URL.createObjectURL(new Blob([encode({...published,...edits})],{type:'application/json'}));
- const a=document.createElement('a');a.href=url;a.download='trig-text.json';d.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)
 }
 function editSlide(i){
  if(!allowed())return;
  const oldTop=d.scrollTop;
  const editor=document.createElement('dialog');editor.className='teDialog';editor.setAttribute('aria-label','ტექსტის რედაქტირება');
- editor.innerHTML='<header></header><main><small>ცვლილებები შენს ბრაუზერში ინახება. ფორმულები და ნახაზები დაცულია.</small><div class="teJump"></div><div class="teFields"></div></main><footer><span role="status"></span></footer>';
+ editor.innerHTML='<header></header><main><small>'+(demo?'დემო · ცვლილებები მხოლოდ ამ ბრაუზერში ინახება.':'შენახვისას არჩეული გვერდების შესწორებები ყველასთვის გამოქვეყნდება.')+'</small><div class="teJump"></div><div class="teFields"></div></main><footer><span role="status"></span></footer>';
  document.body.append(editor);
  const head=editor.querySelector('header'),foot=editor.querySelector('footer'),status=foot.querySelector('span'),fieldsBox=editor.querySelector('.teFields'),jump=editor.querySelector('.teJump');
  const rows=[];
  const dirty=()=>rows.some(r=>r.input.value!==r.initial);
- function close(){if(!dirty()||confirm('გახვიდე შენახვის გარეშე?'))editor.close()}
+ const pending=()=>!demo&&rows.some(r=>Object.hasOwn(edits,r.id));
+ function close(){if(busy)return;if(!dirty()||confirm('გახვიდე შენახვის გარეშე?'))editor.close()}
  editor.oncancel=e=>{e.preventDefault();close()};editor.onclose=()=>editor.remove();
  editor.onkeydown=e=>e.stopPropagation();
  add(head,'გაუქმება',close);
  const tag=document.createElement('strong');tag.textContent='გვ. '+(i+1);head.append(tag);
  const save=add(head,'შენახვა',commit,'teSave');
  function grow(t){t.style.height='auto';t.style.height=t.scrollHeight+4+'px'}
- function feedback(){status.textContent=dirty()?'ცვლილებები შესანახია':'რედაქტირება';save.disabled=!dirty()}
+ function feedback(){status.textContent=dirty()?'ცვლილებები შესანახია':pending()?'მონახაზი მზადაა გამოსაქვეყნებლად':'რედაქტირება';save.disabled=!dirty()&&!pending()}
  for(const k of (i===42?[i]:[i,i+1])){
  const temp=document.createElement('article');paint(temp,k);
  const box=document.createElement('section');fieldsBox.append(box);
@@ -1622,21 +1636,61 @@ function editSlide(i){
  for(const r of rows)if(box.contains(r.input)){r.input.value=r.source;grow(r.input)}feedback()
  },'teReset')
  }
- function commit(){
+ let busy=false;
+ async function commit(){
+ if(busy)return;
  if(!allowed()){status.textContent='ადმინისტრატორის სესია დასრულდა';return}
- const next={...edits};
+ const changes={},next={...edits};
+ editor.querySelectorAll('.teCompare').forEach(e=>e.remove());
  for(const r of rows){
+ if(r.input.value===r.initial&&!Object.hasOwn(edits,r.id))continue;
  const t=r.input.value.trim();
  if(r.title&&!t){status.textContent='შეავსე სათაური';r.input.focus();return}
- if(t===(published[r.id]??r.source))delete next[r.id];else next[r.id]=t
+ if(t!==baseText(r.id,r.source)){changes[r.id]=t;next[r.id]=t}else delete next[r.id];
  }
+ function keep(obj){
  try{
- const current=readText(localKey);
- if(encode(current)!==encode(edits)){status.textContent='ტექსტი სხვა ფანჯარაში შეიცვალა. შეინახე შენი ტექსტის ასლი და გახსენი გვერდი თავიდან.';return}
- localStorage.setItem(localKey,encode(next))
- }catch{status.textContent='ვერ შეინახა. შეამოწმე ბრაუზერის მეხსიერება.';return}
- edits=next;editor.close();theory(i);d.scrollTop=oldTop;
- const note=document.createElement('small');note.setAttribute('role','status');note.textContent='შენახულია ამ ბრაუზერში';d.querySelector('.teBar').after(note);
+ if(encode(readText(localKey))!==encode(edits))return false;
+ localStorage.setItem(localKey,encode(obj));edits=obj;return true
+ }catch{return false}
+ }
+ function finish(msg){
+ editor.close();theory(i);d.scrollTop=oldTop;
+ const note=document.createElement('small');note.setAttribute('role','status');note.textContent=msg;d.querySelector('.teBar')?.after(note)
+ }
+ if(!keep(next)){status.textContent='მონახაზი ვერ შეინახა. შეამოწმე სხვა ფანჯარა ან ბრაუზერის მეხსიერება.';return}
+ if(demo){finish('დემო · შენახულია მხოლოდ ამ ბრაუზერში');return}
+ if(!Object.keys(changes).length){finish('ტექსტი უკვე ემთხვევა გამოქვეყნებულს.');return}
+ busy=true;
+ editor.querySelectorAll('button,textarea').forEach(b=>b.disabled=true);
+ status.textContent='მიმდინარეობს გამოქვეყნება…';
+ let conflict=false;
+ try{
+ const before={...remote};
+ await fetchCloud();
+ for(const id of Object.keys(changes)){
+ if(before[id]!==remote[id]&&remote[id]!==changes[id])conflict=true
+ }
+ if(!allowed())throw Error('session');
+ if(!conflict&&Object.keys(changes).some(id=>remote[id]!==changes[id])){
+ const row=await query(table().update({content:{...remote,...changes}}).eq('id',1).eq('revision',revision).select('revision,content'));
+ if(!row){conflict=true;await fetchCloud()}else accept(row)
+ }
+ if(conflict){
+ for(const r of rows)if(Object.hasOwn(changes,r.id)){
+ const info=document.createElement('small');info.className='teCompare';
+ info.textContent='საიტზე ახლა წერია — '+baseText(r.id,r.source);r.input.after(info)
+ }
+ status.textContent='ტექსტი სხვაგან შეიცვალა. შეადარე ვერსიები. ხელახლა შენახვა შენს ტექსტს გამოაქვეყნებს.';return
+ }
+ const remaining={...next};for(const id in changes)delete remaining[id];
+ const cleared=keep(remaining);
+ finish(cleared?'✓ გამოქვეყნდა ყველასთვის':'გამოქვეყნდა. ადგილობრივი მონახაზი ცალკე დარჩა.')
+ }catch{
+ status.textContent='გამოქვეყნება ვერ დადასტურდა. მონახაზი ამ ბრაუზერშია. შეამოწმე კავშირი და Supabase, შემდეგ ისევ შეინახე.'
+ }finally{
+ busy=false;editor.querySelectorAll('button,textarea').forEach(b=>b.disabled=false)
+ }
  }
  editor.showModal();for(const r of rows)grow(r.input);feedback();editor.scrollTop=0
 }

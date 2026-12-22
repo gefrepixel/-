@@ -1578,3 +1578,7 @@ html[data-theme=light]{
 .teDialog textarea{box-sizing:border-box;border:1px solid #cb994840;border-radius:14px;background:var(--surface-2);color:var(--text);padding:12px;line-height:1.7;font-size:16px;font-family:inherit;resize:vertical;min-height:54px;scroll-margin:90px 0}
 .teDialog textarea:focus{outline:1px solid var(--gold-bright)}
 .teJump{margin-top:16px}.teJump button{flex:1}
+
+#trig .teBar button{width:auto;padding:8px 12px}
+#trig .teBar small{font-size:12px;max-width:51%}
+.teDialog .teCompare{display:block;white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;background:var(--surface-2);border-left:2px solid var(--gold);color:var(--text)}
