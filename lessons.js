@@ -848,10 +848,33 @@ const nationalSyllabus=[{"name":"ალგებრა","topics":[{"n":1,"title"
 const nationalTopics=nationalSyllabus.flatMap(section=>section.topics.map(topic=>({...topic,section:section.name,sectionId:section.id})));
 const nationalById=new Map(nationalTopics.map(topic=>[topic.id,topic]));
 function isNationalRoute(path){return nationalPath.every((part,i)=>path[i]===part)}
-function openNational(topic,requirement){
+// A topic or clarification has independent content in each of the three study modes.
+const nationalModes=[
+ {id:'review',title:'სწრაფი გამეორება',description:'ძირითადი ფორმულები, აღნიშვნები და თვისებები.'},
+ {id:'short',title:'მოკლე თეორია',description:'საგამოცდო პროგრამის აუცილებელი თეორია, განმარტებები და მაგალითები.'},
+ {id:'full',title:'სრული თეორია',description:'სრული განმარტებები, ისტორიული წინაპირობები, დასაბუთებები და გაღრმავებული მასალა.'}
+];
+const defaultNationalMode='short';
+function nationalModeId(value){return nationalModes.some(m=>m.id===value)?value:defaultNationalMode}
+function nationalPageMode(path){
+ const token=path.slice(4).find(part=>typeof part==='string'&&part.startsWith('mode:'));
+ return nationalModeId(token?.slice(5))
+}
+function nationalMaterialKey(topic,requirement,mode){
+ const scope=Number.isInteger(requirement)&&requirement>=0&&requirement<topic.requirements.length?'requirement:'+requirement:'topic';
+ return topic.id+'/'+scope+'/'+nationalModeId(mode)
+}
+// Reserved content slots. Materials will be added after the source research;
+// no mode contains speculative or duplicated theory.
+const nationalStudyMaterials=new Map(nationalTopics.flatMap(topic=>
+ [-1,...topic.requirements.map((_,i)=>i)].flatMap(requirement=>
+ nationalModes.map(mode=>[nationalMaterialKey(topic,requirement,mode.id),[]]))
+));
+function openNational(topic,requirement,mode=defaultNationalMode){
  const p=[...nationalPath];
  if(topic)p.push(topic.id);
  if(topic&&Number.isInteger(requirement)&&requirement>=0&&requirement<topic.requirements.length)p.push('requirement:'+requirement);
+ if(topic&&nationalModeId(mode)!==defaultNationalMode)p.push('mode:'+nationalModeId(mode));
  showHome('main',p);
 }
 function nationalMatch(topic,q){
@@ -875,13 +898,22 @@ function nationalScreen(body,path){
   const tabs=document.createElement('nav');tabs.className='nationalTabs';tabs.setAttribute('aria-label','თემა და მოთხოვნები');head.append(tabs);
   const value=path[4]?.startsWith('requirement:')?Number(path[4].slice(12)):-1;
   const selected=Number.isInteger(value)&&value>=0&&value<topic.requirements.length?value:-1;
+  const mode=nationalPageMode(path);
+  const selectedMode=nationalModes.find(m=>m.id===mode);
   const choices=[{title:'თემა'},...topic.requirements];
   let activeTab;
   choices.forEach((req,i)=>{
    const n=i-1;
-   const b=el(tabs,req.title,()=>{if(n!==selected)openNational(topic,n)},'nationalTab');
+   const b=el(tabs,req.title,()=>{if(n!==selected)openNational(topic,n,mode)},'nationalTab');
    if(n===selected){b.setAttribute('aria-current','page');activeTab=b}
   });
+  const modeNav=document.createElement('nav');modeNav.className='nationalModes';
+  modeNav.setAttribute('aria-label','სწავლის რეჟიმი');head.append(modeNav);
+  for(const item of nationalModes){
+   const b=el(modeNav,item.title,()=>{if(item.id!==mode)openNational(topic,selected,item.id)},'nationalMode');
+   b.setAttribute('aria-pressed',String(item.id===mode));
+   b.setAttribute('data-mode',item.id);
+  }
   const panel=document.createElement('section');panel.className='nationalDetail';body.append(panel);
   if(selected>=0){
    const req=topic.requirements[selected];
@@ -891,7 +923,19 @@ function nationalScreen(body,path){
   }else{
    label(panel,'h2','სასწავლო მასალა','nationalDetailTitle');
   }
-  label(panel,'p','სასწავლო მასალა ჯერ არ არის დამატებული.','nationalEmpty');
+  const material=document.createElement('div');material.className='nationalMaterial';
+  material.setAttribute('data-material',nationalMaterialKey(topic,selected,mode));
+  material.setAttribute('aria-label',selectedMode.title);panel.append(material);
+  const blocks=nationalStudyMaterials.get(nationalMaterialKey(topic,selected,mode))||[];
+  if(!blocks.length){
+   label(material,'p',selectedMode.description,'nationalModePurpose');
+   label(material,'p','ამ რეჟიმის სასწავლო მასალა ჯერ არ არის დამატებული.','nationalEmpty');
+  }else{
+   for(const block of blocks){
+    if(typeof block==='string')label(material,'p',block,'nationalMaterialParagraph');
+    else if(block&&typeof block.text==='string')label(material,block.kind==='heading'?'h3':'p',block.text,block.kind==='heading'?'nationalMaterialHeading':'nationalMaterialParagraph');
+   }
+  }
   // Retain the complete source wording independently of the shorter navigation labels.
   if(selected===-1&&topic.source.length){
    const source=document.createElement('details');source.className='nationalSource';panel.append(source);
@@ -900,8 +944,8 @@ function nationalScreen(body,path){
   }
   const footer=document.createElement('div');footer.className='nationalPager';body.append(footer);
   const i=nationalTopics.findIndex(t=>t.id===topic.id);
-  if(i>0)el(footer,'← წინა საკითხი',()=>openNational(nationalTopics[i-1]),'nationalPage');
-  if(i+1<nationalTopics.length)el(footer,'შემდეგი საკითხი →',()=>openNational(nationalTopics[i+1]),'nationalPage');
+  if(i>0)el(footer,'← წინა საკითხი',()=>openNational(nationalTopics[i-1],-1,mode),'nationalPage');
+  if(i+1<nationalTopics.length)el(footer,'შემდეგი საკითხი →',()=>openNational(nationalTopics[i+1],-1,mode),'nationalPage');
   // Keep the selected chip visible without scrolling the page vertically.
   if(activeTab)requestAnimationFrame(()=>{tabs.scrollLeft=Math.max(0,activeTab.offsetLeft-tabs.offsetLeft-(tabs.clientWidth-activeTab.offsetWidth)/2)});
   return;
