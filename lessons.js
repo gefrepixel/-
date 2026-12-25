@@ -989,23 +989,81 @@ function renderSetsTheory(material){
  const accordion=document.createElement('section');
  accordion.className='setsAccordion';
  accordion.setAttribute('aria-label','I. სიმრავლის ცნება');
+ material.append(accordion);
+ const nav=document.createElement('nav');nav.className='snQuickNav';
+ nav.setAttribute('aria-label','ქვეთემების სწრაფი ნავიგაცია');
+ const prev=el(nav,'‹',()=>step(-1),'snQuickArrow snQuickPrev');
+ prev.type='button';prev.setAttribute('aria-label','წინა ქვეთემა');
+ const rail=document.createElement('div');rail.className='snQuickRail';nav.append(rail);
+ const next=el(nav,'›',()=>step(1),'snQuickArrow snQuickNext');
+ next.type='button';next.setAttribute('aria-label','შემდეგი ქვეთემა');
+ accordion.append(nav);
  const heading=document.createElement('h2');
  heading.className='snChapterTitle';heading.textContent='I. სიმრავლის ცნება';
- accordion.append(heading);material.append(accordion);
- const rows=[];
+ accordion.append(heading);
+ const rows=[],chips=[];
  let opened=-1;
- function toggle(i,fromPager=false){
-  const target=opened===i&&!fromPager?-1:i;
-  opened=target;
+ const shortNames=['საჭიროება','წარმოშობა','განმარტება','ელემენტები','კუთვნილება'];
+ function step(direction){
+  const target=opened<0?(direction>0?0:-1):opened+direction;
+  if(target>=0&&target<rows.length)toggle(target,'quick');
+ }
+ function sync(){
   rows.forEach((row,j)=>{
    row.panel.hidden=j!==opened;
    row.button.setAttribute('aria-expanded',String(j===opened));
+   chips[j].setAttribute('aria-pressed',String(j===opened));
   });
+  prev.disabled=opened<=0;
+  next.disabled=opened===rows.length-1;
+  if(opened>=0){
+   const chip=chips[opened];
+   const left=Math.max(0,chip.offsetLeft-(rail.clientWidth-chip.offsetWidth)/2);
+   if(Number.isFinite(left)){
+    if(rail.scrollTo)rail.scrollTo({left,behavior:'auto'});
+    else rail.scrollLeft=left;
+   }
+  }
+ }
+ function toggle(i,source='heading'){
+  if(i<0||i>=rows.length)return;
+  opened=opened===i&&source==='heading'?-1:i;
+  sync();
   const button=rows[i].button;
-  if(fromPager)button.focus?.({preventScroll:true});
+  if(source==='pager')button.focus?.({preventScroll:true});
   button.scrollIntoView?.({block:'start',inline:'nearest',behavior:'instant'});
  }
+ // Native horizontal rail scroll stays separate from a deliberate horizontal
+ // swipe on the reading area. Vertical reading and form controls are untouched.
+ function enableSwipe(panel,i){
+  let start=null;
+  panel.addEventListener('touchstart',e=>{
+   start=null;
+   if(e.touches.length!==1||e.target?.closest?.('button,input,textarea,select,a,label,[contenteditable]'))return;
+   const t=e.touches[0];start={x:t.clientX,y:t.clientY,time:Date.now()};
+  },{passive:true});
+  panel.addEventListener('touchmove',e=>{
+   if(!start)return;
+   if(e.touches.length!==1){start=null;return}
+   const t=e.touches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;
+   if(Math.abs(dy)>22&&Math.abs(dy)>Math.abs(dx)){start=null}
+  },{passive:true});
+  panel.addEventListener('touchcancel',()=>{start=null},{passive:true});
+  panel.addEventListener('touchend',e=>{
+   const first=start;start=null;
+   if(!first||e.touches.length||opened!==i||Date.now()-first.time>950)return;
+   if(typeof window!=='undefined'&&window.getSelection?.()?.isCollapsed===false)return;
+   const t=e.changedTouches[0];if(!t)return;
+   const dx=t.clientX-first.x,dy=t.clientY-first.y;
+   if(Math.abs(dx)<75||Math.abs(dx)<2*Math.abs(dy))return;
+   const target=i+(dx<0?1:-1);
+   if(target>=0&&target<rows.length)toggle(target,'swipe');
+  },{passive:true});
+ }
  setsTheorySubsections.forEach((sub,i)=>{
+  const chip=el(rail,sub.number+' '+shortNames[i],()=>toggle(i,'quick'),'snQuickChip');
+  chip.type='button';chip.setAttribute('aria-label',sub.number+'. '+sub.title);
+  chip.setAttribute('aria-controls','sets-subchapter-'+i+'-content');chips.push(chip);
   const row=document.createElement('section');row.className='snSubchapter';
   const title=document.createElement('h3');title.className='snSubchapterHeading';
   const button=document.createElement('button');
@@ -1027,11 +1085,13 @@ function renderSetsTheory(material){
   }
   const pager=document.createElement('nav');pager.className='snSubchapterPager';
   pager.setAttribute('aria-label','ქვეთემებს შორის გადასვლა');
-  if(i>0)el(pager,'↑ '+setsTheorySubsections[i-1].number+'. წინა ქვეთემა',()=>toggle(i-1,true),'snSubchapterPrev');
-  if(i+1<setsTheorySubsections.length)el(pager,'↓ '+setsTheorySubsections[i+1].number+'. შემდეგი ქვეთემა',()=>toggle(i+1,true),'snSubchapterNext');
+  if(i>0)el(pager,'← '+setsTheorySubsections[i-1].number+'. წინა ქვეთემა',()=>toggle(i-1,'pager'),'snSubchapterPrev');
+  if(i+1<setsTheorySubsections.length)el(pager,'შემდეგი ქვეთემა '+setsTheorySubsections[i+1].number+'. →',()=>toggle(i+1,'pager'),'snSubchapterNext');
   panel.append(pager);row.append(panel);accordion.append(row);
   rows.push({button,panel});button.onclick=()=>toggle(i);
+  enableSwipe(panel,i);
  });
+ sync();
 }
 
 function openNational(topic,requirement,mode=defaultNationalMode){
