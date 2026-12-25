@@ -985,113 +985,128 @@ const setsTheorySubsections=[
  {number:'1.4',title:'სიმრავლე და მისი ელემენტები'},
  {number:'1.5',title:'კუთვნილება და არაკუთვნილება'}
 ];
-function renderSetsTheory(material){
- const accordion=document.createElement('section');
- accordion.className='setsAccordion';
- accordion.setAttribute('aria-label','I. სიმრავლის ცნება');
- material.append(accordion);
+// Reading position is local to this device and account. No database changes.
+let setsReaderSession=null;
+function closeSetsReader(){
+ if(setsReaderSession){setsReaderSession.dispose();setsReaderSession=null}
+}
+function renderSetsTheory(material,scroller){
+ closeSetsReader();
+ const root=document.createElement('section');
+ root.className='setsReader';root.setAttribute('aria-label','I. სიმრავლის ცნება');
+ material.append(root);
+ const key='gefre.sets.full.reader.v1.'+(typeof currentUser!=='undefined'&&currentUser?.id||'guest');
+ let saved={subsection:'1.1',top:0};
+ try{
+  const value=JSON.parse(localStorage.getItem(key));
+  if(value&&setsTheorySubsections.some(sub=>sub.number===value.subsection)){
+   saved={subsection:value.subsection,top:Number.isFinite(value.top)?Math.max(0,Math.min(value.top,10000000)):0};
+  }
+ }catch{}
+ let activeIndex=setsTheorySubsections.findIndex(sub=>sub.number===saved.subsection);
+ let restoring=true,lastWritten='';
  const nav=document.createElement('nav');nav.className='snQuickNav';
  nav.setAttribute('aria-label','ქვეთემების სწრაფი ნავიგაცია');
- const prev=el(nav,'‹',()=>step(-1),'snQuickArrow snQuickPrev');
+ const prev=el(nav,'‹',()=>select(activeIndex-1),'snQuickArrow snQuickPrev');
  prev.type='button';prev.setAttribute('aria-label','წინა ქვეთემა');
  const rail=document.createElement('div');rail.className='snQuickRail';nav.append(rail);
- const next=el(nav,'›',()=>step(1),'snQuickArrow snQuickNext');
+ const next=el(nav,'›',()=>select(activeIndex+1),'snQuickArrow snQuickNext');
  next.type='button';next.setAttribute('aria-label','შემდეგი ქვეთემა');
- accordion.append(nav);
- const heading=document.createElement('h2');
- heading.className='snChapterTitle';heading.textContent='I. სიმრავლის ცნება';
- accordion.append(heading);
- const rows=[],chips=[];
- let opened=-1;
+ root.append(nav);
+ const panel=document.createElement('section');panel.className='snReadingPanel';
+ panel.id='sets-active-subsection';panel.setAttribute('aria-labelledby','sets-active-title');
+ panel.setAttribute('role','region');root.append(panel);
+ const chips=[],contentCache=new Map();
  const shortNames=['საჭიროება','წარმოშობა','განმარტება','ელემენტები','კუთვნილება'];
- function step(direction){
-  const target=opened<0?(direction>0?0:-1):opened+direction;
-  if(target>=0&&target<rows.length)toggle(target,'quick');
- }
- function sync(){
-  rows.forEach((row,j)=>{
-   row.panel.hidden=j!==opened;
-   row.button.setAttribute('aria-expanded',String(j===opened));
-   chips[j].setAttribute('aria-pressed',String(j===opened));
-  });
-  prev.disabled=opened<=0;
-  next.disabled=opened===rows.length-1;
-  if(opened>=0){
-   const chip=chips[opened];
-   const left=Math.max(0,chip.offsetLeft-(rail.clientWidth-chip.offsetWidth)/2);
-   if(Number.isFinite(left)){
-    if(rail.scrollTo)rail.scrollTo({left,behavior:'auto'});
-    else rail.scrollLeft=left;
-   }
-  }
- }
- function toggle(i,source='heading'){
-  if(i<0||i>=rows.length)return;
-  opened=opened===i&&source==='heading'?-1:i;
-  sync();
-  const button=rows[i].button;
-  if(source==='pager')button.focus?.({preventScroll:true});
-  button.scrollIntoView?.({block:'start',inline:'nearest',behavior:'instant'});
- }
- // Native horizontal rail scroll stays separate from a deliberate horizontal
- // swipe on the reading area. Vertical reading and form controls are untouched.
- function enableSwipe(panel,i){
-  let start=null;
-  panel.addEventListener('touchstart',e=>{
-   start=null;
-   if(e.touches.length!==1||e.target?.closest?.('button,input,textarea,select,a,label,[contenteditable]'))return;
-   const t=e.touches[0];start={x:t.clientX,y:t.clientY,time:Date.now()};
-  },{passive:true});
-  panel.addEventListener('touchmove',e=>{
-   if(!start)return;
-   if(e.touches.length!==1){start=null;return}
-   const t=e.touches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;
-   if(Math.abs(dy)>22&&Math.abs(dy)>Math.abs(dx)){start=null}
-  },{passive:true});
-  panel.addEventListener('touchcancel',()=>{start=null},{passive:true});
-  panel.addEventListener('touchend',e=>{
-   const first=start;start=null;
-   if(!first||e.touches.length||opened!==i||Date.now()-first.time>950)return;
-   if(typeof window!=='undefined'&&window.getSelection?.()?.isCollapsed===false)return;
-   const t=e.changedTouches[0];if(!t)return;
-   const dx=t.clientX-first.x,dy=t.clientY-first.y;
-   if(Math.abs(dx)<75||Math.abs(dx)<2*Math.abs(dy))return;
-   const target=i+(dx<0?1:-1);
-   if(target>=0&&target<rows.length)toggle(target,'swipe');
-  },{passive:true});
- }
  setsTheorySubsections.forEach((sub,i)=>{
-  const chip=el(rail,sub.number+' '+shortNames[i],()=>toggle(i,'quick'),'snQuickChip');
+  const chip=el(rail,sub.number+' '+shortNames[i],()=>select(i),'snQuickChip');
   chip.type='button';chip.setAttribute('aria-label',sub.number+'. '+sub.title);
-  chip.setAttribute('aria-controls','sets-subchapter-'+i+'-content');chips.push(chip);
-  const row=document.createElement('section');row.className='snSubchapter';
-  const title=document.createElement('h3');title.className='snSubchapterHeading';
-  const button=document.createElement('button');
-  button.type='button';button.className='snSubchapterButton';
-  button.id='sets-subchapter-'+i+'-title';
-  button.setAttribute('aria-expanded','false');
-  button.setAttribute('aria-controls','sets-subchapter-'+i+'-content');
-  const number=document.createElement('span');number.className='snSubchapterNumber';number.textContent=sub.number+'.';
-  const name=document.createElement('span');name.className='snSubchapterName';name.textContent=sub.title;
-  const arrow=document.createElement('span');arrow.className='snChevron';arrow.setAttribute('aria-hidden','true');
-  button.append(number,name,arrow);title.append(button);row.append(title);
-  const panel=document.createElement('div');panel.className='snSubchapterPanel';
-  panel.id='sets-subchapter-'+i+'-content';panel.hidden=true;
-  panel.setAttribute('aria-labelledby',button.id);panel.setAttribute('role','region');
-  if(sub.render)sub.render(panel);
-  else{
-   const empty=document.createElement('p');empty.className='nationalEmpty';
-   empty.textContent='მასალა ჯერ არ არის დამატებული.';panel.append(empty);
-  }
-  const pager=document.createElement('nav');pager.className='snSubchapterPager';
-  pager.setAttribute('aria-label','ქვეთემებს შორის გადასვლა');
-  if(i>0)el(pager,'← '+setsTheorySubsections[i-1].number+'. წინა ქვეთემა',()=>toggle(i-1,'pager'),'snSubchapterPrev');
-  if(i+1<setsTheorySubsections.length)el(pager,'შემდეგი ქვეთემა '+setsTheorySubsections[i+1].number+'. →',()=>toggle(i+1,'pager'),'snSubchapterNext');
-  panel.append(pager);row.append(panel);accordion.append(row);
-  rows.push({button,panel});button.onclick=()=>toggle(i);
-  enableSwipe(panel,i);
+  chip.setAttribute('aria-controls',panel.id);chips.push(chip);
  });
- sync();
+ function syncNav(){
+  chips.forEach((chip,i)=>chip.setAttribute('aria-pressed',String(i===activeIndex)));
+  prev.disabled=activeIndex===0;next.disabled=activeIndex===chips.length-1;
+  const chip=chips[activeIndex],left=Math.max(0,chip.offsetLeft-(rail.clientWidth-chip.offsetWidth)/2);
+  if(Number.isFinite(left)){
+   if(rail.scrollTo)rail.scrollTo({left,behavior:'auto'});
+   else rail.scrollLeft=left;
+  }
+ }
+ function draw(){
+  const sub=setsTheorySubsections[activeIndex];
+  let content=contentCache.get(activeIndex);
+  if(!content){
+   content=document.createElement('div');content.className='snReadingContent';
+   if(sub.render)sub.render(content);
+   else{
+    const empty=document.createElement('p');empty.className='nationalEmpty';
+    empty.textContent='მასალა ჯერ არ არის დამატებული.';content.append(empty);
+   }
+   contentCache.set(activeIndex,content);
+  }
+  const title=document.createElement('h2');title.className='snReadingTitle';
+  title.id='sets-active-title';title.textContent=sub.number+'. '+sub.title;
+  panel.replaceChildren(title,content);
+  syncNav();
+ }
+ function save(){
+  if(restoring||root.isConnected===false)return;
+  const top=Math.max(0,Number(scroller?.scrollTop)||0);
+  const value=JSON.stringify({subsection:setsTheorySubsections[activeIndex].number,top});
+  if(value===lastWritten)return;
+  try{localStorage.setItem(key,value);lastWritten=value}catch{}
+ }
+ function readerTop(){
+  if(!scroller?.getBoundingClientRect||!root.getBoundingClientRect)return 0;
+  return Math.max(0,scroller.scrollTop+root.getBoundingClientRect().top-scroller.getBoundingClientRect().top);
+ }
+ function select(i){
+  if(!Number.isInteger(i)||i<0||i>=setsTheorySubsections.length||i===activeIndex)return;
+  // Keep the shortcuts in view; reset only the reading position, not the whole page.
+  const destination=Math.min(Math.max(0,Number(scroller?.scrollTop)||0),readerTop());
+  restoring=true;
+  activeIndex=i;draw();
+  if(scroller)scroller.scrollTop=destination;
+  restoring=false;save();
+ }
+ // The scrollable shortcuts and vertical reading are independent. Only a clear
+ // horizontal gesture over non-interactive reading content changes subsection.
+ let start=null;
+ panel.addEventListener('touchstart',e=>{
+  start=null;
+  if(e.touches.length!==1||e.target?.closest?.('button,input,textarea,select,a,label,[contenteditable]'))return;
+  const t=e.touches[0];start={x:t.clientX,y:t.clientY,time:Date.now(),index:activeIndex};
+ },{passive:true});
+ panel.addEventListener('touchmove',e=>{
+  if(!start)return;
+  if(e.touches.length!==1){start=null;return}
+  const t=e.touches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;
+  if(Math.abs(dy)>22&&Math.abs(dy)>Math.abs(dx))start=null;
+ },{passive:true});
+ panel.addEventListener('touchcancel',()=>{start=null},{passive:true});
+ panel.addEventListener('touchend',e=>{
+  const first=start;start=null;
+  if(!first||e.touches.length||first.index!==activeIndex||Date.now()-first.time>950)return;
+  if(typeof window!=='undefined'&&window.getSelection?.()?.isCollapsed===false)return;
+  const t=e.changedTouches[0];if(!t)return;
+  const dx=t.clientX-first.x,dy=t.clientY-first.y;
+  if(Math.abs(dx)<75||Math.abs(dx)<2*Math.abs(dy))return;
+  select(activeIndex+(dx<0?1:-1));
+ },{passive:true});
+ const session={save,dispose(){
+  save();scroller?.removeEventListener?.('scroll',save);
+ }};
+ setsReaderSession=session;
+ draw();
+ scroller?.addEventListener?.('scroll',save,{passive:true});
+ function restore(){
+  if(setsReaderSession!==session||!restoring||root.isConnected===false)return;
+  if(scroller)scroller.scrollTop=saved.top;
+  restoring=false;syncNav();save();
+ }
+ // Wait for the surrounding topic header and footer to finish layout.
+ if(typeof requestAnimationFrame==='function')requestAnimationFrame(restore);
+ else restore();
 }
 
 function openNational(topic,requirement,mode=defaultNationalMode){
@@ -1156,7 +1171,7 @@ function nationalScreen(body,path){
    label(material,'p','ამ რეჟიმის სასწავლო მასალა ჯერ არ არის დამატებული.','nationalEmpty');
   }else{
    for(const block of blocks){
-    if(block?.kind==='sets-need-lesson')renderSetsTheory(material);
+    if(block?.kind==='sets-need-lesson')renderSetsTheory(material,body);
     else if(typeof block==='string')label(material,'p',block,'nationalMaterialParagraph');
     else if(block&&typeof block.text==='string')label(material,block.kind==='heading'?'h3':'p',block.text,block.kind==='heading'?'nationalMaterialHeading':'nationalMaterialParagraph');
    }
@@ -1216,7 +1231,7 @@ function pathOf(l){
 function belongs(l,path){if(labMode(path))return labs.some(x=>x.id===l.id);if(isCourse(path))return powersCourse.ids.includes(l.id);const p=pathOf(l);return path.every((x,i)=>p[i]===x)}
 function leave(){
  if(!homeUI)return;
- navChanged();if(inMenu)menuTop=byId('homeBody').scrollTop;inMenu=false;lobby.hidden=true;byId('mainApp').removeAttribute('inert');
+ closeSetsReader();navChanged();if(inMenu)menuTop=byId('homeBody').scrollTop;inMenu=false;lobby.hidden=true;byId('mainApp').removeAttribute('inert');
 }
 function runPath(p){
  if(isNationalRoute(p))p=nationalPath.slice(0,2);
@@ -3169,7 +3184,7 @@ function searchLesson(l,q){
 
 function showHome(next='main',path=[]){
  if(!homeUI)return;
- navChanged();
+ closeSetsReader();navChanged();
  inMenu=true;route=path;screen=next;scopePath=[];trail=[];panel.close();
  byId('mainApp').setAttribute('inert','');lobby.hidden=false;
  const body=byId('homeBody');body.replaceChildren();body.scrollTop=0;
@@ -3187,7 +3202,7 @@ function showHome(next='main',path=[]){
  }
  function topics(items){for(const l of items)item(l.name,labelOf(l.cat)+' · '+l.slides.length+' სლაიდი · '+progress(l),()=>jump(l))}
  function draw(){
-  body.replaceChildren();body.scrollTop=0;
+  closeSetsReader();body.replaceChildren();body.scrollTop=0;
   if(next==='main'&&isNationalRoute(path)){nationalScreen(body,path);return}
   const q=searchable(search.value);
   if(q){
@@ -4428,7 +4443,7 @@ window.feed={refresh(){
 document.getElementById('myStudy').onclick=dashboard;
 window.addEventListener?.('hashchange',followLink);
 window.addEventListener?.('online',()=>{synchronize();catalog()});
-window.addEventListener?.('pagehide',()=>{if(currentUser&&cloud){store(false);synchronize()}});
+window.addEventListener?.('pagehide',()=>{setsReaderSession?.save();if(currentUser&&cloud){store(false);synchronize()}});
 if(homeUI){
  const actions=byId('creatorActions');
  if(actions){

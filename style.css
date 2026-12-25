@@ -1763,8 +1763,8 @@ body{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
 @media(prefers-reduced-motion:reduce){#lobby .nationalMode{transition:none}}
 
 /* Sets: full theory, 1.1. Isolated from the existing lesson and catalogue styles. */
-#lobby .nationalDetail:has(.setsAccordion){background:transparent;border:0;padding:0}
-#lobby .nationalDetail:has(.setsAccordion)>.nationalDetailTitle{display:none}
+#lobby .nationalDetail:has(.setsReader){background:transparent;border:0;padding:0}
+#lobby .nationalDetail:has(.setsReader)>.nationalDetailTitle{display:none}
 #lobby .setsNeedLesson{display:grid;gap:16px;width:100%;max-width:850px;margin:0 auto;min-width:0}
 #lobby .snCard{padding:clamp(16px,3vw,34px);border:1px solid var(--border);background:var(--surface);border-radius:20px;min-width:0;overflow:hidden}
 #lobby .snCard>.snTitle{color:var(--gold-bright);font-size:clamp(21px,3.4vw,30px);line-height:1.4;margin:0 0 20px;font-weight:700;letter-spacing:-.025em}
@@ -1818,30 +1818,15 @@ body{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
 @media(max-width:355px){#lobby .snCard{padding:13px}#lobby .snColorLabels{font-size:9px}#lobby .snSpectrum{padding:8px}}
 
 
-/* V41: numbered accordion, one expanded subsection, natural vertical reading. */
-#lobby .setsAccordion{display:grid;gap:10px;width:100%;max-width:850px;margin:0 auto;min-width:0}
-#lobby .snChapterTitle{font-size:clamp(18px,3vw,24px);margin:6px 0 4px;color:var(--gold-bright);line-height:1.45}
-#lobby .snSubchapter{min-width:0;border:1px solid var(--border);border-radius:15px;background:var(--surface)}
-#lobby .snSubchapter:has(>.snSubchapterHeading>button[aria-expanded=true]){border-color:var(--gold)}
-#lobby .snSubchapterHeading{margin:0;font-size:inherit;line-height:1.55}
-#lobby .snSubchapterButton{display:grid;grid-template-columns:auto minmax(0,1fr) 25px;align-items:center;gap:12px;min-height:60px;width:100%;padding:14px 15px;border:0;background:transparent;text-align:left;color:var(--text);font-size:clamp(14px,2.7vw,17px);font-weight:650;white-space:normal;scroll-margin-block-start:12px;border-radius:14px;cursor:pointer}
-#lobby .snSubchapterNumber{color:var(--gold);font-variant-numeric:tabular-nums}
-#lobby .snSubchapterName{min-width:0;overflow-wrap:anywhere}
-#lobby .snSubchapterButton[aria-expanded=true]{color:var(--gold-bright)}
-#lobby .snChevron{height:10px;width:10px;border:solid var(--gold);border-width:0 2px 2px 0;transform:rotate(45deg);justify-self:center;margin-top:-4px;transition:transform .18s}
-#lobby .snSubchapterButton[aria-expanded=true] .snChevron{transform:rotate(225deg);margin-top:4px}
-#lobby .snSubchapterButton:focus-visible,#lobby .snSubchapterPager button:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
-#lobby .snSubchapterPanel{min-width:0;padding:10px 12px 12px;border-top:1px solid var(--border)}
-#lobby .snSubchapterPanel[hidden]{display:none!important}
-#lobby .snSubchapterPanel>.nationalEmpty{padding:0 7px}
+/* V43: one reading panel, no duplicate subsection list or accordion. */
+#lobby .setsReader{display:grid;gap:12px;width:100%;max-width:850px;margin:0 auto;min-width:0}
+#lobby .snReadingPanel{min-width:0;min-height:clamp(230px,52dvh,560px);touch-action:pan-y pinch-zoom}
+#lobby .snReadingTitle{color:var(--gold-bright);font-size:clamp(20px,3.4vw,28px);line-height:1.45;margin:5px 0 15px;font-weight:700}
+#lobby .snReadingContent{min-width:0}
 #lobby .setsNeedLesson{display:grid;gap:12px;min-width:0}
 #lobby .snCard{width:100%;height:auto;overflow:visible}
 #lobby .snCard h3:first-child{margin-top:0}
-#lobby .snSubchapterPager{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-#lobby .snSubchapterPager button{flex:1 1 165px;min-height:46px;text-align:center;padding:11px 10px;border:1px solid var(--border);background:var(--surface-2);border-radius:10px;color:var(--gold-bright);font-size:13px;font-weight:650;white-space:normal;cursor:pointer}
-#lobby .snSubchapterPager .snSubchapterNext{margin-left:auto}
-@media(max-width:355px){#lobby .snSubchapterButton{gap:8px;padding:12px 10px}#lobby .snSubchapterPanel{padding:8px}}
-@media(prefers-reduced-motion:reduce){#lobby .snChevron{transition:none}}
+#lobby .snReadingPanel>.snReadingContent>.nationalEmpty{margin:14px 0}
 
 /* V42: sticky, horizontally scrollable subsection shortcuts under study modes. */
 #lobby .snQuickNav{position:sticky;top:0;z-index:8;display:grid;grid-template-columns:34px minmax(0,1fr) 34px;align-items:center;gap:5px;padding:6px 5px;min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:13px;box-shadow:0 3px 12px #0002}
@@ -1852,6 +1837,4 @@ body{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
 #lobby .snQuickChip{flex:0 0 auto;min-height:40px;padding:8px 12px;border:1px solid var(--border);border-radius:9px;font-size:13px;line-height:1.3;font-weight:650;white-space:nowrap;color:var(--muted)}
 #lobby .snQuickChip[aria-pressed=true]{border-color:var(--gold);color:var(--gold-bright);background:#d9ad521d}
 #lobby .snQuickNav button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
-#lobby .snSubchapterButton{scroll-margin-block-start:66px}
-#lobby .snSubchapterPanel{touch-action:pan-y pinch-zoom}
 @media(max-width:355px){#lobby .snQuickNav{grid-template-columns:30px minmax(0,1fr) 30px;gap:4px;padding:5px 4px}#lobby .snQuickArrow{width:30px}#lobby .snQuickChip{padding-inline:9px}}
