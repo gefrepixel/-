@@ -870,6 +870,112 @@ const nationalStudyMaterials=new Map(nationalTopics.flatMap(topic=>
  [-1,...topic.requirements.map((_,i)=>i)].flatMap(requirement=>
  nationalModes.map(mode=>[nationalMaterialKey(topic,requirement,mode.id),[]]))
 ));
+// Full theory, sets: 1.1 (approved GeFRe lesson). All copy stays in this block.
+nationalStudyMaterials.set('algebra-01/topic/full', [{kind:'sets-need-lesson'}]);
+function renderSetsNeedLesson(material){
+ const wrap=document.createElement('article');
+ wrap.className='setsNeedLesson';
+ wrap.setAttribute('aria-label','1.1. სიმრავლის საჭიროება');
+ material.append(wrap);
+ const footer=n=>'<footer class="snFooter"><span>'+String(n).padStart(2,'0')+' / 05</span><span class="snDots" aria-hidden="true">'+Array.from({length:5},(_,i)=>'<i'+(i===n-1?' class="current"':'')+'></i>').join('')+'</span></footer>';
+ const icon=(d)=>'<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';
+ const icons=[
+ icon('<path d="M15 6c-3-3-7-1-7 3-4 1-5 6-2 9-1 4 2 7 6 7 2 0 3-1 3-3V6Zm2 0c3-3 7-1 7 3 4 1 5 6 2 9 1 4-2 7-6 7-2 0-3-1-3-3V6ZM8 9l4 3M6 18l5-2M24 9l-4 3M26 18l-5-2"/>'),
+ icon('<path d="M4 5h20v15H12l-7 5v-5H4zM26 11h3v13h-5l-4 4v-4"/>'),
+ icon('<path d="M16 7C12 4 7 4 3 6v20c5-2 9-1 13 2 4-3 8-4 13-2V6c-4-2-9-2-13 1Zm0 0v21"/>'),
+ icon('<path d="M2 16s5-9 14-9 14 9 14 9-5 9-14 9S2 16 2 16Z"/><circle cx="16" cy="16" r="4"/>'),
+ icon('<circle cx="13" cy="13" r="8"/><path d="m19 19 9 9"/>'),
+ icon('<path d="m3 11 13-7 13 7-13 7-13-7Zm0 6 13 7 13-7M3 23l13 7 13-7"/>'),
+ icon('<path d="M5 5h5v23H5zM13 5h5v23h-5zM21 6l5-1 4 22-5 1z"/>'),
+ icon('<path d="M20 4a8 8 0 0 0-9 10L3 24a3 3 0 0 0 5 5l10-9a8 8 0 0 0 10-9l-5 5-5-5 5-5Z"/>'),
+ icon('<path d="m3 24 9-9 6 6L29 8m-8 0h8v8"/>')
+ ];
+ const brace=label=>'<div class="snBrace" aria-label="'+label+'"><span></span><b>'+label+'</b></div>';
+ const photo=(index,alt)=>'<div class="snPhoto snPhoto'+index+'" role="img" aria-label="'+alt+'"></div>';
+ const card=(title,body,n)=>'<section class="snCard"><h'+(n===1?'2':'3')+' class="snTitle">'+title+'</h'+(n===1?'2':'3')+'>'+body+footer(n)+'</section>';
+ wrap.innerHTML=
+ card('1.1. სიმრავლის საჭიროება',`
+ <img class="snHero" src="assets/sets-1-1/sorting.png" alt="ადამიანი მსგავს ფიგურებს ფორმებისა და ფერების მიხედვით ცალკე ყუთებში ათავსებს." width="1672" height="941">
+ <h3>მსგავსება და განსხვავება</h3>
+ <p>ადამიანის აზროვნების ერთ-ერთი მნიშვნელოვანი თავისებურება მის გარშემო არსებული ობიექტების ერთმანეთისგან განსხვავებისა და მათ შორის მსგავსების აღმოჩენის უნარია.</p>
+ <p>ჩვენ შეგვიძლია დავაკვირდეთ სხვადასხვა ობიექტს, შევისწავლოთ მათი თვისებები, აღმოვაჩინოთ მათ შორის მსგავსება და განსხვავება და, საერთო ნიშნების საფუძველზე, ერთი სახელით მოვიხსენიოთ ისინი.</p>
+ <p>მაგალითად, ბუნებაში უამრავი განსხვავებული ხე არსებობს.</p>
+ <div class="snTreeGrid">
+ <figure>${photo(0,'მუხა')}<figcaption>მუხა</figcaption></figure>
+ <figure>${photo(1,'ნაძვი')}<figcaption>ნაძვი</figcaption></figure>
+ <figure>${photo(2,'ტირიფი')}<figcaption>ტირიფი</figcaption></figure>
+ </div>
+ ${brace('ხე')}
+ <p>მიუხედავად იმისა, რომ ისინი ერთმანეთისგან განსხვავდებიან ფორმით, ზომით, აგებულებითა და მრავალი სხვა თვისებით, მათ შორის არსებობს ისეთი მსგავსებაც, რომლის საფუძველზეც თითოეულ მათგანს <strong>ხეს</strong> ვუწოდებთ.</p>
+ <p>სიტყვა „ხე“, თავისი ზოგადი მნიშვნელობით, რომელიმე კონკრეტულ ობიექტს კი არ აღნიშნავს, არამედ ისეთ ცნებას, რომელიც მრავალ განსხვავებულ ობიექტს მოიცავს.</p>
+ <p>ამგვარად, ერთი სიტყვის გამოყენებით შეგვიძლია მივუთითოთ ობიექტთა მთელ ერთობლიობაზე ისე, რომ თითოეული მათგანის დამოუკიდებლად დასახელება არ დაგვჭირდეს.</p>
+ `,1)+
+ card('განზოგადება',`
+ <p>მსგავსი მიდგომა გვხვდება არა მხოლოდ საგნების, არამედ მათი თვისებების დასახელების დროსაც.</p>
+ <p>მაგალითად, განვიხილოთ წითელი ფერი.</p>
+ <div class="snRedGrid" role="img" aria-label="წითელი ფერის რვა განსხვავებული ელფერი">${['#FF6961','#FF2400','#FF0000','#DC143C','#E32636','#B22222','#990000','#800000'].map(c=>'<span style="background:'+c+'"></span>').join('')}</div>
+ ${brace('წითელი')}
+ <p>არსებობს წითელი ფერის მრავალი განსხვავებული ელფერი. მიუხედავად მათ შორის არსებული განსხვავებისა, თითოეულ მათგანს მაინც წითელი ფერის გარკვეულ ელფერად აღვიქვამთ.</p>
+ <p>შესაბამისად, სიტყვა „წითელი“ მხოლოდ ერთ კონკრეტულ ელფერს არ აღნიშნავს. იგი საშუალებას გვაძლევს, მრავალი განსხვავებული ელფერი საერთო ცნების ქვეშ გავაერთიანოთ.</p>
+ <p>ასეთი განზოგადების უნარი ადამიანს საშუალებას აძლევს, მრავალ განსხვავებულ ობიექტზე ერთდროულად იფიქროს, ისაუბროს და შეისწავლოს მათი საერთო თვისებები.</p>
+ <div class="snBenefits">${['აზროვნება','საუბარი','შესწავლა'].map((v,i)=>'<div>'+icons[i]+'<b>'+v+'</b></div>').join('')}</div>
+ `,2)+
+ card('ცოდნის ორგანიზება და განვითარება',`
+ <p>ამ უნარს მნიშვნელოვანი პრაქტიკული დანიშნულებაც აქვს.</p>
+ <p>ბუნებაში უამრავი განსხვავებული მცენარე არსებობს.</p>
+ <p>მათზე დაკვირვებითა და გამოცდილების დაგროვებით ადამიანმა შეძლო გამოევლინა, რომელი მცენარეები იყო საკვებად ვარგისი, რომელი შეიძლებოდა გამოეყენებინა სამკურნალო დანიშნულებით და რომელი იყო შხამიანი.</p>
+ <div class="snPlants">${[
+ ['საკვებად ვარგისი მცენარეები','საკვებად გამოყენება','ოხრახუში, კამა და რეჰანი'],
+ ['სამკურნალოდ გამოყენებული მცენარეები','სამკურნალო დანიშნულებით გამოყენება','გვირილა'],
+ ['შხამიანი მცენარეები','საფრთხის ამოცნობა','ბელადონას ილუსტრაცია']
+ ].map((r,i)=>'<figure>'+photo(i+3,r[2])+'<figcaption><b>'+r[0]+'</b><small>'+r[1]+'</small></figcaption></figure>').join('')}</div>
+ <p>მცენარეების გარკვეული თვისებების მიხედვით დაჯგუფებამ ადამიანს გაუადვილა მათი შესწავლა, პრაქტიკული გამოყენება და მიღებული ცოდნის სხვებისთვის გადაცემა.</p>
+ <p>მსგავსი მიდგომა გვხვდება ცხოველების, მინერალების, ბუნებრივი მოვლენებისა და მრავალი სხვა ობიექტის შესწავლის დროსაც.</p>
+ <div class="snProcess">${['დაკვირვება','თვისებების აღმოჩენა','დაჯგუფება','ცოდნის ორგანიზება','პრაქტიკული გამოყენება','განვითარება'].map((v,i)=>'<div>'+icons[i+3]+'<b>'+v+'</b></div>').join('<span class="snDown" aria-hidden="true">↓</span>')}</div>
+ <p>ამრიგად, ობიექტების დაჯგუფება მხოლოდ მათი მოხსენიების გამარტივების საშუალება არ არის. იგი ცოდნის ორგანიზების, დაგროვების, გადაცემისა და ახალი ცოდნის მიღების მნიშვნელოვანი საშუალებაცაა, რომელიც ადამიანის გამოცდილების გამდიდრებასა და განვითარებას უწყობს ხელს.</p>
+ `,3)+
+ card('ყოველდღიური აზროვნებიდან მათემატიკამდე',`
+ <p>მათემატიკაშიც ხშირად გვჭირდება მრავალი ობიექტის ერთ მთლიანობად განხილვა.</p>
+ <p>მაგალითად, შეიძლება გვაინტერესებდეს არა რომელიმე კონკრეტული რიცხვი, არამედ ყველა ლუწი რიცხვი, ყველა დადებითი რიცხვი ან ყველა ისეთი რიცხვი, რომელიც გარკვეულ პირობას აკმაყოფილებს.</p>
+ <div class="snNumbers">
+ <div><small>ლუწი ნატურალური რიცხვები</small><div class="snNumberRow">${[2,4,6,8,10,12,14].map(n=>'<b>'+n+'</b>').join('')}<span>…</span></div></div>
+ <div><small>დადებითი მთელი რიცხვები</small><div class="snNumberRow">${[1,2,3,4,5,6,7].map(n=>'<b>'+n+'</b>').join('')}<span>…</span></div></div>
+ </div>
+ <p>თუმცა მათემატიკაში მხოლოდ ობიექტების საერთო სახელით მოხსენიება საკმარისი არ არის.</p>
+ `,4)+
+ card('მათემატიკური სიზუსტის საჭიროება',`
+ <p>განვიხილოთ კვლავ ფერების მაგალითი.</p>
+ <p>თუ ვარდისფერიდან თანდათან წითელი, ნარინჯისფერი და ყვითელი ფერებისკენ გადავალთ, შესაძლოა გაგვიჭირდეს იმის ზუსტად განსაზღვრა, სად მთავრდება ერთი ფერი და სად იწყება მეორე.</p>
+ <div class="snSpectrum">
+  <div class="snGradient" role="img" aria-label="ფერის უწყვეტი გადასვლა ვარდისფერიდან წითელში, ნარინჯისფერში და ყვითელში"></div>
+  <div class="snColorLabels"><span>ვარდისფერი</span><span>წითელი</span><span>ნარინჯისფერი</span><span>ყვითელი</span></div>
+  <input class="snRange" type="range" min="0" max="100" step="1" value="48" aria-label="ფერის ცვლილება">
+  <div class="snSwatch" role="img" aria-label="არჩეული ელფერი"></div>
+ </div>
+ <p>სხვადასხვა ადამიანს ამ კითხვაზე განსხვავებული პასუხი შეიძლება ჰქონდეს.</p>
+ <p>მათემატიკაში კი, როდესაც ობიექტთა კონკრეტულ ერთობლიობას განვიხილავთ, აუცილებელია ზუსტად იყოს განსაზღვრული, რომელი ობიექტი ეკუთვნის ამ ერთობლიობას და რომელი — არა.</p>
+ <p>გარდა ამისა, ხშირად გვჭირდება თავად ერთობლიობების ერთმანეთთან შედარება, მათი თვისებების შესწავლა, მათ შორის არსებული მიმართებების დადგენა და მათზე სხვადასხვა მოქმედების შესრულება.</p>
+ <div class="snSetWord">
+  <div class="snEllipse" role="img" aria-label="ერთმანეთთან გაერთიანებული რიცხვების მაგალითი: 2, 4, 6, 8, 10"><span>2</span><span>4</span><span>6</span><span>8</span><span>10</span></div>
+  <h3>ამისათვის მათემატიკაში ვიყენებთ სიმრავლის ცნებას.</h3>
+ </div>
+ <p>ამრიგად, ობიექტების ერთობლიობად აღქმა ადამიანის აზროვნებისთვის ბუნებრივი მიდგომაა, რომელსაც მათემატიკაში ზუსტი და სისტემატური ფორმა ეძლევა.</p>
+ <div class="snEnd"><span aria-hidden="true">✓</span><b>ქვეთავის დასასრული</b><small>შემდეგი — სიმრავლეთა თეორიის წარმოშობა</small></div>
+ `,5);
+ const slider=wrap.querySelector('.snRange'),swatch=wrap.querySelector('.snSwatch');
+ if(slider&&swatch){
+  const stops=[[0,[255,130,205]],[24,[255,55,125]],[43,[255,0,0]],[70,[255,135,0]],[100,[255,245,0]]];
+  const update=()=>{
+   const x=Math.max(0,Math.min(100,Number(slider.value)||0));
+   let i=stops.findIndex((s,i)=>i>0&&s[0]>=x);if(i<1)i=1;
+   const [u,a]=stops[i-1],[v,b]=stops[i],t=(x-u)/(v-u);
+   const color='rgb('+a.map((c,j)=>Math.round(c+(b[j]-c)*t)).join(',')+')';
+   swatch.style.backgroundColor=color;
+  };
+  slider.addEventListener('input',update);update();
+ }
+}
+
 function openNational(topic,requirement,mode=defaultNationalMode){
  const p=[...nationalPath];
  if(topic)p.push(topic.id);
@@ -932,7 +1038,8 @@ function nationalScreen(body,path){
    label(material,'p','ამ რეჟიმის სასწავლო მასალა ჯერ არ არის დამატებული.','nationalEmpty');
   }else{
    for(const block of blocks){
-    if(typeof block==='string')label(material,'p',block,'nationalMaterialParagraph');
+    if(block?.kind==='sets-need-lesson')renderSetsNeedLesson(material);
+    else if(typeof block==='string')label(material,'p',block,'nationalMaterialParagraph');
     else if(block&&typeof block.text==='string')label(material,block.kind==='heading'?'h3':'p',block.text,block.kind==='heading'?'nationalMaterialHeading':'nationalMaterialParagraph');
    }
   }

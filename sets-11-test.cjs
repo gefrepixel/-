@@ -1,0 +1,31 @@
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),crypto=require('crypto');
+const source=fs.readFileSync('lessons.js','utf8');
+const start=source.indexOf('// Full theory, sets: 1.1'),end=source.indexOf('function openNational(',start);
+assert.ok(start>=0&&end>start);
+const slider={value:'48',addEventListener(type,f){assert.equal(type,'input');this.input=f}},swatch={style:{}};
+const wrap={className:'',setAttribute(){},querySelector(s){return s==='.snRange'?slider:swatch}};
+const material={append(e){this.child=e}};
+const map=new Map();
+const ctx=vm.createContext({nationalStudyMaterials:map,document:{createElement:tag=>{assert.equal(tag,'article');return wrap}}});
+vm.runInContext(source.slice(start,end),ctx);
+ctx.renderSetsNeedLesson(material);
+const html=material.child.innerHTML;
+assert.equal(map.size,1);
+assert.equal(map.get('algebra-01/topic/full')[0].kind,'sets-need-lesson');
+assert.equal((html.match(/class="snCard"/g)||[]).length,5);
+assert.equal((html.match(/class="snPhoto snPhoto[0-5]"/g)||[]).length,6);
+assert.ok(html.includes('1.1. სიმრავლის საჭიროება'));
+assert.ok(html.includes('assets/sets-1-1/sorting.png'));
+assert.ok(html.includes('ამისათვის მათემატიკაში ვიყენებთ სიმრავლის ცნებას.'));
+assert.equal((html.match(/<input/g)||[]).length,1);
+assert.ok(!/<button|radio|checkbox/.test(html));
+for(const [value,expect] of [[0,'rgb(255,130,205)'],[24,'rgb(255,55,125)'],[43,'rgb(255,0,0)'],[70,'rgb(255,135,0)'],[100,'rgb(255,245,0)'],[48,'rgb(255,25,0)']]){
+ slider.value=String(value);slider.input();assert.equal(swatch.style.backgroundColor,expect);
+}
+assert.equal(crypto.createHash('sha256').update(fs.readFileSync('assets/sets-1-1/sorting.png')).digest('hex'),'b8bf8ace1a3f8a6584ff61ed8b4de6b7cc03c2e4564e325999c62918423f6a0c');
+assert.ok(fs.statSync('assets/sets-1-1/botanical.webp').size>0);
+for(const asset of ['sorting.png','botanical.webp'])assert.ok(fs.readFileSync('sw.js','utf8').includes('assets/sets-1-1/'+asset));
+assert.ok(fs.readFileSync('style.css','utf8').includes('assets/sets-1-1/botanical.webp'));
+assert.ok(fs.readFileSync('sw.js','utf8').includes('shell-v38'));
+assert.ok(fs.readFileSync('index.html','utf8').includes('lessons.js?v=38'));
+console.log('PASS • approved lesson: 5 cards, 6 botanical illustrations, exact original PNG, color preview endpoints, no marking controls, isolated full-theory slot, offline assets.');
