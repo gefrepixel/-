@@ -879,7 +879,6 @@ function renderSetsNeedLesson(material){
  wrap.setAttribute('aria-label','1.1. სიმრავლის საჭიროება');
  material.append(wrap);
  wrap.style?.setProperty?.('--sn-botanical-image','url("'+setsNeedImages.botanical+'")');
- const footer=n=>'<footer class="snFooter"><span>'+String(n).padStart(2,'0')+' / 05</span><span class="snDots" aria-hidden="true">'+Array.from({length:5},(_,i)=>'<i'+(i===n-1?' class="current"':'')+'></i>').join('')+'</span></footer>';
  const icon=(d)=>'<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';
  const icons=[
  icon('<path d="M15 6c-3-3-7-1-7 3-4 1-5 6-2 9-1 4 2 7 6 7 2 0 3-1 3-3V6Zm2 0c3-3 7-1 7 3 4 1 5 6 2 9 1 4-2 7-6 7-2 0-3-1-3-3V6ZM8 9l4 3M6 18l5-2M24 9l-4 3M26 18l-5-2"/>'),
@@ -894,9 +893,8 @@ function renderSetsNeedLesson(material){
  ];
  const brace=label=>'<div class="snBrace" aria-label="'+label+'"><span></span><b>'+label+'</b></div>';
  const photo=(index,alt)=>'<div class="snPhoto snPhoto'+index+'" role="img" aria-label="'+alt+'"></div>';
- const card=(title,body,n)=>'<section class="snCard" tabindex="0" role="group" aria-roledescription="სლაიდი" aria-label="'+n+' / 5"><h'+(n===1?'2':'3')+' class="snTitle">'+title+'</h'+(n===1?'2':'3')+'>'+body+footer(n)+'</section>';
+ const card=(title,body,n)=>'<section class="snCard">'+(n===1?'':'<h3 class="snTitle">'+title+'</h3>')+body+'</section>';
  wrap.innerHTML=
- '<nav class="snSlideNav" aria-label="ქვეთავის სლაიდები"><button class="snPrev" type="button" aria-label="წინა სლაიდი" disabled>‹</button><div class="snSlideStatus"><span class="snSlideCount" aria-live="polite">1 / 5</span><div class="snSlideDots">'+Array.from({length:5},(_,i)=>'<button class="snSlideDot" type="button" data-slide="'+i+'" aria-label="სლაიდი '+(i+1)+'"'+(i===0?' aria-current="page"':'')+'></button>').join('')+'</div></div><button class="snNext" type="button" aria-label="შემდეგი სლაიდი">›</button></nav><div class="snCarousel" tabindex="0" aria-label="ჰორიზონტალურად გადასაფურცლი ხუთი სლაიდი">'+
  card('1.1. სიმრავლის საჭიროება',`
  <img class="snHero" src="${setsNeedImages.hero}" alt="ადამიანი მსგავს ფიგურებს ფორმებისა და ფერების მიხედვით ცალკე ყუთებში ათავსებს." width="1672" height="941">
  <h3>მსგავსება და განსხვავება</h3>
@@ -964,55 +962,7 @@ function renderSetsNeedLesson(material){
  </div>
  <p>ამრიგად, ობიექტების ერთობლიობად აღქმა ადამიანის აზროვნებისთვის ბუნებრივი მიდგომაა, რომელსაც მათემატიკაში ზუსტი და სისტემატური ფორმა ეძლევა.</p>
  <div class="snEnd"><span aria-hidden="true">✓</span><b>ქვეთავის დასასრული</b><small>შემდეგი — სიმრავლეთა თეორიის წარმოშობა</small></div>
- `,5)+'</div>';
- const rail=wrap.querySelector('.snCarousel'),slides=rail?Array.from(rail.querySelectorAll('.snCard')):[];
- if(rail&&slides.length===5){
-  const prev=wrap.querySelector('.snPrev'),next=wrap.querySelector('.snNext'),count=wrap.querySelector('.snSlideCount');
-  const dots=Array.from(wrap.querySelectorAll('.snSlideDot'));
-  let current=0,targetIndex=null,frame=0,scrollTimer=0;
-  const reduced=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const paint=i=>{
-   current=Math.max(0,Math.min(slides.length-1,i));prev.disabled=current===0;next.disabled=current===slides.length-1;
-   count.textContent=(current+1)+' / '+slides.length;
-   dots.forEach((d,j)=>{if(j===current)d.setAttribute('aria-current','page');else d.removeAttribute('aria-current')});
-  };
-  const settle=()=>{
-   targetIndex=null;
-   const width=rail.clientWidth;
-   if(width>0)paint(Math.round(rail.scrollLeft/width));
-  };
-  const move=i=>{
-   const dest=Math.max(0,Math.min(slides.length-1,i));
-   if(dest===current&&targetIndex===null)return;
-   targetIndex=dest;
-   slides[dest].scrollTop=0;
-   paint(dest);
-   rail.scrollTo({left:dest*rail.clientWidth,behavior:reduced()?'auto':'smooth'});
-   clearTimeout(scrollTimer);scrollTimer=setTimeout(settle,300);
-  };
-  prev.onclick=()=>move(current-1);next.onclick=()=>move(current+1);
-  dots.forEach((d,i)=>{d.onclick=()=>move(i)});
-  rail.addEventListener('scroll',()=>{
-   if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(targetIndex===null&&rail.clientWidth>0)paint(Math.round(rail.scrollLeft/rail.clientWidth))});
-   clearTimeout(scrollTimer);scrollTimer=setTimeout(settle,150);
-  },{passive:true});
-  rail.addEventListener('pointerdown',()=>{targetIndex=null;clearTimeout(scrollTimer);settle()},{passive:true});
-  rail.addEventListener('keydown',e=>{
-   if(e.target?.matches?.('input,textarea,select,button'))return;
-   if(e.key==='ArrowRight'){e.preventDefault();move(current+1)}
-   if(e.key==='ArrowLeft'){e.preventDefault();move(current-1)}
-   if(e.key==='Home'){e.preventDefault();move(0)}
-   if(e.key==='End'){e.preventDefault();move(slides.length-1)}
-  });
-  if(typeof ResizeObserver!=='undefined'){
-   let lastWidth=rail.clientWidth;
-   const observer=new ResizeObserver(()=>{
-    if(!rail.isConnected){observer.disconnect();return}
-    if(rail.clientWidth>0&&rail.clientWidth!==lastWidth){lastWidth=rail.clientWidth;rail.scrollTo({left:current*lastWidth,behavior:'auto'})}
-   });observer.observe(rail);
-  }
-  paint(0);
- }
+ `,5);
  const slider=wrap.querySelector('.snRange'),swatch=wrap.querySelector('.snSwatch');
  if(slider&&swatch){
   const stops=[[0,[255,130,205]],[24,[255,55,125]],[43,[255,0,0]],[70,[255,135,0]],[100,[255,245,0]]];
@@ -1025,6 +975,63 @@ function renderSetsNeedLesson(material){
   };
   slider.addEventListener('input',update);update();
  }
+}
+
+// Full theory chapter: a single open subsection, with natural page scrolling.
+const setsTheorySubsections=[
+ {number:'1.1',title:'სიმრავლის საჭიროება',render:renderSetsNeedLesson},
+ {number:'1.2',title:'სიმრავლეთა თეორიის წარმოშობა'},
+ {number:'1.3',title:'სიმრავლის განმარტება'},
+ {number:'1.4',title:'სიმრავლე და მისი ელემენტები'},
+ {number:'1.5',title:'კუთვნილება და არაკუთვნილება'}
+];
+function renderSetsTheory(material){
+ const accordion=document.createElement('section');
+ accordion.className='setsAccordion';
+ accordion.setAttribute('aria-label','I. სიმრავლის ცნება');
+ const heading=document.createElement('h2');
+ heading.className='snChapterTitle';heading.textContent='I. სიმრავლის ცნება';
+ accordion.append(heading);material.append(accordion);
+ const rows=[];
+ let opened=-1;
+ function toggle(i,fromPager=false){
+  const target=opened===i&&!fromPager?-1:i;
+  opened=target;
+  rows.forEach((row,j)=>{
+   row.panel.hidden=j!==opened;
+   row.button.setAttribute('aria-expanded',String(j===opened));
+  });
+  const button=rows[i].button;
+  if(fromPager)button.focus?.({preventScroll:true});
+  button.scrollIntoView?.({block:'start',inline:'nearest',behavior:'instant'});
+ }
+ setsTheorySubsections.forEach((sub,i)=>{
+  const row=document.createElement('section');row.className='snSubchapter';
+  const title=document.createElement('h3');title.className='snSubchapterHeading';
+  const button=document.createElement('button');
+  button.type='button';button.className='snSubchapterButton';
+  button.id='sets-subchapter-'+i+'-title';
+  button.setAttribute('aria-expanded','false');
+  button.setAttribute('aria-controls','sets-subchapter-'+i+'-content');
+  const number=document.createElement('span');number.className='snSubchapterNumber';number.textContent=sub.number+'.';
+  const name=document.createElement('span');name.className='snSubchapterName';name.textContent=sub.title;
+  const arrow=document.createElement('span');arrow.className='snChevron';arrow.setAttribute('aria-hidden','true');
+  button.append(number,name,arrow);title.append(button);row.append(title);
+  const panel=document.createElement('div');panel.className='snSubchapterPanel';
+  panel.id='sets-subchapter-'+i+'-content';panel.hidden=true;
+  panel.setAttribute('aria-labelledby',button.id);panel.setAttribute('role','region');
+  if(sub.render)sub.render(panel);
+  else{
+   const empty=document.createElement('p');empty.className='nationalEmpty';
+   empty.textContent='მასალა ჯერ არ არის დამატებული.';panel.append(empty);
+  }
+  const pager=document.createElement('nav');pager.className='snSubchapterPager';
+  pager.setAttribute('aria-label','ქვეთემებს შორის გადასვლა');
+  if(i>0)el(pager,'↑ '+setsTheorySubsections[i-1].number+'. წინა ქვეთემა',()=>toggle(i-1,true),'snSubchapterPrev');
+  if(i+1<setsTheorySubsections.length)el(pager,'↓ '+setsTheorySubsections[i+1].number+'. შემდეგი ქვეთემა',()=>toggle(i+1,true),'snSubchapterNext');
+  panel.append(pager);row.append(panel);accordion.append(row);
+  rows.push({button,panel});button.onclick=()=>toggle(i);
+ });
 }
 
 function openNational(topic,requirement,mode=defaultNationalMode){
@@ -1089,7 +1096,7 @@ function nationalScreen(body,path){
    label(material,'p','ამ რეჟიმის სასწავლო მასალა ჯერ არ არის დამატებული.','nationalEmpty');
   }else{
    for(const block of blocks){
-    if(block?.kind==='sets-need-lesson')renderSetsNeedLesson(material);
+    if(block?.kind==='sets-need-lesson')renderSetsTheory(material);
     else if(typeof block==='string')label(material,'p',block,'nationalMaterialParagraph');
     else if(block&&typeof block.text==='string')label(material,block.kind==='heading'?'h3':'p',block.text,block.kind==='heading'?'nationalMaterialHeading':'nationalMaterialParagraph');
    }
