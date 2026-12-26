@@ -1838,3 +1838,95 @@ body{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
 #lobby .snQuickChip[aria-pressed=true]{border-color:var(--gold);color:var(--gold-bright);background:#d9ad521d}
 #lobby .snQuickNav button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
 @media(max-width:355px){#lobby .snQuickNav{grid-template-columns:30px minmax(0,1fr) 30px;gap:4px;padding:5px 4px}#lobby .snQuickArrow{width:30px}#lobby .snQuickChip{padding-inline:9px}}
+
+/* V44: the bottom arrows navigate the same subsection reader, not exam topics. */
+#lobby .snReadingPager{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:4px 0 10px}
+#lobby .snReadingPage{min-height:46px;min-width:0;border:1px solid var(--border);border-radius:12px;padding:11px 10px;font-size:13px;line-height:1.5;text-align:center;color:var(--gold-bright);background:var(--surface)}
+#lobby .snReadingPage:disabled{opacity:.35;cursor:default}
+#lobby .snReadingPage:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+
+
+/* V45: sets 1.2 history, scoped to the full-theory reader. */
+#lobby .setsHistoryLesson{display:grid;gap:12px;width:100%;max-width:850px;margin:0 auto;min-width:0}
+#lobby .setsHistoryLesson .snCard p:last-child{margin-bottom:0}
+#lobby .setsHistoryLesson ul{padding-left:1.3em;line-height:1.85;margin:12px 0 19px;font-size:clamp(15px,1.75vw,17px)}
+#lobby .setsHistoryLesson li+li{margin-top:5px}
+#lobby .shPerson{display:grid;grid-template-columns:clamp(78px,27%,126px) minmax(0,1fr);gap:15px;align-items:start;margin:4px 0 23px}
+#lobby .shPerson img{width:100%;height:auto;aspect-ratio:3/4;object-fit:contain;object-position:top center;background:var(--surface-2);display:block;border-radius:12px;border:1px solid var(--border)}
+#lobby .shPerson strong{font-size:clamp(17px,3vw,24px);color:var(--gold-bright);display:block;line-height:1.4}
+#lobby .shPerson small{display:block;font-size:13px;color:var(--muted);margin:4px 0 9px}
+#lobby .shPerson p{font-size:clamp(13px,2.8vw,16px);line-height:1.6;margin:0}
+#lobby .shFigure{min-width:0;border-radius:14px;border:1px solid var(--border);padding:clamp(8px,2vw,17px);margin:18px 0;background:var(--surface-2);text-align:center}
+#lobby .shFigure svg{display:block;width:100%;max-width:450px;height:auto;margin:auto;overflow:visible;color:var(--text)}
+#lobby .shFigure figcaption,#lobby .shPaper figcaption{font-size:13px;line-height:1.6;color:var(--muted);margin:10px 0 0;text-align:center;overflow-wrap:anywhere}
+#lobby .shGoldTile{fill:#d5a54b22;stroke:var(--gold-bright);stroke-width:1}
+#lobby .shBlueTile{fill:#5c9ddd22;stroke:#5c9ddd;stroke-width:1}
+#lobby .shGreenTile{fill:#29a67822;stroke:#29a678;stroke-width:1}
+#lobby .shGoldNum,#lobby .shBlueNum,#lobby .shGreenNum,#lobby .shEllipsis{font-size:17px;font-weight:600;text-anchor:middle;font-family:system-ui,sans-serif}
+#lobby .shGoldNum{fill:var(--gold-bright)}#lobby .shBlueNum{fill:#5c9ddd}#lobby .shGreenNum{fill:#29a678}#lobby .shEllipsis{fill:currentColor}
+#lobby .shSvgLabel{font-size:11px;fill:currentColor}#lobby .shTick{font-size:11px;fill:currentColor;text-anchor:middle}
+#lobby .shArrow{fill:none;stroke:#909090;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#lobby .shDash{stroke:#909090;stroke-width:1.5;stroke-dasharray:4 4}
+#lobby .shGoldLine{stroke:var(--gold-bright);stroke-width:5;stroke-linecap:round}#lobby .shBlueLine{stroke:#5c9ddd;stroke-width:5;stroke-linecap:round}#lobby .shThin{stroke:var(--gold-bright);stroke-width:1.5}
+#lobby .shEquation{display:flex;justify-content:center;align-items:center;gap:.22em;color:var(--gold-bright);font-family:Georgia,'Times New Roman',serif;font-size:clamp(22px,5vw,30px);line-height:1.65;margin:11px 0 15px;font-variant-numeric:tabular-nums;text-align:center}
+#lobby .shFraction{display:inline-grid;line-height:1.1;font-size:.75em;vertical-align:middle;text-align:center}
+#lobby .shFraction span:first-child{border-bottom:1px solid currentColor;padding:0 .2em .15em}#lobby .shFraction span+span{padding-top:.15em}
+#lobby .shInfinity{border:1px solid var(--border);border-radius:15px;padding:clamp(10px,2vw,18px);margin:20px 0;display:grid;gap:12px;min-width:0}
+#lobby .shInfinity>div:not(.shEquation){border:1px solid var(--border);background:var(--surface-2);padding:13px;border-radius:11px}
+#lobby .shInfinity>div>small{display:block;color:var(--muted);font-size:13px;line-height:1.65}
+#lobby .shInfinity>a{color:var(--gold-bright)}
+#lobby .shInfinity>.shEquation{margin:0}
+#lobby .shInfinity .shFigure{border:0;padding:0;background:transparent;margin:6px 0}
+#lobby .shDisclosure{width:100%;min-width:0;border:1px solid var(--border);border-radius:13px;background:var(--surface);margin:12px 0;overflow-wrap:anywhere}
+#lobby .shDisclosure>summary{list-style:none;cursor:pointer;color:var(--gold-bright);font-weight:650;font-size:clamp(13px,3vw,16px);display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:46px;padding:12px;line-height:1.55;touch-action:pan-y}
+#lobby .shDisclosure>summary::-webkit-details-marker{display:none}
+#lobby .shDisclosure>summary:after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);flex:none;margin-right:2px}
+#lobby .shDisclosure[open]>summary:after{transform:rotate(225deg)}
+#lobby .shDisclosure[open]>summary{border-bottom:1px solid var(--border)}
+#lobby .shDisclosure>summary:focus-visible,#lobby .shCompareButtons button:focus-visible,#lobby .shCloseProof:focus-visible{outline:2px solid var(--gold-bright);outline-offset:-2px}
+#lobby .shDisclosureBody{padding:clamp(10px,2vw,18px);min-width:0}
+#lobby .shDisclosureBody h3{margin:0 0 14px;font-size:clamp(17px,3vw,23px);color:var(--gold-bright)}
+#lobby .shDisclosureBody h4{font-size:clamp(14px,3vw,18px);margin:20px 0 10px}
+#lobby .shDisclosureBody .shFigure{padding:6px;border:0; background:transparent; margin:8px 0}
+#lobby .shData{margin:18px 0;border:1px solid var(--border);border-radius:11px;padding:5px 9px}
+#lobby .shListHead,#lobby .shListRow{display:grid;grid-template-columns:minmax(28px,22%) minmax(0,1fr);gap:7px;align-items:center;padding:8px 0;font-variant-numeric:tabular-nums}
+#lobby .shListHead{color:var(--muted);font-size:12px}
+#lobby .shListRow{border-top:1px solid var(--border);font-size:clamp(12px,3vw,16px)}
+#lobby .shDigits{display:grid;grid-template-columns:1.4fr repeat(6,minmax(0,1fr)) .8fr;text-align:center;align-items:center;gap:1px;font-variant-numeric:tabular-nums}
+#lobby .shDigits span{padding:3px 0;min-width:0;border-radius:4px}
+#lobby .shGuaranteed{background:#d5a54b23;color:var(--gold-bright);outline:1px solid var(--gold-bright);outline-offset:-1px;font-weight:700}
+#lobby .shOther{background:#dc5a5a17;outline:1px solid #d65a5a;outline-offset:-1px}
+#lobby .shResult{text-align:center;display:grid;gap:5px;padding:10px 0 19px}
+#lobby .shResult small,#lobby .shCompareLabel{font-size:12px;color:var(--muted)}
+#lobby .shResult b{color:var(--success);font-size:clamp(22px,5vw,30px);letter-spacing:.03em;font-variant-numeric:tabular-nums}
+#lobby .shExperiment{border:1px solid var(--border);border-radius:12px;padding:10px;margin:15px 0}
+#lobby .shCompareButtons{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-bottom:13px}
+#lobby .shCompareButtons button{min-width:0;min-height:36px;border-radius:7px;border:1px solid var(--border);color:var(--muted);padding:4px;font-size:14px}
+#lobby .shCompareButtons button[aria-pressed=true]{background:#d5a54b22;color:var(--gold-bright);border-color:var(--gold-bright);font-weight:700}
+#lobby .shCompareGrid{display:grid;grid-template-columns:1.1fr repeat(6,minmax(0,1fr)) .65fr;gap:3px;text-align:center;align-items:center;font-size:clamp(12px,3.7vw,22px);margin:6px 0;font-variant-numeric:tabular-nums}
+#lobby .shCompareGrid span{min-width:0;line-height:1.65;border-radius:5px;padding:3px 0}
+#lobby .shNewLabel{color:var(--success)}
+#lobby .shLegend{display:grid;gap:7px;margin-top:10px}
+#lobby .shLegend span{display:flex;align-items:center;gap:8px;font-size:12px;line-height:1.4;color:var(--muted)}
+#lobby .shLegend i{width:11px;height:11px;border-radius:3px;display:block;flex:none}
+#lobby .shNote{padding:11px;background:var(--surface-2);border-radius:9px;color:var(--muted);font-size:13px;margin:16px 0;line-height:1.65}
+#lobby .shNote p{font-size:13px;margin:6px 0 0;line-height:1.65}
+#lobby .shCloseProof{width:100%;min-height:44px;padding:8px;color:var(--gold-bright);border:1px solid var(--border);border-radius:10px;display:flex;justify-content:space-between;align-items:center;font-size:14px}
+#lobby .shPaper{margin:4px 0 22px;text-align:center}
+#lobby .shPaper img{display:block;width:min(100%,440px);height:auto;margin:0 auto;border:1px solid var(--border);border-radius:11px;object-fit:contain;background:white}
+#lobby .shParadox{border:1px solid var(--border);border-radius:13px;padding:clamp(10px,2vw,17px);margin:20px 0;background:var(--surface-2)}
+#lobby .shParadox h3{color:var(--gold-bright)}
+#lobby .shParadoxGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#lobby .shParadoxGrid>div{border:1px solid var(--border);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;font-size:clamp(12px,2.8vw,15px);line-height:1.6;overflow-wrap:anywhere}
+#lobby .shParadoxGrid b{text-align:center;font-size:clamp(13px,3vw,17px)}
+#lobby .shParadoxGrid span{text-align:center;color:var(--muted);font-size:22px;line-height:1}
+#lobby .shContradiction{color:var(--negative,#ff8888);background:#d65a5a15;border-radius:10px;padding:12px;margin-top:10px;text-align:center;font-weight:650;line-height:1.6;font-size:14px}
+#lobby .shTimeline{list-style:none;padding:0 0 0 13px;margin:0 0 0 5px;border-left:1px solid var(--gold);display:grid;gap:17px}
+#lobby .shTimeline li{position:relative;padding-left:4px;min-width:0}
+#lobby .shTimeline li:before{content:"";position:absolute;left:-18px;top:8px;width:8px;height:8px;border:1px solid var(--gold);border-radius:50%;background:var(--surface)}
+#lobby .shTimeline small{display:block;color:var(--gold-bright);font-weight:700;font-size:clamp(13px,3vw,17px);line-height:1.5;margin-bottom:5px}
+#lobby .shTimeline p{margin:0}
+#lobby .shSources ul{margin:0 0 16px;font-size:13px;line-height:1.65}
+#lobby .shSources a{color:var(--gold-bright);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+#lobby .shSources li{margin:9px 0}
+@media(max-width:360px){#lobby .shInfinity{padding:8px}#lobby .shDisclosureBody{padding:8px}#lobby .shExperiment{padding:7px}#lobby .shPerson{gap:10px}#lobby .shCompareGrid{gap:1px}}
