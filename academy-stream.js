@@ -1,7 +1,7 @@
-/* GeFRe v49 — one post per viewport, native vertical scroll snapping. */
+/* GeFRe v50 — curated feed: read vertically, change posts horizontally. */
 (function(global){
 'use strict';
-const keyFor=(owner,scope)=>'gefre.stream.v47.'+(owner||'guest')+'.'+JSON.stringify(scope||[]);
+const keyFor=(owner,scope)=>'gefre.stream.v50.'+(owner||'guest')+'.'+JSON.stringify(scope||[]);
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
 const write=(key,v)=>{try{localStorage.setItem(key,JSON.stringify(v))}catch{}};
 const node=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;if(s!==undefined)e.textContent=s;return e;};
@@ -9,95 +9,55 @@ const btn=(p,s,f,c)=>{let e=node('button',c||'gcBtn',s);e.type='button';e.onclic
 const markKey=owner=>'gefre.stream.bookmarks.v47.'+(owner||'guest');
 function bookmarks(owner){const v=read(markKey(owner),[]);return new Set(Array.isArray(v)?v.filter(s=>typeof s==='string'):[])}
 function comparePath(a,b){return a.every((p,i)=>p===b[i])}
+function shuffle(posts,random=Math.random){const a=posts.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a;}
 function prioritize(posts,path){if(!path?.length)return posts.slice();return [...posts.filter(p=>comparePath(path,p.path)),...posts.filter(p=>!comparePath(path,p.path))];}
 function mount(scroller,posts,opt={}){
- const owner=opt.owner||'guest',saved=!!opt.saved,scope=opt.scope||[],key=keyFor(owner,scope),state=saved?{}:read(key,{}),marks=bookmarks(owner),expanded=new Set(Array.isArray(state?.expanded)?state.expanded:[]);
- let disposed=false,count=0,recordTimer=null,observer=null,resize=null,restoring=true;
- const feed=node('div','gcFeed');scroller.append(feed);const cards=new Map();
- const allIds=p=>[p.id,...(p.aliases||[])],marked=p=>allIds(p).some(id=>marks.has(id));
- const order=saved?posts.filter(marked):prioritize(posts,scope);
- const sentinel=node('div','gcSentinel');sentinel.setAttribute('aria-hidden','true');feed.append(sentinel);
- const viewHeight=()=>Math.max(200,Math.floor(scroller.clientHeight||500)-8);
- function topOf(el){return el.getBoundingClientRect().top-scroller.getBoundingClientRect().top-8}
- function current(){
-  let best=null,d=Infinity;for(const [id,el] of cards){const distance=Math.abs(topOf(el));if(distance<d){d=distance;best={id,el}}}return best;
+ const owner=opt.owner||'guest',saved=!!opt.saved,scope=opt.scope||[],key=keyFor(owner,scope),state=opt.resume&&!saved?read(key,{}):{},marks=bookmarks(owner);
+ const byId=new Map(posts.map(p=>[p.id,p])),available=(saved?posts.filter(p=>marks.has(p.id)):posts).slice(),restored=(Array.isArray(state.order)?state.order:[]).filter(id=>byId.has(id)&&available.some(p=>p.id===id));
+ const randomDeck=()=>scope.length?[...shuffle(available.filter(p=>comparePath(scope,p.path))),...shuffle(available.filter(p=>!comparePath(scope,p.path)))]:shuffle(available);
+ let order=saved?available:opt.resume?[...restored.map(id=>byId.get(id)),...shuffle(available.filter(p=>!restored.includes(p.id)))]:randomDeck();
+ let index=Math.max(0,order.findIndex(p=>p.id===state.anchor)),positions=state.positions&&typeof state.positions==='object'?state.positions:{};
+ let disposed=false,version=0,recordTimer=null,start=null,restoring=false;
+ const feed=node('div','gcFeed gcHorizontalFeed');scroller.append(feed);
+ const toolbar=node('div','gcStreamNav'),view=node('div','gcStreamView');feed.append(toolbar,view);
+ const prev=btn(toolbar,'‹',()=>go(-1),'gcFeedPrev');prev.setAttribute('aria-label','წინა პოსტი');
+ const counter=node('span','gcStreamCounter');toolbar.append(counter);
+ const next=btn(toolbar,'›',()=>go(1),'gcFeedNext');next.setAttribute('aria-label','შემდეგი პოსტი');
+ function save(){
+  if(disposed||saved||restoring)return;const p=order[index];if(p)positions[p.id]=Math.max(0,scroller.scrollTop||0);
+  write(key,{anchor:p?.id||'',order:order.map(p=>p.id),positions});
  }
- function writePosition(){
-  if(disposed||saved||restoring||!feed.isConnected)return;
-  const active=current();
-  write(key,{anchor:active?.id||'',offset:0,top:scroller.scrollTop,expanded:[...expanded].slice(0,250)});
+ function updateNav(){counter.textContent=order.length?(index+1)+' / '+order.length:'სტრიმი';prev.disabled=index===0;next.disabled=index===order.length-1||!order.length;toolbar.hidden=!order.length;}
+ async function draw(){
+  const token=++version;updateNav();view.replaceChildren();restoring=true;
+  const p=order[index];if(!p){view.append(node('p','gcSentinel',saved?'შენახული ამონარიდები აქ გამოჩნდება.':'სტრიმში ამონარიდი ჯერ არ არის გამოქვეყნებული.'));restoring=false;return;}
+  const article=node('article','gcPost');article.dataset.post=p.id;view.append(article);
+  const top=node('div','gcPostTop');top.append(node('small','gcPostPath',p.label));
+  if(opt.admin&&p.edit){const edit=btn(top,'✎',()=>p.edit(edit),'gcPostEdit');edit.setAttribute('aria-label','ამონარიდის რედაქტირება');}
+  const saveBtn=btn(top,marks.has(p.id)?'★':'☆',()=>{
+   if(marks.has(p.id))marks.delete(p.id);else marks.add(p.id);write(markKey(owner),[...marks]);saveBtn.textContent=marks.has(p.id)?'★':'☆';saveBtn.setAttribute('aria-label',marks.has(p.id)?'შენახულის ამოღება':'შენახვა');
+   if(saved&&!marks.has(p.id)){order.splice(index,1);index=Math.max(0,Math.min(index,order.length-1));draw();}
+  },'gcPostSave');saveBtn.setAttribute('aria-label',marks.has(p.id)?'შენახულის ამოღება':'შენახვა');
+  article.append(top,node('h3','gcPostTitle',p.title));const body=node('div','gcPostBody');article.append(body);
+  try{if(p.render)await p.render(body);else for(const b of p.blocks||[])global.GeFReContent.renderBlock(b,body);}
+  catch(e){if(token===version&&!disposed)body.textContent=e.message||'ამონარიდი ვერ ჩაიტვირთა.';}
+  if(disposed||token!==version)return;
+  const link=btn(article,'',()=>{save();p.open()},'gcTopicLink');link.append(node('span','','სრული თემა'),node('small','',p.topic),node('span','gcLinkArrow','↗'));
+  const foot=node('div','gcStreamEndNav');article.append(foot);
+  if(index>0)btn(foot,'‹ წინა',()=>go(-1),'gcFeedPrev');
+  if(index<order.length-1)btn(foot,'შემდეგი ›',()=>go(1),'gcFeedNext');
+  else if(!saved&&order.length>1)btn(foot,'თავიდან, შემთხვევითი რიგით ›',()=>{save();const old=p.id;order=randomDeck();if(order[0]?.id===old&&order.length>1)[order[0],order[1]]=[order[1],order[0]];index=0;positions={};draw()},'gcFeedNext');
+  scroller.scrollTop=positions[p.id]||0;restoring=false;save();
  }
- function fitCard(article){
-  article.style.height=viewHeight()+'px';article.style.minHeight=viewHeight()+'px';
-  const body=article.querySelector('.gcPostBody'),more=article.querySelector('.gcMore');
-  const isExpanded=expanded.has(article.dataset.post);
-  more.hidden=true;body.classList.remove('gcClipped','gcExpanded');body.inert=false;
-  // Real layout uses flex space left after the title, links, bookmark and next control.
-  const budget=body.clientHeight||Math.max(44,viewHeight()-160);
-  const tooTall=body.scrollHeight>budget+3;
-  more.hidden=!tooTall&&!isExpanded;
-  if(isExpanded){body.classList.add('gcExpanded');more.textContent='შემოკლება ↑';}
-  else if(tooTall){body.classList.add('gcClipped');body.inert=true;more.textContent='სრულად წაკითხვა ↓';}
-  more.setAttribute('aria-expanded',String(isExpanded));
- }
- function fit(){if(disposed)return;for(const article of cards.values())fitCard(article);}
- function go(index,direction=1){
-  if(saved)while(index>=0&&index<order.length&&!marked(order[index]))index+=direction;
-  if(disposed||index<0||index>=order.length)return;
-  if(index>=count)append(Math.max(8,index-count+1));
-  const target=cards.get(order[index].id);if(!target)return;
-  const top=Math.max(0,scroller.scrollTop+topOf(target));
-  if(typeof scroller.scrollTo==='function')scroller.scrollTo({top,behavior:global.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'instant':'smooth'});
-  else{scroller.scrollTop=top;writePosition();}
- }
- function renderPost(post,index){
-  const article=node('article','gcPost');article.dataset.post=post.id;article.setAttribute('aria-label',post.title);
-  const top=node('div','gcPostTop'),label=node('small','gcPostPath',post.label);top.append(label);
-  if(opt.admin&&post.edit){const edit=btn(top,'✎',()=>post.edit(edit),'gcPostEdit');edit.setAttribute('aria-label','ამ მასალის რედაქტირება');}
-  const save=btn(top,marked(post)?'★':'☆',()=>{
-   if(marked(post))allIds(post).forEach(id=>marks.delete(id));else marks.add(post.id);
-   write(markKey(owner),[...marks]);save.textContent=marked(post)?'★':'☆';save.setAttribute('aria-label',marked(post)?'შენახულის ამოღება':'შენახვა');
-   if(saved&&!marked(post)){cards.delete(post.id);article.remove();}
-  },'gcPostSave');save.setAttribute('aria-label',marked(post)?'შენახულის ამოღება':'შენახვა');
-  article.append(top,node('h3','gcPostTitle',post.title));const body=node('div','gcPostBody');article.append(body);
-  for(const b of post.blocks)global.GeFReContent.renderBlock(b,body);
-  const more=btn(article,'სრულად წაკითხვა ↓',()=>{
-   const was=expanded.has(post.id);was?expanded.delete(post.id):expanded.add(post.id);fitCard(article);body.scrollTop=0;writePosition();
-  },'gcMore');
-  const link=btn(article,'',()=>{writePosition();post.open()},'gcTopicLink');link.append(node('span','','სრული თემა'),node('small','',post.topic),node('span','gcLinkArrow','↗'));
-  const foot=node('div','gcFeedPager');article.append(foot);
-  if(index>0){const prev=btn(foot,'↑',()=>go(index-1,-1),'gcFeedPrev');prev.setAttribute('aria-label','წინა პოსტი');}
-  const next=order[index+1];
-  if(next){const same=next.topic===post.topic&&JSON.stringify(next.path)===JSON.stringify(post.path);
-   const down=btn(foot,'',()=>go(index+1),'gcFeedNext');
-   down.append(node('span','',same?'შემდეგი პოსტი':'შემდეგი თემა'),node('span','gcFeedDown','↓'));down.setAttribute('aria-label',(same?'შემდეგი პოსტი: ':'შემდეგი თემა: ')+next.title);}
-  else foot.append(node('small','gcFeedEnd','მასალა ამოიწურა'));
-  for(const img of body.querySelectorAll('img'))img.addEventListener('load',()=>{if(!disposed&&article.isConnected)fitCard(article)},{once:true});
-  return article;
- }
- function append(n=8){
-  if(disposed)return;
-  const until=Math.min(order.length,count+n);
-  while(count<until){const i=count++,p=order[i];if(saved&&!marked(p))continue;const card=renderPost(p,i);feed.insertBefore(card,sentinel);cards.set(p.id,card);fitCard(card)}
-  if(count>=order.length){sentinel.hidden=!!order.length;sentinel.textContent=order.length?'':saved?'სტრიმიდან შენახული პოსტები აქ გამოჩნდება.':'მასალა ჯერ არ დამატებულა.';observer?.disconnect();}
- }
- const anchorIndex=order.findIndex(p=>allIds(p).includes(state?.anchor));
- append(Math.max(8,anchorIndex+3));
- function finishRestore(){
-  if(disposed||!feed.isConnected)return;fit();
-  if(!saved){const a=anchorIndex>=0?cards.get(order[anchorIndex].id):null;if(a)scroller.scrollTop=Math.max(0,scroller.scrollTop+topOf(a));else scroller.scrollTop=0;}
-  restoring=false;writePosition();
- }
- function onScroll(){
-  if(count<order.length&&scroller.scrollTop+scroller.clientHeight>=scroller.scrollHeight-2*viewHeight())append();
-  clearTimeout(recordTimer);recordTimer=setTimeout(writePosition,100);
- }
- scroller.addEventListener('scroll',onScroll,{passive:true});
- if(typeof IntersectionObserver==='function'&&count<order.length){observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))append()},{root:scroller,rootMargin:'250px'});observer.observe(sentinel);}
- if(typeof ResizeObserver==='function'){resize=new ResizeObserver(()=>{const active=current();fit();if(active&&!restoring){scroller.scrollTop=Math.max(0,scroller.scrollTop+topOf(active.el));}});resize.observe(scroller)}
- if(typeof requestAnimationFrame==='function')requestAnimationFrame(finishRestore);else finishRestore();
- return {save:writePosition,dispose(){writePosition();disposed=true;clearTimeout(recordTimer);observer?.disconnect();resize?.disconnect();scroller.removeEventListener('scroll',onScroll)}};
+ function go(dir){const i=index+dir;if(disposed||restoring||i<0||i>=order.length)return;save();index=i;draw();}
+ const touchStart=e=>{const t=e.touches?.[0];start=e.touches?.length===1&&!e.target.closest?.('input,textarea,select,button,a,summary,svg,.gcTableScroll,.gcImagePicker')?{x:t.clientX,y:t.clientY}:null;};
+ const touchEnd=e=>{if(!start||e.touches?.length)return;const t=e.changedTouches?.[0],dx=t.clientX-start.x,dy=t.clientY-start.y;start=null;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.65)go(dx<0?1:-1);};
+ const touchCancel=()=>{start=null;};
+ const onScroll=()=>{clearTimeout(recordTimer);recordTimer=setTimeout(save,120);};
+ scroller.addEventListener('touchstart',touchStart,{passive:true});scroller.addEventListener('touchend',touchEnd,{passive:true});scroller.addEventListener('touchcancel',touchCancel,{passive:true});scroller.addEventListener('scroll',onScroll,{passive:true});
+ draw();
+ return {save,go,dispose(){save();disposed=true;version++;clearTimeout(recordTimer);scroller.removeEventListener('touchstart',touchStart);scroller.removeEventListener('touchend',touchEnd);scroller.removeEventListener('touchcancel',touchCancel);scroller.removeEventListener('scroll',onScroll);}};
 }
-global.GeFReStream={mount,prioritize,comparePath,bookmarks};
+global.GeFReStream={mount,prioritize,comparePath,bookmarks,shuffle};
 if(typeof module!=='undefined')module.exports=global.GeFReStream;
 })(typeof window!=='undefined'?window:globalThis);
