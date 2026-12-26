@@ -5,6 +5,7 @@ const src=fs.readFileSync('check.cjs','utf8').split("vm.runInContext(fs.readFile
 eval(src+`
 Object.defineProperty(Element.prototype,'innerHTML',{set(s){this.html=s},get(){return this.html||''},configurable:true});
 Element.prototype.setAttribute=function(k,v){this[k]=String(v)};
+Element.prototype.replaceChildren=function(...items){this.children=items};
 ctx.requestAnimationFrame=f=>f();
 ctx.console=console;
 const js=fs.readFileSync('lessons.js','utf8').replace('ready=true;\\nstart().then', 'window.test=()=>{'+fs.readFileSync('national-test.cjs','utf8').split('// BEGIN CHECKS').at(-1).split('*/')[0]+'};ready=true;\\nstart().then');
@@ -103,6 +104,24 @@ for(const topic of nationalTopics){
  }
 }
 assert.equal(keys.size,1206);
+// The sets full theory footer must remain on the same national topic.
+body.replaceChildren();nationalScreen(body,[...nationalPath,first.id,'mode:full']);
+assert.equal(walk(body,'nationalPager').length,0);
+assert.equal(walk(body,'snReadingPager').length,1);
+const countBefore=nav.length;
+const quick=walk(body,'snQuickChip');
+quick[0].onclick();
+assert.equal(walk(body,'snReadingTitle')[0].textContent,'1.1. სიმრავლის საჭიროება');
+walk(body,'snReadingNext')[0].onclick();
+assert.equal(walk(body,'snReadingTitle')[0].textContent,'1.2. სიმრავლეთა თეორიის წარმოშობა');
+assert.equal(quick[1]['aria-pressed'],'true');
+walk(body,'snReadingPrev')[0].onclick();
+assert.equal(walk(body,'snReadingTitle')[0].textContent,'1.1. სიმრავლის საჭიროება');
+assert.equal(nav.length,countBefore);
+closeSetsReader();
+body.replaceChildren();nationalScreen(body,[...nationalPath,first.id]);
+assert.equal(walk(body,'nationalPager').length,1);
+assert.equal(walk(body,'snReadingPager').length,0);
 assert.equal(nationalPageMode([...nationalPath,first.id,'mode:invalid']),'short');
 console.log('PASS • all 1206 distinct mode pages, mode selection, earlier path compatibility, persistent mode on clarification and next topic, independent content.');
 showHome=originalShowHome;

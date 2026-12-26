@@ -1,0 +1,15 @@
+{
+  "format": "gefre-material",
+  "version": 1,
+  "id": "gefre-demo",
+  "path": ["ზუსტი მეცნიერებები", "მათემატიკა", "საცდელი"],
+  "title": "საცდელი მასალა — არ გამოაქვეყნო",
+  "number": "",
+  "mode": "full",
+  "blocks": [
+    {"id": "heading-1", "type": "heading", "text": "საცდელი სათაური", "stream": false},
+    {"id": "text-1", "type": "text", "text": "ეს მხოლოდ იმპორტისა და მონახაზის რედაქტირების საცდელი ტექსტია. იგი არ არის დამტკიცებული სასწავლო მასალა.", "stream": true},
+    {"id": "formula-1", "type": "formula", "text": "A = {1, 2, 3}", "stream": false},
+    {"id": "venn-1", "type": "venn", "text": "საცდელი ინტერაქტივი", "a": ["1", "2", "3"], "b": ["3", "4", "5"], "stream": false}
+  ]
+}
