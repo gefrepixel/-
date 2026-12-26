@@ -1238,7 +1238,7 @@ function renderSetsTheory(material,scroller){
   if(!content){
    content=document.createElement('div');content.className='snReadingContent';
    if(imported&&!sub.render)window.GeFReContent.renderMaterial(imported,content);
-   else if(sub.render)sub.render(content);
+   else if(sub.render){sub.render(content);if(imported?.layout==='sets-original-v1')applySetsPatch(content,imported);}
    else{
     const empty=document.createElement('p');empty.className='nationalEmpty';
     empty.textContent='მასალა ჯერ არ არის დამატებული.';content.append(empty);
@@ -1247,8 +1247,10 @@ function renderSetsTheory(material,scroller){
    contentCache.set(activeIndex,content);
   }
   const title=document.createElement('h2');title.className='snReadingTitle';
-  title.id='sets-active-title';title.textContent=sub.number+'. '+(imported&&!sub.render?imported.title:sub.title);
+  title.id='sets-active-title';title.textContent=sub.number+'. '+(imported?.title||sub.title);
   panel.replaceChildren(title,content);
+  const draft=typeof isAdminUser!=='undefined'&&isAdminUser?(imported||(sub.render?setsPatch(sub):window.GeFReContent?.make?.([...nationalPath,'algebra-01'],'full',sub.number))):null;
+  if(draft){if(!draft.title)draft.title=sub.title;const edit=editMaterialButton(panel,draft,()=>{setsStreamTarget={number:sub.number};openNational(nationalById.get('algebra-01'),-1,'full')});if(edit)panel.insertBefore(edit,content);}
   syncNav();
  }
  function save(){
@@ -1387,7 +1389,7 @@ function nationalScreen(body,path){
   }
   for(const m of remoteBlocks.sort((a,b)=>a.number.localeCompare(b.number,undefined,{numeric:true}))){
    const article=document.createElement('article');article.className='gcReading';article.setAttribute('data-material-id',m.id);material.append(article);
-   label(article,'h2',[m.number,m.title].filter(Boolean).join('. '),'nationalMaterialHeading');window.GeFReContent.renderMaterial(m,article);
+   label(article,'h2',[m.number,m.title].filter(Boolean).join('. '),'nationalMaterialHeading');editMaterialButton(article,m,()=>openStructured(m));window.GeFReContent.renderMaterial(m,article);
   }
   if(nationalStreamTarget&&nationalStreamTarget.topic===topic.id&&remoteBlocks.length){
    const dest=nationalStreamTarget;nationalStreamTarget=null;
@@ -1396,6 +1398,7 @@ function nationalScreen(body,path){
     if(target)body.scrollTop+=target.getBoundingClientRect().top-body.getBoundingClientRect().top-10;
    });
   }
+  if(isAdminUser&&selected===-1&&window.GeFReContent?.make&&!blocks.length&&!remoteBlocks.length){const m=window.GeFReContent.make([...nationalPath,topic.id],mode,'');m.title=topic.title;editMaterialButton(material,m,()=>openNational(topic,-1,mode));}
   // Retain the complete source wording independently of the shorter navigation labels.
   if(selected===-1&&topic.source.length){
    const source=document.createElement('details');source.className='nationalSource';panel.append(source);
@@ -2968,8 +2971,8 @@ try{let j=Number(localStorage.getItem(key));if(Number.isInteger(j)&&j>=0&&j<43)i
 const card=el(parent,'',open,'catalogItem');card.id='trigCard';
 function refresh(){card.innerHTML='<span><b>ტრიგონომეტრია</b><small>თეორია · '+(index?index+1+' / ':'')+'43 სლაიდი</small></span>'+ico('next')}
 refresh();
-if(collect)collect(titles,pages,(i)=>{index=i;showHome('main',['ზუსტი მეცნიერებები','მათემატიკა']);open()});
-async function open(){
+if(collect)collect(titles,pages,(i,edit=false)=>{index=i;showHome('main',['ზუსტი მეცნიერებები','მათემატიკა']);open(edit)});
+async function open(editDirect=false){
 const d=document.createElement('dialog');d.id='trig';d.setAttribute('aria-label','ტრიგონომეტრია');document.body.append(d);
 d.onclose=()=>d.remove();d.showModal();
 const add=(p,s,f,c='')=>el(p,s,f,c);
@@ -3336,7 +3339,7 @@ draw()
 
 d.innerHTML='<main><article>იტვირთება…</article></main>';
 await downloaded;
-if(d.open)theory(index)
+if(d.open){theory(index);if(editDirect===true&&allowed())editSlide(index)}
 }
 }
 function courseCard(body){
@@ -3390,12 +3393,12 @@ function searchable(value){
   .normalize('NFKC').replace(/[−–]/g,'-').replace(/[×⋅·]/g,'*').replace(/[÷⁄]/g,'/')
   .replace(/\s*([\^*+/=-])\s*/g,'$1').replace(/\s+/g,' ').trim();
 }
-const searchCache=new WeakMap();
+let searchCache=new WeakMap();
 function searchLesson(l,q){
  let row=searchCache.get(l);
  if(!row){
   row={name:searchable(l.name),path:searchable(pathOf(l).map(labelOf).join(' ')),
-   slides:l.slides.map(s=>({title:searchable(s.title||s.alt),text:searchable(s.text)}))};
+   slides:l.slides.map((_,i)=>{const s=effectiveSlide(l,i);return {title:searchable(s.title||s.alt),text:searchable(s.text)}})};
   searchCache.set(l,row);
  }
  if(row.name.includes(q))return {l,i:0,rank:0};
@@ -3409,13 +3412,116 @@ function searchLesson(l,q){
 
 // A single shared catalogue; the feed reads posts derived from the original lessons and
 // published structured materials. The old slide player remains the full-topic reader.
-let newFeedSession=null,lastFeedScope=[],nationalStreamTarget=null,streamTopicReader=false;
+let newFeedSession=null,lastFeedScope=[],nationalStreamTarget=null,streamTopicReader=false,feedAdminRole=false;
 function savedFeedScope(){try{const x=JSON.parse(localStorage.getItem('gefre.feed.scope.'+(currentUser?.id||'guest')));return Array.isArray(x)&&x.every(v=>typeof v==='string')?x:[]}catch{return []}}
 function closeNewFeed(){if(newFeedSession){newFeedSession.dispose();newFeedSession=null}}
+function returnFromFeed(){const view=screen==='feedSaved'?'feedSaved':'feed',path=[...route];return ()=>showHome(view,path);}
 function openNewFeed(path=savedFeedScope()){lastFeedScope=path.slice();try{localStorage.setItem('gefre.feed.scope.'+(currentUser?.id||'guest'),JSON.stringify(lastFeedScope))}catch{}showHome('feed',lastFeedScope)}
 function displayMaterialPath(path){return path.map(p=>nationalById.get(p)?.title||labelOf(p)).join(' › ')}
+function directMaterialEdit(material,back,button){
+ if(!isAdminUser||!window.GeFReContent)return;
+ const oldLabel=button?.textContent;if(button){button.disabled=true;button.textContent='იტვირთება…';}
+ window.GeFReContent.startEdit(material,back).then(open=>{if(open!==false&&isAdminUser)showHome('contentAdmin')}).catch(e=>alert(e.message||'რედაქტორი ვერ გაიხსნა.')).finally(()=>{if(button){button.disabled=false;button.textContent=oldLabel;}});
+}
+function editMaterialButton(parent,material,back){
+ if(typeof isAdminUser==='undefined'||!isAdminUser||!window.GeFReContent?.startEdit)return null;
+ const button=el(parent,'✎ რედაქტირება',()=>directMaterialEdit(material,back,button),'gcDirectEdit');button.type='button';return button;
+}
+function originalPatch(id,path,title,layout,number=''){
+ return {format:'gefre-material',version:1,id,path,title,number,mode:'full',layout,blocks:[{id:'layout',type:'text',text:layout,stream:false}]};
+}
+function setsPatch(sub){return originalPatch('national-algebra-01-full-'+sub.number.replaceAll('.','-'),[...nationalPath,'algebra-01'],sub.title,'sets-original-v1',sub.number)}
+// Use text-node overrides instead of HTML replacement. Inline emphasis, original diagrams,
+// existing event listeners and the Cantor comparison remain intact. Never evaluate user HTML.
+function setsLegacyFields(root){
+ const fields=[];
+ Array.from(root.querySelectorAll('.snCard')).forEach((card,i)=>{
+  const group=(i+1)+'. '+(card.querySelector('h3')?.textContent||'ქვეთავის შინაარსი');
+  let count=0,images=0;
+  function visit(n){
+   if(n.nodeType===3){
+    const raw=n.nodeValue||'',source=raw.trim();if(!source||!/[\p{L}\p{N}]/u.test(source))return;
+    const id='c'+i+'-t'+count++;
+    fields.push({id,type:'text',group,label:'ტექსტი '+count,source,apply:v=>{n.nodeValue=raw.slice(0,raw.indexOf(source))+v+raw.slice(raw.indexOf(source)+source.length)}});
+    return;
+   }
+   if(n.nodeType!==1)return;
+   if(n.matches('svg,button,input,script,style,.shExperiment,.shDigits,.shData,.shResult,.snNumberRow,.snGradient,.snSwatch,.snRedGrid,.shCompareGrid,[aria-hidden="true"]'))return;
+   if(n.matches('img')){
+    const source=n.getAttribute('src');if(source)fields.push({id:'c'+i+'-i'+images++,type:'image',group,label:n.alt||'სურათი',source,apply:v=>{n.src=v;}});
+    return;
+   }
+   if(n.matches('.snPhoto')){
+    fields.push({id:'c'+i+'-i'+images++,type:'image',group,label:n.getAttribute('aria-label')||'ილუსტრაცია',source:setsNeedImages.botanical,apply:v=>{n.style.backgroundImage='url("'+v+'")';n.style.backgroundSize='cover';n.style.backgroundPosition='center';}});return;
+   }
+   for(const child of Array.from(n.childNodes||[]))visit(child);
+  }
+  visit(card);
+ });
+ return fields;
+}
+function applySetsPatch(root,m){
+ if(m?.layout!=='sets-original-v1')return;
+ const blocks=new Map(m.blocks.map(b=>[b.id,b]));
+ for(const f of setsLegacyFields(root)){const b=blocks.get(f.id);if(b&&b.type===f.type)f.apply(f.type==='image'?b.src:b.text);}
+}
+function renderOriginalSets(sub,parent,m){sub.render(parent);applySetsPatch(parent,m);}
+function legacySlideId(l,i){
+ const raw=keyOf(l,i);let h=2166136261;for(const c of raw)h=Math.imul(h^c.charCodeAt(0),16777619);
+ return 'legacy-slide-'+raw.toLowerCase().replace(/[^a-z0-9._-]+/g,'-').slice(0,68)+'-'+(h>>>0).toString(36);
+}
+function slidePatch(l,i){return originalPatch(legacySlideId(l,i),pathOf(l),l.slides[i].title||l.slides[i].alt||l.name,'slide-original-v1')}
+function slideForPatch(m){
+ for(const l of lessons)for(let i=0;i<l.slides.length;i++)if(legacySlideId(l,i)===m.id)return {l,i};
+ return null;
+}
+function slideLegacyFields(l,i){
+ const s=l.slides[i],group='სლაიდი '+(i+1)+' · '+l.name,fields=[];
+ const text=(id,label,source)=>fields.push({id,type:'text',label,source:String(source??''),group});
+ if(s.type!=='image')text('t-title','სათაური',s.title);
+ if(typeof s.text==='string'||['text','both','quiz'].includes(s.type))text('t-text',s.type==='quiz'?'პასუხის განმარტება':'ტექსტი',s.text);
+ if(s.src){fields.push({id:'i-src',type:'image',label:'ფოტო',source:s.src,group});text('t-alt','ფოტოს აღწერა',s.alt);}
+ if(s.type==='quiz'){s.answers.forEach((a,j)=>text('t-answer-'+j,'პასუხი '+(j+1),a));text('t-key','სწორი პასუხის ნომერი (1–3)',s.key+1);}
+ return fields;
+}
+function effectiveSlide(l,i,override){
+ const s=l.slides[i],m=override||window.GeFReContent?.get?.(legacySlideId(l,i));if(m?.layout!=='slide-original-v1')return s;
+ const out={...s};if(s.answers)out.answers=[...s.answers];
+ for(const b of m.blocks){
+  if(b.id==='t-title')out.title=b.text;else if(b.id==='t-text')out.text=b.text;else if(b.id==='t-alt')out.alt=b.text;
+  else if(b.id==='i-src'&&b.type==='image'){out.src=b.src;delete out.small;}
+  else if(b.id==='t-key'&&[1,2,3].includes(Number(b.text)))out.key=Number(b.text)-1;
+  else if(/^t-answer-[0-2]$/.test(b.id)&&out.answers)out.answers[Number(b.id.at(-1))]=b.text;
+ }return out;
+}
+function legacyFields(m){
+ if(m.layout==='sets-original-v1'){
+  const sub=setsTheorySubsections.find(x=>x.number===m.number&&x.render);if(!sub)return [];
+  const temp=document.createElement('div');sub.render(temp);return setsLegacyFields(temp);
+ }
+ if(m.layout==='slide-original-v1'){const dest=slideForPatch(m);return dest?slideLegacyFields(dest.l,dest.i):[];}
+ return [];
+}
+function previewLegacy(m,parent){
+ if(m.layout==='sets-original-v1'){const sub=setsTheorySubsections.find(x=>x.number===m.number);if(sub?.render)renderOriginalSets(sub,parent,m);return;}
+ const dest=slideForPatch(m);if(!dest)return;
+ const slide=effectiveSlide(dest.l,dest.i,m);
+ const h=document.createElement('h3');h.textContent=slide.title||slide.alt||dest.l.name;parent.append(h);
+ if(slide.src)window.GeFReContent.renderBlock({id:'photo',type:'image',text:slide.alt||'',src:slide.src},parent);
+ if(slide.text)window.GeFReContent.renderBlock({id:'text',type:'text',text:slide.text},parent);
+ if(slide.answers)window.GeFReContent.renderBlock({id:'answers',type:'list',text:slide.answers.map((x,i)=>x+(i===slide.key?' ✓':'')).join('\n')},parent);
+}
+function openSlideEdit(l,i,back=()=>jump(l,i),button){
+ directMaterialEdit(slidePatch(l,i),back,button);
+}
 function validateDestination(m){
  const path=m.path;
+ if(m.layout){
+  const fields=new Map(legacyFields(m).map(f=>[f.id,f]));
+  if(!fields.size)throw Error('საწყისი მასალა ვერ მოიძებნა.');
+  for(const b of m.blocks){if(b.id==='layout')continue;const f=fields.get(b.id);if(!f||f.type!==b.type)throw Error('არასწორი საწყისი ველი.');if(b.id==='t-key'&&!['1','2','3'].includes(b.text.trim()))throw Error('სწორი პასუხის ნომერი უნდა იყოს 1, 2 ან 3.');if((b.id==='t-title'||b.id.startsWith('t-answer-'))&&!b.text.trim())throw Error('სათაური და პასუხები ცარიელი არ უნდა იყოს.');}
+  return;
+ }
  if(path[2]==='ეროვნულები'){
   if(!nationalById.has(path[3]))throw Error('ასეთი საგამოცდო საკითხი არ არსებობს.');
   if(path[3]==='algebra-01'&&m.mode==='full'){
@@ -3433,7 +3539,7 @@ function contentAdminAPI(){
  for(const l of lessons)put(pathOf(l));
  for(const t of nationalTopics)put([...nationalPath,t.id]);
  for(const m of window.GeFReContent.list())put(m.path);
- return {paths:()=>[...paths.values()],pathLabel:displayMaterialPath,label:p=>nationalById.get(p)?.title||labelOf(p),defaultPath:()=>['ზუსტი მეცნიერებები','მათემატიკა','ალგებრა']};
+ return {paths:()=>[...paths.values()],pathLabel:displayMaterialPath,label:p=>nationalById.get(p)?.title||labelOf(p),defaultPath:()=>['ზუსტი მეცნიერებები','მათემატიკა','ალგებრა'],legacyFields,previewLegacy};
 }
 function openStructured(m,anchor=''){
  if(m.path[2]==='ეროვნულები'){
@@ -3444,14 +3550,14 @@ function openStructured(m,anchor=''){
 function renderStructuredMaterial(body,path){
  const m=window.GeFReContent?.get(path[0]);if(!m){body.textContent='მასალა ვერ მოიძებნა.';return;}
  el(body,displayMaterialPath(m.path),()=>showHome('main',m.path),'trail');
- const h=document.createElement('h1');h.className='nationalTitle';h.textContent=[m.number,m.title].filter(Boolean).join('. ');body.append(h);
+ const h=document.createElement('h1');h.className='nationalTitle';h.textContent=[m.number,m.title].filter(Boolean).join('. ');body.append(h);editMaterialButton(body,m,()=>openStructured(m));
  const card=document.createElement('article');card.className='gcReading';body.append(card);window.GeFReContent.renderMaterial(m,card);
  if(path[1])requestAnimationFrame(()=>{const target=Array.from(card.querySelectorAll('[data-block]')).find(n=>n.dataset.block===path[1]);if(target)body.scrollTop+=target.getBoundingClientRect().top-body.getBoundingClientRect().top-10;});
 }
 function legacySetsPosts(){
  const posts=[],path=[...nationalPath,'algebra-01'];
  for(const sub of setsTheorySubsections.filter(x=>x.render)){
-  const temp=document.createElement('div');sub.render(temp);
+  const temp=document.createElement('div'),patch=window.GeFReContent?.get?.(setsPatch(sub).id);renderOriginalSets(sub,temp,patch);
   Array.from(temp.querySelectorAll('.snCard')).forEach((card,i)=>{
    const title=card.querySelector('h3')?.textContent||sub.title;
    const text=Array.from(card.querySelectorAll('p')).filter(p=>!p.closest('.shSources')).map(p=>p.textContent.trim()).filter(Boolean).join('\n\n');
@@ -3459,20 +3565,24 @@ function legacySetsPosts(){
    const id='sets-'+sub.number+'-'+i,blocks=[];
    const img=card.querySelector('img.snHero');if(img)blocks.push({id:'img',type:'image',text:img.alt||'',src:img.getAttribute('src'),stream:true});
    blocks.push({id:'text',type:'text',text,stream:true});
-   posts.push({id,path,label:'მათემატიკა › სიმრავლეები · '+sub.number,title,topic:sub.title,blocks,open(){setsStreamTarget={number:sub.number,anchor:id};openNational(nationalById.get('algebra-01'),-1,'full')}});
+   posts.push({id,path,label:'მათემატიკა › სიმრავლეები · '+sub.number,title,topic:patch?.title||sub.title,blocks,edit:button=>directMaterialEdit(patch||setsPatch(sub),returnFromFeed(),button),open(){setsStreamTarget={number:sub.number,anchor:id};openNational(nationalById.get('algebra-01'),-1,'full')}});
   });
  }
  return posts;
 }
 function structuredPosts(){
  const posts=[];
- for(const m of window.GeFReContent.list()){
-  let heading=m.title;
-  for(const b of m.blocks){
-   if(b.type==='heading')heading=b.text;
-   if(!b.stream)continue;
-   posts.push({id:'material-'+m.id+':'+b.id,path:m.path,label:displayMaterialPath(m.path)+(m.number?' · '+m.number:''),title:heading,topic:m.title,blocks:[b],open:()=>openStructured(m,b.id)});
+ const mats=window.GeFReContent.list().slice().sort((a,b)=>JSON.stringify(a.path).localeCompare(JSON.stringify(b.path))||a.number.localeCompare(b.number,undefined,{numeric:true})||['full','short','review'].indexOf(a.mode)-['full','short','review'].indexOf(b.mode));
+ for(const m of mats){
+  let heading=m.title,blocks=[];
+  function flush(){
+   if(!blocks.length)return;
+   const first=blocks[0].id,id='material-'+m.id+':'+first;
+   posts.push({id,aliases:blocks.map(b=>'material-'+m.id+':'+b.id),path:m.path,label:displayMaterialPath(m.path)+(m.number?' · '+m.number:''),title:heading,topic:m.title,blocks,edit:button=>directMaterialEdit(m,returnFromFeed(),button),open:()=>openStructured(m,first)});
+   blocks=[];
   }
+  for(const b of m.blocks){if(b.type==='heading'){flush();heading=b.text;continue;}if(b.stream)blocks.push(b);}
+  flush();
  }
  return posts;
 }
@@ -3480,13 +3590,13 @@ function existingLessonPosts(){
  const posts=[];
  for(const l of lessons){
   const path=pathOf(l);
-  l.slides.forEach((s,i)=>{
-   if(!['text','both','image'].includes(s.type))return;
+  l.slides.forEach((original,i)=>{
+   const s=effectiveSlide(l,i);if(!['text','both','image'].includes(s.type))return;
    const blocks=[];
    if(s.src)blocks.push({id:'image',type:'image',src:s.src,text:s.alt||'',stream:true});
    if(s.text)blocks.push({id:'text',type:'text',text:s.text,stream:true});
    if(!blocks.length)return;
-   posts.push({id:'slide-'+keyOf(l,i),path,label:path.map(labelOf).join(' › '),title:s.title||s.alt||l.name,topic:l.name,blocks,open:()=>{streamTopicReader=true;jump(l,i)}});
+   posts.push({id:'slide-'+keyOf(l,i),path,label:path.map(labelOf).join(' › '),title:s.title||s.alt||l.name,topic:l.name,blocks,edit:button=>openSlideEdit(l,i,returnFromFeed(),button),open:()=>{streamTopicReader=true;jump(l,i)}});
   });
  }
  return posts;
@@ -3498,7 +3608,7 @@ function existingTrigPosts(){
   pages.forEach((p,i)=>{const j=i+3,path=['ზუსტი მეცნიერებები','მათემატიკა','ტრიგონომეტრია'],title=edits[(j+1)+'.title']||titles[j];
    // The original course renders formula layouts and diagrams; the stream uses the original prose.
    let field=0;const text=p.slice(1).filter(x=>!x.startsWith('@')).map(x=>{if(x.startsWith('='))return x.slice(1).replace(/\{([^;{}]+);([^{}]+)\}/g,'($1)/($2)');const key=(j+1)+'.p'+field++;return edits[key]??x.replace(/^\+/,'').replaceAll('*','').replace(/\{([^;{}]+);([^{}]+)\}/g,'($1)/($2)')}).join('\n\n');
-   if(text)results.push({id:'trig-'+j,path,label:'მათემატიკა › ტრიგონომეტრია',title,topic:'ტრიგონომეტრია · '+titles[j],blocks:[{id:'text',type:'text',text,stream:true}],open:()=>open(j)})
+   if(text)results.push({id:'trig-'+j,path,label:'მათემატიკა › ტრიგონომეტრია',title,topic:'ტრიგონომეტრია · '+titles[j],blocks:[{id:'text',type:'text',text,stream:true}],edit:()=>open(j,true),open:()=>open(j)})
   });
  });
  return results;
@@ -3509,10 +3619,10 @@ function renderNewFeed(body,saved,path){
  const all=[...legacySetsPosts(),...structuredPosts(),...existingTrigPosts(),...existingLessonPosts()];
  // Keep posts from each exact topic together before automatically advancing.
  const groups=new Map();for(const post of all){const k=JSON.stringify(post.path)+'|'+(post.id.startsWith('sets-')||post.id.startsWith('material-national-algebra-01-')?'sets':post.id.startsWith('trig-')?'trig':post.topic);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(post)}
- newFeedSession=window.GeFReStream.mount(body,[...groups.values()].flat(),{scope:path,owner:currentUser?.id||'guest',saved});
+ feedAdminRole=!!isAdminUser;newFeedSession=window.GeFReStream.mount(body,[...groups.values()].flat(),{scope:path,owner:currentUser?.id||'guest',saved,admin:isAdminUser});
 }
 function renderContentChange(){
- if(!homeUI||!inMenu)return;
+ searchCache=new WeakMap();if(!homeUI)return;if(!inMenu){if(!preview&&!empty)render();return;}
  if(screen==='feed'||screen==='feedSaved'||screen==='main'||screen==='material'){
   const body=byId('homeBody'),top=body.scrollTop,next=screen,p=[...route],q=byId('lookup').value;
   showHome(next,p);
@@ -3920,7 +4030,7 @@ const effects={slide:'გასრიალება',fade:'გამოჩე�
 function render(){
  stopHold();paintMark();setOrderButton();
  paintBar();paintBottom();
- const s=active.slides[index],n=active.slides.length,last=index===n-1;
+ const s=effectiveSlide(active,index),n=active.slides.length,last=index===n-1;
  $('category').textContent=reading?'‹ შენახულები · '+active.name:preview?'× რედაქტორში დაბრუნება':active.name;
  $('count').textContent=isSingle()?'სლაიდი '+(index+1):(index+1)+' / '+n;
  $('track').hidden=$('prev').hidden=$('next').hidden=isSingle();
@@ -3929,7 +4039,7 @@ function render(){
  [...$('track').children].forEach((b,i)=>b.onclick=()=>choose(active,i,true));
  $('prev').disabled=!index;
  $('next').disabled=last;
- $('account').hidden=!canEditLessons||!!reading;
+ $('account').hidden=!canEditLessons||(!isAdminUser&&!!reading);
  $('account').disabled=!!preview;
  const a=$('page'),photo=s.src?'<button class="photo '+(s.type==='image'?'full':'')+'" aria-label="გადიდება"><img alt="'+esc(s.alt)+'" src="'+esc(s.src)+'"></button>':'';
  a.innerHTML=s.type==='image'?photo:`<div class="content">${art(s.art)}${photo}${s.type==='quiz'?'<small>შეამოწმე ცოდნა</small>':''}<h1>${esc(s.title)}</h1>${s.type==='quiz'?s.answers.map(x=>'<button class="answer">'+esc(x)+'</button>').join('')+'<p id="result" role="status"></p>':'<p>'+esc(s.text)+'</p>'}</div>`;
@@ -3961,6 +4071,11 @@ function render(){
  $('zoom').innerHTML='<button class="close" aria-label="დახურვა">×</button>'+'<img src="'+esc(s.src)+'" alt="'+esc(s.alt)+'">';
  $('zoom').showModal();$('zoom').querySelector('button').onclick=()=>$('zoom').close();
  };
+ if(isAdminUser&&!preview&&window.GeFReContent?.startEdit){
+  const l=active,i=index,edit=document.createElement('button');edit.type='button';edit.className='slideDirectEdit';edit.textContent='✎ რედაქტირება';edit.onclick=()=>openSlideEdit(l,i,()=>jump(l,i),edit);
+  if(a.prepend)a.prepend(edit);else a.append(edit);
+  $('account').setAttribute('aria-label','მიმდინარე მასალის რედაქტირება');$('account').title='რედაქტირება';
+ }
 
 }
 function modal(title,html){
@@ -4328,7 +4443,7 @@ function studio(){
  $('mine').append(row);if(cloud&&currentUser)el($('mine'),'განხილვაზე გაგზავნა · '+l.name,()=>submitLesson(l));
  }
 }
-$('account').onclick=studio;
+$('account').onclick=()=>{if(isAdminUser&&window.GeFReContent?.startEdit&&!preview&&!empty){const l=active,i=index;openSlideEdit(l,i,()=>jump(l,i),$('account'));}else studio();};
 function download(l){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(l)],{type:'application/json'}));
  a.download=l.name+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
@@ -4785,11 +4900,12 @@ function outline(){
 }
 contentsBtn.onclick=outline;
 window.feed={refresh(){
+ if(homeUI&&inMenu&&['feed','feedSaved'].includes(screen)&&feedAdminRole!==!!isAdminUser)showHome(screen,[...route]);
  if(homeUI&&byId('creatorActions'))byId('creatorActions').hidden=!canEditLessons||screen!=='main';
  window.GeFReContent?.refresh(true);
  if(homeUI&&byId('makeLesson'))byId('makeLesson').textContent=isAdminUser&&window.GeFReContent?'＋ მასალების მართვა':'＋ შექმნა';
  const old=profileKey;loadPrefs();if(old!==profileKey){changeProfile()}else if(canEditLessons||cloud)catalog();
- $('account').hidden=!canEditLessons||!!reading;
+ $('account').hidden=!canEditLessons||(!isAdminUser&&!!reading);
  if(empty&&!preview)showEmpty();
  paintBar();paintBottom();
 }};

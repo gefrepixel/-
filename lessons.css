@@ -254,3 +254,6 @@ label input,label textarea,label select{color:var(--text)}
  #reader #meta,#reader #controls{min-height:34px}
  #page .content:has(>.art) h1{font-size:18px}
 }
+
+/* v49: admin edit action inside the original slide reader. */
+.slideDirectEdit{align-self:flex-start;flex:none;border:1px solid var(--border);background:var(--surface-2);color:var(--gold-bright);font-size:14px;font-weight:650;margin:5px 0;min-height:42px;z-index:1}
