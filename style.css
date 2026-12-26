@@ -2169,3 +2169,31 @@ body{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
 .gcTapText:empty{display:block;min-height:38px}.gcTapText:empty:before{content:'დააწკაპე ტექსტის დასამატებლად';color:var(--muted);font-size:13px}
 
 #lobby .gcCropContent{display:flow-root}
+
+/* v51 — private lesson feedback, preserving Academy's gold/dark design. */
+.gfTrigger{display:block;width:100%;min-height:44px;border:1px solid var(--border,#68522f);background:var(--surface-2,#1a1712);color:var(--gold-bright,#f6cc7c);border-radius:12px;margin:16px 0 8px;padding:10px 12px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.gfDialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(calc(100% - 28px),480px);max-height:calc(100dvh - 32px);overflow:auto;padding:18px;border:1px solid var(--gold,#bb9449);border-radius:20px;background:var(--surface,#1a1611);color:var(--text,#f5eee3);box-shadow:0 16px 55px #0009;font-family:inherit;z-index:10000}
+.gfDialog::backdrop{background:rgba(0,0,0,.72)}
+.gfDialog h2,.gfDialog h3,.gfInbox h1{margin:0;color:var(--text,#f5eee3)}
+.gfDialog h2{font-size:20px}.gfDialog h3{font-size:17px}
+.gfTop{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.gfTop strong{min-width:0;overflow-wrap:anywhere}.gfRating{color:var(--gold-bright,#f4c879);font-weight:700;flex-shrink:0}
+.gfClose{border:1px solid var(--border,#5c4931);border-radius:50%;background:transparent;color:inherit;width:42px;height:42px;font:inherit;font-size:25px;flex-shrink:0}
+.gfBody,.gfForm,.gfInbox,.gfList,.gfCard{display:flex;flex-direction:column;gap:12px;min-width:0}
+.gfBody{padding-top:12px}.gfDialog [hidden],.gfInbox [hidden]{display:none!important}
+.gfSub{color:var(--muted,#b9ad9a);font-size:13px;line-height:1.5;margin:0;overflow-wrap:anywhere}
+.gfScores{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.gfScore{border:1px solid var(--border,#5c4931);border-radius:12px;min-height:52px;background:var(--surface-2,#242017);color:var(--text,#fff);font:inherit;font-size:16px;padding:6px 0;cursor:pointer}
+.gfScore[aria-pressed=true]{border-color:#eac16b;background:#c59b412b;color:var(--gold-bright,#f8d483);box-shadow:inset 0 0 0 1px #eac16b}
+.gfScale{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--muted,#c2b49e)}
+.gfField{display:grid;gap:7px;min-width:0;font-size:14px;color:var(--muted,#c2b49e)}
+.gfField textarea,.gfField select{box-sizing:border-box;width:100%;min-width:0;min-height:44px;border:1px solid var(--border,#5c4931);border-radius:10px;background:var(--surface-2,#242017);color:var(--text,#f5eee3);padding:10px;font:inherit;font-size:16px;resize:vertical}
+.gfButton,.gfPrimary,.gfRetry{min-height:44px;border:1px solid var(--border,#5c4931);border-radius:11px;padding:10px 12px;background:var(--surface-2,#242017);color:var(--gold-bright,#f4cd83);font:inherit;font-size:14px;font-weight:600}
+.gfPrimary{background:linear-gradient(110deg,#ffe1a2,#ecaa36);border-color:#ecc579;color:#251700}
+.gfDialog button:disabled,.gfInbox button:disabled{opacity:.5;cursor:default}
+.gfStatus{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;color:var(--gold-bright,#eac78b);line-height:1.5}.gfStatus:empty{display:none}.gfStatus[data-error=true]{color:#ff9696}
+.gfReply,.gfSummary{background:var(--surface-2,#242017);border-left:2px solid #d4ad5a;border-radius:8px;padding:12px;overflow-wrap:anywhere}
+.gfReply p,.gfMessage{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;margin:4px 0;color:var(--text,#f5eee3)}
+.gfInbox{padding:4px 0 20px}.gfCard{padding:14px;border:1px solid var(--border,#5c4931);border-radius:14px;background:var(--surface,#1a1611)}
+.gfFilters{display:grid;gap:10px}.gfPager{display:flex;align-items:center;justify-content:space-between;gap:8px}
+@media (min-width:650px){.gfFilters{grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;align-items:end}}
