@@ -1150,7 +1150,7 @@ function renderSetsHistoryLesson(material){
  <p>დღეს სიმრავლეთა თეორია თანამედროვე მათემატიკის ერთ-ერთი ფუნდამენტური საფუძველია. მისი ენის საშუალებით აღვწერთ რიცხვებს, ფუნქციებს, გეომეტრიულ ფიგურებსა და მრავალ სხვა მათემატიკურ ობიექტს.</p>
  <p>ობიექტების გაერთიანებისა და ერთ მთლიანობად აღქმის უნარი ადამიანს გაცილებით ადრე გააჩნდა, ვიდრე სიმრავლეთა თეორია ჩამოყალიბდებოდა.</p>
  <p>კანტორისა და სხვა მათემატიკოსების დამსახურება კი ისაა, რომ ეს ინტუიციური წარმოდგენა დამოუკიდებელი, სისტემური მათემატიკური კვლევის საგნად აქციეს.</p>
- <details class="shDisclosure shSources"><summary>გამოყენებული წყაროები</summary><div class="shDisclosureBody">${linkList(links)}<h4>ჩვენი PDF მასალები</h4><ul><li>7კლასი.pdf — გვ. 34</li><li>10კლასი.pdf — გვ. 9–11</li><li>დისკრეტული მათემატიკის ლექცია 4, §2.1</li><li>CompMathBook (1).pdf — გვ. 8–9</li></ul><h4>ილუსტრაციებისა და ფოტოების წყაროები</h4>${linkList(credits)}</div></details>
+ <details class="shDisclosure shSources"><summary>გამოყენებული წყაროები</summary><div class="shDisclosureBody">${linkList(links)}<h4>ილუსტრაციებისა და ფოტოების წყაროები</h4>${linkList(credits)}</div></details>
  <div class="snEnd"><span aria-hidden="true">✓</span><b>ქვეთავის დასასრული</b><small>შემდეგი — სიმრავლის განმარტება</small></div>`);
  const buttons=wrap.querySelector('.shCompareButtons'),comparison=wrap.querySelector('.shCompare');
  if(buttons&&comparison)buttons.addEventListener('click',e=>{
