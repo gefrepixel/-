@@ -1993,3 +1993,11 @@ body{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
 #lobby .gcAdmin button:disabled{opacity:.55}
 
 #lobby .gcVideo{display:block;width:100%;max-height:320px;background:var(--surface-2);border-radius:10px}
+
+/* v48 | Stable native mobile import controls and visible status. */
+#lobby .gcImportCard{gap:12px}
+#lobby .gcImportCard>strong{color:var(--gold-bright)}
+#lobby .gcFile{width:100%;max-width:100%;min-width:0;font:inherit;font-size:14px;color:var(--text);padding:9px;border:1px solid var(--border);background:var(--surface-2);border-radius:10px;min-height:48px}
+#lobby .gcFile::file-selector-button{max-width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--gold-bright);padding:9px;margin-right:7px;font:inherit}
+#lobby .gcPaste{display:block;box-sizing:border-box;width:100%;min-width:0;resize:vertical;margin:8px 0;padding:10px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:9px;font:inherit;font-size:16px}
+#lobby .gcShelves{display:grid;gap:12px;min-width:0}

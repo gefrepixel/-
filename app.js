@@ -101,9 +101,13 @@ function updateRoleUI() {
 
 async function applyAuthSession(session) {
   const revision=++authRevision;
-  currentUser=session?.user||null;
-  isAdminUser=false;canEditLessons=false;
-  updateRoleUI();
+  const nextUser=session?.user||null;
+  const sameAccount=!!nextUser&&nextUser.id===currentUser?.id;
+  currentUser=nextUser;
+  // SIGNED_IN can repeat on mobile focus / return from a file picker.
+  // Do not temporarily clear the role of an unchanged account while revalidating.
+  // Different accounts and sign-out are cleared immediately; RLS still guards every write.
+  if(!sameAccount){isAdminUser=false;canEditLessons=false;updateRoleUI();}
   const role=await resolveUserRole(currentUser);
   if(revision!==authRevision)return;
   isAdminUser=role==='admin';
