@@ -20,7 +20,8 @@ function validate(raw) {
  if(!['full','short','review'].includes(mode)||!textOk(number,18)||number&&!/^\d{1,3}\.\d{1,3}(\.\d{1,3})?$/.test(number))throw Error('რეჟიმი ან ქვეთავის ნომერი არასწორია.');
  const path=raw.path.map(s=>s.trim());const aliases={'ტექნოლოგიები':'Tech','ისტორია':'History','ფსიქოლოგია':'Psychology','ბიზნესი':'Business'};if(Object.hasOwn(aliases,path[1]))path[1]=aliases[path[1]];const national=path[2]==='ეროვნულები';
  if(national&&(path.length!==4||path[0]!=='ზუსტი მეცნიერებები'||path[1]!=='მათემატიკა'||!idOk(path[3])))throw Error('ეროვნულების განთავსება არასწორია.');
- if(national&&raw.layout!=='stream-excerpt-v1'&&raw.id!==slotId(path,mode,number))throw Error('ეროვნულების ფაილის ID არ ემთხვევა დანიშნულებას.');
+ const groupingPatch=national&&path[3]==='algebra-01'&&mode==='full'&&number==='1.2'&&raw.layout==='sets-original-v1'&&raw.id==='national-algebra-01-full-1-2-grouping';
+ if(national&&raw.layout!=='stream-excerpt-v1'&&raw.id!==slotId(path,mode,number)&&!groupingPatch)throw Error('ეროვნულების ფაილის ID არ ემთხვევა დანიშნულებას.');
  const layout=raw.layout||'';
  if(layout&&!['sets-original-v1','slide-original-v1','stream-excerpt-v1'].includes(layout))throw Error('უცნობი განლაგება.');
  if(layout==='sets-original-v1'&&(!national||path[3]!=='algebra-01'||mode!=='full'||!['1.1','1.2'].includes(number)))throw Error('არასწორი საწყისი ქვეთავი.');
