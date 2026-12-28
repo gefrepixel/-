@@ -2489,8 +2489,8 @@ html #gefreLaunch .wordmark{
    The full wordmark is separate from the emblem. Keep the existing reading layout. */
 :root{--academy-gold:#FFDF00}
 html[data-theme=light]{
- --academy-gold:#FFDF00;--academy-gold-fill:var(--surface);--academy-on-gold:var(--text);
- --academy-selected:#f8f3e1;--gold:#FFDF00;--gold-bright:#FFDF00;--sun:#FFDF00;--accent:#FFDF00;--accent-hover:#FFDF00;
+ --academy-gold:#806018;--academy-gold-fill:var(--surface);--academy-on-gold:var(--text);
+ --academy-selected:#f8f3e1;--gold:#806018;--gold-bright:#806018;--sun:#806018;--accent:#806018;--accent-hover:#806018;
  --action:var(--surface);
 }
 html[data-theme=dark]{
@@ -2512,12 +2512,10 @@ html[data-theme=dark]{
 }
 #lobby #homeLogo.brand-title,#mainApp #brandHomeLink{gap:8px}
 .brand-title .name,.brand-title .name .tail,[data-theme=dark] .brand-title .tail{
- color:#FFDF00;-webkit-text-fill-color:#FFDF00;
+ color:var(--academy-gold);-webkit-text-fill-color:var(--academy-gold);
 }
 [data-theme=light] .brand-title .name{
- /* A fine shadow/outline keeps the exact yellow wordmark legible against ivory. */
- -webkit-text-stroke:.45px #685000;
- text-shadow:0 1px 0 #68500036;
+ -webkit-text-stroke:0;text-shadow:none;
 }
 [data-theme=dark] .brand-title .name{-webkit-text-stroke:0;text-shadow:none}
 #lobby #homeLogo.brand-title{font-size:clamp(12px,4.0vw,19px);letter-spacing:.055em}
@@ -2541,7 +2539,7 @@ html[data-theme=dark]{
 @media(min-width:510px) and (max-height:500px){
  #lobby .brand-title .academy-emblem{width:23px;height:33px}
 }
-/* Exact Golden Yellow is used in fine strokes, not broad colored surfaces. */
+/* Theme-specific gold is used in fine strokes, not broad colored surfaces. */
 #lobby .nationalMode[aria-pressed=true],#lobby .snQuickChip[aria-pressed=true]{
  background:var(--surface-2);color:var(--text);border:1px solid var(--academy-gold);
 }
@@ -2559,21 +2557,9 @@ html[data-theme=dark]{
  background:var(--surface-2);color:var(--text);border:1px solid var(--academy-gold)
 }
 #lobby :is(.snQuickArrow,.gcStreamNav button):focus-visible{outline:2px solid var(--academy-gold)}
-#dock .dockBtn.here svg{stroke:var(--gold-bright);fill:#FFDF00;fill-opacity:.12}
+#dock .dockBtn.here svg{stroke:var(--gold-bright);fill:var(--academy-gold);fill-opacity:.12}
 #dock .dockBtn.here{position:relative}
-#dock .dockBtn.here::after{content:"";position:absolute;bottom:0;width:22px;height:2px;border-radius:2px;background:#FFDF00}
-#lobby .resumeTile:after,[data-theme=light] .resumeTile:after{background:#FFDF00;height:2px}
-#lobby .unitMeter .filled,#lobby .dailyLine i,#lobby .dayTrack i{background:#FFDF00}
-#lobby .unitRow[aria-current] .unitNo{background:var(--surface-2);border-color:#FFDF00;color:var(--text)}
-
-/* 1.2 Recovery — one exact Golden Yellow for both appearances.
-   Use a hairline dark edge for gold text on the light reading surface. */
-html[data-theme=light]{--academy-gold-edge:#655300}
-html[data-theme=light] #lobby :is(.trail,.nationalTrail,.nationalNumber,.snQuickArrow,.snReadingPage,.nationalPage,.snTitle,.snNewHeading,.snGroupingBasis b,.snBrace b,.shDisclosureBody h3,.shTimeline small,.shSources a,.shParadox h3,.shGuaranteed,.shCloseProof,.gcPostPath,.gcMore,.gcBlock h3,.gcFormula,.gcDetails summary,.gcTable th,.gcLink,.gcStatus,.gcRow>strong,.gcBtn,.gcDirectEdit,.gcLegacyGroup>summary,.gcStreamNav button,.gcStreamEndNav button,.gcFeedPrev,.gcFeedNext,.gcImportCard>strong,.gcCheck,.pref[aria-pressed=true]),
-html[data-theme=light] #dock .dockBtn.here{
- -webkit-text-stroke:.65px var(--academy-gold-edge);paint-order:stroke fill;
-}
-html[data-theme=light] #lobby :is(.tile,.catalogItem,.resumeTile) svg,
-html[data-theme=light] #dock .dockBtn.here svg{
- filter:drop-shadow(0 0 .45px var(--academy-gold-edge));
-}
+#dock .dockBtn.here::after{content:"";position:absolute;bottom:0;width:22px;height:2px;border-radius:2px;background:var(--academy-gold)}
+#lobby .resumeTile:after,[data-theme=light] .resumeTile:after{background:var(--academy-gold);height:2px}
+#lobby .unitMeter .filled,#lobby .dailyLine i,#lobby .dayTrack i{background:var(--academy-gold)}
+#lobby .unitRow[aria-current] .unitNo{background:var(--surface-2);border-color:var(--academy-gold);color:var(--text)}
