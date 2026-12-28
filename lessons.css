@@ -257,3 +257,20 @@ label input,label textarea,label select{color:var(--text)}
 
 /* v49: admin edit action inside the original slide reader. */
 .slideDirectEdit{align-self:flex-start;flex:none;border:1px solid var(--border);background:var(--surface-2);color:var(--gold-bright);font-size:14px;font-weight:650;margin:5px 0;min-height:42px;z-index:1}
+
+/* v53 — the same editorial system inside the isolated slide reader. */
+:host{font-family:var(--academy-ui,system-ui);color:var(--text)}
+#page h1,#panel h1,#panel h2{font-family:var(--academy-heading,Georgia,serif);line-height:1.4;letter-spacing:0}
+#page p{color:var(--copy,var(--text));line-height:1.85}
+#page .overlay .caption p{color:white}
+#page .content{padding-inline:clamp(8px,3vw,25px)}
+#meta,#controls{border-bottom:1px solid var(--border)}
+#controls{border-top:1px solid var(--border);border-bottom:0}
+#category,#pin,#more,#account,#prev,#next{color:var(--gold-bright)}
+button,a{border-radius:7px}
+button:hover,a:hover,.selected{background:var(--academy-selected);color:var(--text)}
+dialog{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:11px}
+input,textarea,select,label input,label textarea,label select{background:var(--surface);border-color:var(--border);color:var(--text);border-radius:7px}
+.primary{background:var(--academy-gold-fill,#e9bc58);color:var(--academy-on-gold,#241b0b);border-radius:7px}
+#zoom{background:#090909}
+#zoom .close{color:#fff}

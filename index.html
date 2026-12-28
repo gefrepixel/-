@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
-  <meta name="theme-color" content="#0c0b09" />
+  <meta name="theme-color" content="#f5f1e8" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -50,14 +50,14 @@ html{background:#070503}
 <script>
 function applyAppearance(mode){
  document.documentElement.dataset.theme=mode;
- document.querySelector('meta[name=theme-color]').content=mode==='light'?'#fffaf0':'#0c0b09';
+ document.querySelector('meta[name=theme-color]').content=mode==='light'?'#f5f1e8':'#11100e';
 }
-try{applyAppearance(localStorage.getItem('gefre.theme')==='light'?'light':'dark')}catch{applyAppearance('dark')}
+try{applyAppearance(localStorage.getItem('gefre.theme')==='dark'?'dark':'light')}catch{applyAppearance('light')}
 </script>
 </head>
 <body>
 <div id="gefreLaunch" aria-hidden="true"><div class="artboard">
-<i class="pillar"></i><i class="letter"></i><i class="wordmark"></i>
+<i class="pillar"></i><i class="letter"></i><i class="wordmark">GEFRE - ACADEMY</i>
 </div></div>
 <script>
 (()=>{
