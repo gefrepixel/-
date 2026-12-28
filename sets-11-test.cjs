@@ -107,6 +107,6 @@ for(const [value,expect] of [[0,'rgb(255,130,205)'],[24,'rgb(255,55,125)'],[43,'
 const css=fs.readFileSync('style.css','utf8');
 assert.ok(!css.includes('.snCarousel'));assert.ok(!css.includes('.snSubchapterButton'));
 assert.ok(css.includes('background-image:var(--sn-botanical-image)'));
-assert.ok(fs.readFileSync('sw.js','utf8').includes('shell-v53'));
+assert.ok(fs.readFileSync('sw.js','utf8').includes('shell-academy-1.1'));
 assert.ok(css.includes('.snQuickNav{position:sticky;top:0'));assert.ok(css.includes('.snQuickRail{position:relative;display:flex;min-width:0;gap:6px;overflow-x:auto'));
 console.log('PASS • bottom arrows and subsequent swipes, single direct reading panel, initial 1.1, navigation, horizontal gesture filtering, scroll reset/resume, stored subsection, account isolation, cleanup, exact original PNG and color preview');

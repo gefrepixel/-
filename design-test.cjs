@@ -41,7 +41,10 @@ const sw=file('sw.js'),index=file('index.html'),css=file('style.css');
 for(const asset of ['gefre-georgian-regular.ttf','gefre-georgian-bold.ttf','gefre-georgian-title.ttf']){
  assert(fs.statSync(asset).size>1024);assert(sw.includes(asset));assert(css.includes(asset));
 }
-assert(index.includes('GEFRE - ACADEMY'));assert(index.includes('--crest-shape:polygon('));assert(sw.includes('shell-v53'));
+assert(index.includes('GEFRE - ACADEMY'));assert(index.includes('--crest-shape:polygon('));assert(sw.includes('shell-academy-1.1'));
 assert(index.includes("localStorage.getItem('gefre.theme')==='dark'?'dark':'light'"));
-assert(css.includes('--academy-gold:#e6b85c'));
+assert(css.includes('--academy-gold:#FFDF00'));
+assert.equal((index.match(/class="academy-emblem"/g)||[]).length,2);
+assert.equal((index.match(/aria-hidden="true">GEFRE<span/g)||[]).length,2);
+assert(css.includes('background:var(--column) center/100% 100% no-repeat'));
 console.log('PASS • catalogue-first order, old home actions retained, active stream/saved navigation, uppercase brand, original crest, default light + existing theme preference, local font cache');
