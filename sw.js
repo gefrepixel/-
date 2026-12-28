@@ -1,5 +1,5 @@
-const version='gefre-academy-shell-academy-1.1';
-const files=['./','./index.html','./app.js?v=academy-1.1','./style.css?v=academy-1.1','./manifest.json','./icon-192.png?v=academy-1.1','./icon-512.png?v=academy-1.1','./academy-content.js?v=academy-1.1','./academy-stream.js?v=academy-1.1','./academy-excerpts.js?v=academy-1.1','./academy-feedback.js?v=academy-1.1','./lessons.js?v=academy-1.1','./lessons.css?v=academy-1.1','./gefre-georgian-regular.ttf','./gefre-georgian-bold.ttf','./gefre-georgian-title.ttf'];
+const version='gefre-academy-shell-academy-1.2-recovery';
+const files=['./','./index.html','./app.js?v=academy-1.2-recovery','./style.css?v=academy-1.2-recovery','./manifest.json','./icon-192.png?v=academy-1.2-recovery','./icon-512.png?v=academy-1.2-recovery','./academy-content.js?v=academy-1.2-recovery','./academy-stream.js?v=academy-1.2-recovery','./academy-excerpts.js?v=academy-1.2-recovery','./academy-feedback.js?v=academy-1.2-recovery','./lessons.js?v=academy-1.2-recovery','./lessons.css?v=academy-1.2-recovery','./gefre-georgian-regular.ttf','./gefre-georgian-bold.ttf','./gefre-georgian-title.ttf'];
 const urls=new Set(files.map(f=>new URL(f,self.location.href).href));
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(files.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('gefre-academy-shell-')&&k!==version).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

@@ -274,3 +274,9 @@ input,textarea,select,label input,label textarea,label select{background:var(--s
 .primary{background:var(--academy-gold-fill,#e9bc58);color:var(--academy-on-gold,#241b0b);border-radius:7px}
 #zoom{background:#090909}
 #zoom .close{color:#fff}
+
+/* Same gold on light/dark; maintain legibility in the isolated slide reader. */
+:host-context(html[data-theme=light]) :is(#category,#pin,#more,#account,#prev,#next,.gold,.item strong,.content small,#tocSubject,#outline details[open]>summary,#bookmarks>summary,#tocList button span:first-child,#tocList button[aria-current=step],#tocList .onlySection,#markList small,#order,.related,#return button,#continue button,.metrics strong,#page .term,.baseChoice,.expChoice,.shift,.labInfo,#builder strong,.slideDirectEdit){
+ -webkit-text-stroke:.65px var(--academy-gold-edge,#655300);paint-order:stroke fill;
+}
+:host-context(html[data-theme=light]) :is(.mathFigure,.stage,.actions svg){filter:drop-shadow(0 0 .45px var(--academy-gold-edge,#655300))}
