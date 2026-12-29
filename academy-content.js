@@ -80,21 +80,21 @@ function db(){return config?.client?.();}
 function admin(){return !!(config?.admin?.()&&config?.owner?.());}
 async function refresh(force=false){
  if(loading)return loading;
- if(!db()||loaded&&!force)return;
+ if(!db())return false;if(loaded&&!force)return true;
  const client=db();
  loading=(async()=>{try{
-  const {data,error}=await client.from('gefre_materials').select('id,revision,body').order('id');
+  const {data,error}=await client.from('gefre_materials').select('id,revision,body,updated_at').order('id');
   if(error)throw error;
   const next=(data||[]).flatMap(r=>{try{const body=validate(r.body);if(r.id!==body.id)return [];return [{...r,body}]}catch{return []}});
-  const changed=JSON.stringify(next.map(r=>[r.id,r.revision]))!==JSON.stringify(published.map(r=>[r.id,r.revision]));published=next;
+  const changed=!loaded||JSON.stringify(next.map(r=>[r.id,r.revision]))!==JSON.stringify(published.map(r=>[r.id,r.revision]));published=next;
   loaded=true;errorText='';
-  if(changed)config?.changed?.();
- }catch(e){errorText='სასწავლო ბაზა მიუწვდომელია. არსებული მასალები შენარჩუნებულია.';}finally{loading=null}})();
+  if(changed)config?.changed?.();return true;
+ }catch(e){errorText='სასწავლო ბაზა მიუწვდომელია. არსებული მასალები შენარჩუნებულია.';return false;}finally{loading=null}})();
  return loading;
 }
 async function loadDrafts(){
  if(!admin()||!db())throw Error('საჭიროა ადმინისტრატორის ანგარიში.');
- const actor=config?.owner?.();const {data,error}=await db().from('gefre_material_drafts').select('id,revision,body').order('id');
+ const actor=config?.owner?.();const {data,error}=await db().from('gefre_material_drafts').select('id,revision,body,updated_at').order('id');
  if(error)throw error;if(!admin()||actor!==config?.owner?.())return;
  draftRows=(data||[]).flatMap(r=>{try{return [{...r,body:validate(r.body)}]}catch{return []}});
 }
@@ -111,7 +111,37 @@ async function publishDraft(id,revision){
  if(!admin()||!db())throw Error('საჭიროა ადმინისტრატორის ანგარიში.');
  const {error}=await db().rpc('gefre_publish_draft',{p_id:id,p_expected:revision});
  if(error)throw Error(error.message||'გამოქვეყნება ვერ მოხერხდა.');
- if(loading)await loading;await refresh(true);
+ if(loading)await loading;if(!await refresh(true))throw Error('მასალა გამოქვეყნდა, მაგრამ სია ვერ განახლდა. დააჭირე განახლებას.');
+}
+async function deleteDraft(id,revision){
+ if(!admin()||!db())throw Error('საჭიროა ადმინისტრატორის ანგარიში.');
+ const {data,error}=await db().from('gefre_material_drafts').delete().eq('id',id).eq('revision',revision).select('id');
+ if(error||!data?.length)throw Error(error?.message||'მონახაზის ვერსია შეიცვალა. განაახლე სია.');
+ await loadDrafts();
+}
+async function deletePublished(id,revision){
+ if(!admin()||!db())throw Error('საჭიროა ადმინისტრატორის ანგარიში.');
+ const {error}=await db().rpc('gefre_delete_published',{p_id:id,p_expected:revision});
+ if(error){
+  if(['PGRST202','42883'].includes(error.code))throw Error('წაშლისთვის Supabase-ში გაუშვი GeFRe-Materials-Management.sql.');
+  throw Error(error.message||'გამოქვეყნებული მასალა ვერ წაიშალა.');
+ }
+ if(loading)await loading;
+ if(!await refresh(true))throw Error('მასალა წაიშალა, მაგრამ სია ვერ განახლდა. დააჭირე განახლებას.');
+ await loadDrafts();
+}
+async function deletedRows(){
+ if(!admin()||!db())return null;
+ try{const actor=config.owner(),result=await db().rpc('gefre_list_deleted_materials');
+  if(!admin()||actor!==config.owner()||!result||result.error)return null;
+  return Array.isArray(result.data)?result.data:[];
+ }catch{return null;}
+}
+async function archivedVersion(id,revision){
+ if(!admin()||!db())throw Error('საჭიროა ადმინისტრატორის ანგარიში.');
+ const {data,error}=await db().from('gefre_material_history').select('body').eq('id',id).eq('revision',revision).limit(1);
+ if(error||!data?.length)throw Error(error?.message||'არქივის ვერსია ვერ მოიძებნა.');
+ const body=validate(data[0].body);config?.validateDestination?.(body);return body;
 }
 async function publishExcerpt(material){
  if(!admin())throw Error('საჭიროა ადმინისტრატორის ანგარიში.');
@@ -163,7 +193,7 @@ async function startEdit(material,returnTo){
 function showAdmin(parent,api){
  const owner=config?.owner?.();if(!admin()){parent.append(node('p','gcStatus','მასალების მართვა მხოლოდ ადმინისტრატორისთვისაა.'));return;}
  const root=node('div','gcAdmin');parent.append(root);let busy=false,session=activeEditor&&activeEditor.owner===owner?activeEditor:null;
- let shelfHost=null,initialPending=true;
+ let shelfHost=null,initialPending=true,archive=null,query='',archiveOpen=false,legacyOpen=false;
  const alive=()=>root.isConnected&&owner===config?.owner?.()&&admin();
  const sameOwner=()=>root.isConnected&&owner===config?.owner?.();
  function status(text,kind=''){const el=root.querySelector('.gcStatus');if(el){el.textContent=text;el.dataset.kind=kind;el.setAttribute('role',kind==='error'?'alert':'status');if(kind==='error')el.scrollIntoView?.({block:'nearest'});}}
@@ -172,13 +202,57 @@ function showAdmin(parent,api){
  function reset(){session=activeEditor=null;draw();}
  function renderShelves(){
   if(!shelfHost||!shelfHost.isConnected||session)return;
-  const drafts=node('div','gcShelf');drafts.append(node('h3','','მონახაზები'));
-  for(const r of draftRows.filter(x=>x.body.layout!=='stream-excerpt-v1'))button(drafts,r.body.title,()=>begin(r.body,r.revision),'catalogItem');
-  if(!draftRows.some(x=>x.body.layout!=='stream-excerpt-v1'))drafts.append(node('p','gcMuted',initialPending?'იტვირთება…':'მონახაზი ჯერ არ არის.'));
-  const shelf=node('div','gcShelf');shelf.append(node('h3','','გამოქვეყნებული მასალები'));
-  for(const r of published.filter(x=>x.body.layout!=='stream-excerpt-v1')){const d=rowFor(r.id);button(shelf,r.body.title+' · v'+r.revision+(d?' · მონახაზი არსებობს':''),()=>begin(d?.body||r.body,d?.revision||0),'catalogItem');}
-  if(!published.some(x=>x.body.layout!=='stream-excerpt-v1'))shelf.append(node('p','gcMuted',initialPending?'იტვირთება…':'ახალი რედაქტორით ჯერ არაფერი გამოქვეყნებულა.'));
-  shelfHost.replaceChildren(drafts,shelf);
+  const filtered=m=>!query||[m.title,m.number,m.id,m.path&&api.pathLabel?.(m.path),m.path?.join(' ')].filter(Boolean).join(' ').toLocaleLowerCase().includes(query.toLocaleLowerCase());
+  const ordered=rows=>rows.slice().sort((a,b)=>(a.body.path.join(' › ').localeCompare(b.body.path.join(' › '))||a.body.number.localeCompare(b.body.number,undefined,{numeric:true})||a.body.title.localeCompare(b.body.title)));
+  const normal=r=>r.body.layout!=='stream-excerpt-v1';
+  const modeName={full:'სრული თეორია',short:'მოკლე თეორია',review:'სწრაფი გამეორება'};
+  const materialTitle=m=>[m.number&&m.id!=='national-algebra-01-full-1-2'?m.number+'.':'',m.title].filter(Boolean).join(' ');
+  const dateLabel=t=>{if(!t)return '';const d=new Date(t);return Number.isNaN(+d)?'':d.toLocaleString('ka-GE',{dateStyle:'short',timeStyle:'short'});};
+  function entry(parent,r,kind){
+   const m=r.body,d=rowFor(r.id),card=node('article','gcManageItem');card.dataset.material=r.id;
+   const title=node('strong','gcManageTitle',materialTitle(m));
+   const meta=node('p','gcManageMeta',[api.pathLabel?.(m.path)||m.path.join(' › '),modeName[m.mode],kind==='draft'?'მონახაზი · r'+r.revision:kind==='builtin'?'ჩაშენებული':'v'+r.revision,dateLabel(r.updated_at)].filter(Boolean).join(' · '));
+   card.append(title,meta);
+   if(kind==='live'&&d)card.append(node('small','gcMuted','შესანახი მონახაზი არსებობს'));
+   const actions=node('div','gcManageActions');card.append(actions);parent.append(card);
+   button(actions,'რედაქტირება',()=>begin(kind==='draft'?m:d?.body||m,kind==='draft'?r.revision:d?.revision||0));
+   if(kind==='builtin')return;
+   button(actions,'ექსპორტი',()=>{try{download(m)}catch(e){status(e.message,'error')}});
+   if(kind==='live')button(actions,m.layout?'ცვლილებების გაუქმება':'წაშლა',guarded(async()=>{
+    const prompt=m.layout?'მოიხსნას ამ ჩაშენებული მასალის გამოქვეყნებული ცვლილებები? საწყისი მასალა დარჩება.':'წაიშალოს „'+materialTitle(m)+'“ გამოქვეყნებული მასალა? მომხმარებლები მას აღარ ნახავენ. არქივში აღდგენა შესაძლებელი იქნება.';
+    if(!confirm(prompt))return;await deletePublished(r.id,r.revision);archive=await deletedRows();renderShelves();status(m.layout?'საწყისი მასალა აღდგენილია.':'მასალა წაიშალა და არქივში გადავიდა.');
+   }),'gcBtn gcDanger');
+   if(kind==='draft')button(actions,'წაშლა',guarded(async()=>{if(!confirm('წაიშალოს მონახაზი „'+materialTitle(m)+'“? გამოქვეყნებული მასალა უცვლელი დარჩება.'))return;await deleteDraft(r.id,r.revision);renderShelves();status('მონახაზი წაიშალა.');}),'gcBtn gcDanger');
+  }
+  const drafts=node('div','gcShelf');const draftItems=ordered(draftRows.filter(normal)).filter(r=>filtered(r.body));
+  drafts.append(node('h3','','მონახაზები ('+draftRows.filter(normal).length+')'));
+  for(const r of draftItems)entry(drafts,r,'draft');
+  if(!draftItems.length)drafts.append(node('p','gcMuted',initialPending?'იტვირთება…':query?'მონახაზი ვერ მოიძებნა.':'მონახაზი ჯერ არ არის.'));
+  const shelf=node('div','gcShelf'),liveItems=ordered(published.filter(normal)).filter(r=>filtered(r.body));
+  shelf.append(node('h3','','გამოქვეყნებული მასალები ('+published.filter(normal).length+')'));
+  for(const r of liveItems)entry(shelf,r,'live');
+  if(!liveItems.length)shelf.append(node('p','gcMuted',initialPending?'იტვირთება…':query?'მასალა ვერ მოიძებნა.':'გამოქვეყნებული მასალა ჯერ არ არის.'));
+  const sections=[drafts,shelf];
+  const embedded=(api.legacyMaterials?.()||[]).filter(m=>!publishedRow(m.id)&&!rowFor(m.id));
+  if(embedded.length){
+   const built=node('details','gcCard gcShelfDetails');built.open=!!query||legacyOpen;built.ontoggle=()=>{legacyOpen=built.open};
+   built.append(node('summary','','ჩაშენებული მასალები ('+embedded.length+')'));
+   for(const m of embedded.filter(filtered))entry(built,{id:m.id,body:m},'builtin');
+   sections.push(built);
+  }
+  if(archive!==null){
+   const removed=archive.filter(r=>!publishedRow(r.id)).filter(r=>!r.id.startsWith('stream-'));
+   const history=node('details','gcCard gcShelfDetails');history.open=!!query||archiveOpen;history.ontoggle=()=>{archiveOpen=history.open};
+   history.append(node('summary','','წაშლილი მასალები ('+removed.length+')'));
+   for(const r of removed.filter(filtered)){
+    const card=node('article','gcManageItem');card.append(node('strong','gcManageTitle',[r.number? r.number+'.':'',r.title].filter(Boolean).join(' ')),node('p','gcManageMeta','v'+r.revision+' · '+dateLabel(r.updated_at)));
+    const actions=node('div','gcManageActions');card.append(actions);
+    button(actions,'აღდგენა',guarded(async()=>{if(!confirm('აღადგინო ეს ვერსია რედაქტორში? გამოქვეყნდება მხოლოდ შენი დადასტურების შემდეგ.'))return;const m=await archivedVersion(r.id,r.revision);const d=rowFor(r.id);if(d&&!confirm('არსებობს მონახაზი. გახსნა მისი ნაცვლად არქივის ვერსია?'))return;begin(m,d?.revision||0);}));
+    history.append(card);
+   }
+   sections.push(history);
+  }
+  shelfHost.replaceChildren(...sections);
  }
  function openImported(m,filename){
   config?.validateDestination?.(m);
@@ -217,8 +291,9 @@ function showAdmin(parent,api){
    const textarea=node('textarea','gcPaste');textarea.setAttribute('aria-label','.gefre JSON ტექსტი');textarea.placeholder='აქ ჩასვი .gefre ფაილის სრული ტექსტი';textarea.rows=5;paste.append(textarea);
    button(paste,'ტექსტის გახსნა',()=>{try{if(!alive())throw Error('საჭიროა ადმინისტრატორის ანგარიში.');openImported(parsePackage(textarea.value),'JSON');}catch(e){status(e.message,'error')}},'gcBtn');importBox.append(paste);root.append(importBox);
    button(root,'＋ ახალი მასალა',()=>begin(make(api.defaultPath?.()||undefined)),'gcBtn');
-   shelfHost=node('div','gcShelves');root.append(shelfHost);renderShelves();
-   root.append(node('p','gcMuted','არსებული სპეციალური გაკვეთილები და ილუსტრაციები უცვლელად რჩება. ახალი სტრუქტურირებული მასალა აქ იმართება.'));
+   const tools=node('div','gcManageTools'),search=node('input','gcManageSearch');search.type='search';search.placeholder='მასალის ძებნა';search.value=query;search.setAttribute('aria-label','მასალის ძებნა');search.oninput=()=>{query=search.value;renderShelves()};tools.append(search);
+   button(tools,'განახლება',guarded(async()=>{if(loading)await loading;if(!await refresh(true))throw Error(errorText);await loadDrafts();archive=await deletedRows();initialPending=false;renderShelves();status('მასალების სია განახლდა.');}));
+   root.append(tools);shelfHost=node('div','gcShelves');root.append(shelfHost);renderShelves();
    return;
   }
   const m=session.m;button(root,session.returnTo?'← მასალაზე დაბრუნება':'← მასალების სია',()=>{if(confirm('დაბრუნდე? შეუნახავი ცვლილებები დაიკარგება.')){const back=session.returnTo;reset();back?.();}});
@@ -226,14 +301,15 @@ function showAdmin(parent,api){
   if(session.preview){
    root.append(node('h3','',m.path.map(api.label||String).join(' › ')),node('h2','',m.title));if(m.layout)api.previewLegacy(m,root);else{renderMaterial(m,root);root.append(node('h3','','სტრიმში გამოჩნდება'));for(const b of m.blocks.filter(b=>b.stream))renderBlock(b,root);}
    button(root,'← რედაქტირება',()=>{session.preview=false;draw()});
-   button(root,'გამოქვეყნება',guarded(async()=>{if(!confirm('გამოაქვეყნო მასალა ყველა მომხმარებლისთვის?'))return;const revision=await saveDraft(m,session.revision);session.revision=revision;await publishDraft(m.id,revision);await loadDrafts();const back=session.returnTo;reset();if(back)back();else status('გამოქვეყნებულია.');}),'gcPrimary');
+   button(root,'გამოქვეყნება',guarded(async()=>{if(!confirm('გამოაქვეყნო მასალა ყველა მომხმარებლისთვის?'))return;const revision=await saveDraft(m,session.revision);session.revision=revision;await publishDraft(m.id,revision);await loadDrafts();archive=await deletedRows();const back=session.returnTo;reset();if(back)back();else status('გამოქვეყნებულია.');}),'gcPrimary');
    return;
   }
   if(api.renderInline&&!session.advanced&&m.layout!=='stream-excerpt-v1'&&(m.title||session.returnTo)){
    const actions=node('div','gcInlineActions');root.append(actions);
    const save=button(actions,'შენახვა',guarded(async()=>{session.m=validate(m);session.revision=await saveDraft(session.m,session.revision);await loadDrafts();draw();status('მონახაზი შენახულია.');}));
-   button(actions,'გამოქვეყნება',guarded(async()=>{if(!confirm('გამოაქვეყნო ცვლილებები ყველასთვის?'))return;session.m=validate(m);config?.validateDestination?.(session.m);session.revision=await saveDraft(session.m,session.revision);await publishDraft(session.m.id,session.revision);await loadDrafts();const back=session.returnTo;reset();if(back)back();else status('გამოქვეყნებულია.');}),'gcPrimary');
+   button(actions,'გამოქვეყნება',guarded(async()=>{if(!confirm('გამოაქვეყნო ცვლილებები ყველასთვის?'))return;session.m=validate(m);config?.validateDestination?.(session.m);session.revision=await saveDraft(session.m,session.revision);await publishDraft(session.m.id,session.revision);await loadDrafts();archive=await deletedRows();const back=session.returnTo;reset();if(back)back();else status('გამოქვეყნებულია.');}),'gcPrimary');
    if(!m.layout)button(actions,'სტრუქტურა',()=>{session.advanced=true;draw()});
+   button(actions,'ექსპორტი',()=>{try{download(m)}catch(e){status(e.message,'error')}});
    const preview=node('div','gcInlineMaterial');root.append(preview);
    api.renderInline(m,preview,readImage,(error)=>status(error,'error'));
    return;
@@ -292,13 +368,13 @@ function showAdmin(parent,api){
   button(actions,'შენახვა',guarded(async()=>{session.m=validate(m);session.revision=await saveDraft(session.m,session.revision);await loadDrafts();draw();status('მონახაზი შენახულია.');}));
   button(actions,'წინასწარი ნახვა',()=>{try{session.m=validate(m);config?.validateDestination?.(session.m);session.preview=true;draw()}catch(e){status(e.message,'error')}},'gcPrimary');
   button(actions,'ექსპორტი .gefre',()=>{try{download(m)}catch(e){status(e.message,'error')}});
-  if(session.revision)button(root,'მონახაზის წაშლა',guarded(async()=>{if(!confirm('წაიშალოს მონახაზი? გამოქვეყნებული მასალა უცვლელი დარჩება.'))return;const {data,error}=await db().from('gefre_material_drafts').delete().eq('id',m.id).eq('revision',session.revision).select('id');if(error||!data?.length)throw Error('მონახაზი ვერ წაიშალა; გადაამოწმე მიმდინარე ვერსია.');await loadDrafts();reset();status('მონახაზი წაიშალა.');}));
+  if(session.revision)button(root,'მონახაზის წაშლა',guarded(async()=>{if(!confirm('წაიშალოს მონახაზი? გამოქვეყნებული მასალა უცვლელი დარჩება.'))return;await deleteDraft(m.id,session.revision);reset();status('მონახაზი წაიშალა.');}));
   if(publishedRow(m.id))button(root,'ვერსიების ისტორია',guarded(async()=>{const {data,error}=await db().from('gefre_material_history').select('revision,body').eq('id',m.id).order('revision',{ascending:false});if(error)throw error;const box=node('div','gcCard');box.append(node('h3','','ადრინდელი ვერსიები'));for(const r of data||[])button(box,'v'+r.revision+' · '+r.body.title,()=>{if(confirm('აღადგინო ეს ვერსია მონახაზად?'))begin(validate(r.body),rowFor(m.id)?.revision||0)});if(!data?.length)box.append(node('p','gcMuted','წინა ვერსია ჯერ არ არსებობს.'));root.append(box);}));
  }
- draw();(async()=>{try{await refresh(true);if(!sameOwner())return;await loadDrafts();initialPending=false;if(alive()&&!session)renderShelves()}
+ draw();(async()=>{try{const ok=await refresh(true);if(!sameOwner())return;await loadDrafts();initialPending=false;if(alive()&&!session)renderShelves();if(!ok&&sameOwner())status(errorText,'error');archive=await deletedRows();if(alive()&&!session)renderShelves()}
  catch(e){initialPending=false;if(sameOwner()){if(!session)renderShelves();status('ბაზის შემოწმება ვერ დასრულდა: '+(e.message||e.details||'დაკვშირების შეცდომა')+'. ფაილის გახსნა მაინც შეგიძლია.','error')}}})();
 }
 function clearEditor(){activeEditor=null;draftRows=[];}
-global.GeFReContent={validate,make,slotId,renderMaterial,renderBlock,list,get,matching,connect,refresh,showAdmin,startEdit,clearEditor,importFile,parsePackage,excerpts,makeExcerpt,publishExcerpt,readImage,MAX,TYPES};
+global.GeFReContent={validate,make,slotId,renderMaterial,renderBlock,list,get,matching,connect,refresh,isLoaded:()=>loaded,showAdmin,startEdit,clearEditor,importFile,parsePackage,excerpts,makeExcerpt,publishExcerpt,readImage,MAX,TYPES};
 if(typeof module!=='undefined')module.exports=global.GeFReContent;
 })(typeof window!=='undefined'?window:globalThis);

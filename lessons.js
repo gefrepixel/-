@@ -1253,7 +1253,11 @@ function setsPublishedSections(){
  const imported=typeof window!=='undefined'?(window.GeFReContent?.matching?.([...nationalPath,'algebra-01'])||[]):[];
  const extra=imported.filter(m=>m.mode==='full'&&m.path?.length===4&&!m.layout&&setsFutureNumber(m.number)&&m.id==='national-algebra-01-full-'+m.number.replaceAll('.','-'))
   .map(m=>({number:m.number,title:m.title,short:m.title}));
- return [...setsTheorySubsections,...extra.sort((a,b)=>a.number.localeCompare(b.number,undefined,{numeric:true}))];
+ // After cloud content is known, do not show deleted imported slots as empty lessons.
+// Before loading completes, retain the original placeholders and saved position.
+ const ready=typeof window!=='undefined'&&window.GeFReContent?.isLoaded?.();
+ const base=setsTheorySubsections.filter(sub=>sub.render||!ready||imported.some(m=>m.id===setsSubId(sub)&&!m.layout));
+ return [...base,...extra.sort((a,b)=>a.number.localeCompare(b.number,undefined,{numeric:true}))];
 }
 function setsAllReaderSections(){return [...setsPublishedSections(),setsHistorySubsection]}
 const setsChapterTitle=n=>n===1?'I. სიმრავლე — სამყაროს აღქმიდან აბსტრაქციამდე':n===2?'II. სიმრავლეები მათემატიკაში':'თავი '+n;
@@ -3868,7 +3872,7 @@ function contentAdminAPI(){
  for(const l of lessons)put(pathOf(l));
  for(const t of nationalTopics)put([...nationalPath,t.id]);
  for(const m of window.GeFReContent.list())put(m.path);
- return {paths:()=>[...paths.values()],pathLabel:displayMaterialPath,label:p=>nationalById.get(p)?.title||labelOf(p),defaultPath:()=>['ზუსტი მეცნიერებები','მათემატიკა','ალგებრა'],legacyFields,previewLegacy,renderInline};
+ return {paths:()=>[...paths.values()],pathLabel:displayMaterialPath,label:p=>nationalById.get(p)?.title||labelOf(p),defaultPath:()=>['ზუსტი მეცნიერებები','მათემატიკა','ალგებრა'],legacyFields,previewLegacy,renderInline,legacyMaterials:()=>[...setsReaderSections.filter(s=>s.render).map(setsPatch),...lessons.flatMap(l=>l.slides.map((_,i)=>slidePatch(l,i)))]};
 }
 function openStructured(m,anchor=''){
  if(m.path[2]==='ეროვნულები'){

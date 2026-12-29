@@ -2719,3 +2719,16 @@ html[data-theme=dark]{
 #lobby .gcBlock[data-block^="cantor-definition-"]{border-inline-start:2px solid var(--academy-gold);padding:9px 13px;margin-block:10px;background:var(--surface)}
 #lobby .gcBlock[data-block="precise-definition"]{border-inline-start:3px solid var(--academy-gold);padding:14px 13px;background:var(--surface);border-radius:5px}
 #lobby .gcBlock[data-block="precise-definition"] p{font-weight:650;color:var(--text)}
+
+/* 1.10: material management, clear status and separate destructive actions. */
+#lobby .gcManageTools{display:flex;align-items:center;gap:8px;min-width:0}
+#lobby .gcManageSearch{flex:1;min-width:0;width:100%;height:44px;padding:9px 12px;box-sizing:border-box;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font:inherit;font-size:16px}
+#lobby .gcManageItem{display:grid;gap:8px;min-width:0;border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--surface);overflow-wrap:anywhere}
+#lobby .gcManageTitle{font-size:16px;line-height:1.45;color:var(--text)}
+#lobby .gcManageMeta{margin:0;font-size:12px;line-height:1.5;color:var(--muted)}
+#lobby .gcManageActions{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+#lobby .gcManageActions .gcBtn{min-height:42px;font-size:13px;padding:8px 11px}
+#lobby .gcManageActions .gcDanger{color:var(--negative,#d86d6d);border-color:var(--border);margin-left:auto}
+#lobby .gcShelfDetails>summary{cursor:pointer;font-weight:700;color:var(--gold-bright);padding:7px 0}
+#lobby .gcShelfDetails[open]>summary{margin-bottom:9px}
+#lobby .gcShelfDetails>.gcManageItem+.gcManageItem{margin-top:8px}
