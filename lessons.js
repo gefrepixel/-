@@ -1259,27 +1259,48 @@ function renderSetsTheory(material,scroller){
  material.append(root);
  const account=(typeof currentUser!=='undefined'&&currentUser?.id||'guest');
  const key='gefre.sets.full.reader.v2.'+account;
+ const positions=Object.create(null);
  let saved={subsection:'1.1',top:0};
+ const cleanTop=n=>Number.isFinite(n)?Math.max(0,Math.min(n,10000000)):0;
  try{
   const current=localStorage.getItem(key),value=JSON.parse(current||localStorage.getItem('gefre.sets.full.reader.v1.'+account));
-  if(value&&!current&&value.subsection==='1.2')value.top=0;
   if(value&&setsReaderSections.some(sub=>sub.number===value.subsection)){
-   saved={subsection:value.subsection,top:Number.isFinite(value.top)?Math.max(0,Math.min(value.top,10000000)):0};
+   saved={subsection:value.subsection,top:!current&&value.subsection==='1.2'?0:cleanTop(value.top)};
+   for(const sub of setsReaderSections){
+    const p=value.positions?.[sub.number];
+    if(p&&Number.isFinite(p.top))positions[sub.number]={top:cleanTop(p.top),relative:!!p.relative,...(Number.isInteger(p.anchor)&&p.anchor>=0&&Number.isFinite(p.offset)?{anchor:p.anchor,offset:Math.max(-10000000,Math.min(p.offset,10000000))}:{})};
+   }
+   if(!positions[saved.subsection])positions[saved.subsection]={top:saved.top,relative:false};
   }
  }catch{}
  const target=setsStreamTarget;setsStreamTarget=null;
- if(target&&setsReaderSections.some(sub=>sub.number===target.number))saved={subsection:target.number,top:0};
+ if(target&&setsReaderSections.some(sub=>sub.number===target.number))saved.subsection=target.number;
  const historyIndex=setsTheorySubsections.length;
  let activeIndex=setsReaderSections.findIndex(sub=>sub.number===saved.subsection),lastChapterIndex=activeIndex===historyIndex?1:activeIndex;
  let restoring=true,lastWritten='';
- const nav=document.createElement('nav');nav.className='snQuickNav';
- nav.setAttribute('aria-label','ქვეთემების სწრაფი ნავიგაცია');
- const prev=el(nav,'‹',()=>select(activeIndex-1),'snQuickArrow snQuickPrev');
- prev.type='button';prev.setAttribute('aria-label','წინა ქვეთემა');prev.setAttribute('aria-keyshortcuts','ArrowLeft');
- const rail=document.createElement('div');rail.className='snQuickRail';nav.append(rail);
- const next=el(nav,'›',()=>select(activeIndex+1),'snQuickArrow snQuickNext');
- next.type='button';next.setAttribute('aria-label','შემდეგი ქვეთემა');next.setAttribute('aria-keyshortcuts','ArrowRight');
+ const nav=document.createElement('div');nav.className='gfReaderTools snReaderTools';
+ const caption=document.createElement('span');caption.className='gfReaderLabel';caption.textContent='სრული თეორია';nav.append(caption);
+ const actions=document.createElement('div');actions.className='gfReaderActions';nav.append(actions);
+ const tocToggle=el(actions,'',()=>setDrawer(!drawerOpen),'gfReaderIcon gfTocToggle');
+ tocToggle.type='button';tocToggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h12M8 12h12M8 19h12M4 5h.01M4 12h.01M4 19h.01"/></svg>';
+ tocToggle.setAttribute('aria-label','სარჩევი');tocToggle.title='სარჩევი';tocToggle.setAttribute('aria-expanded','false');tocToggle.setAttribute('aria-controls','sets-theory-toc');
+ const drawer=document.createElement('aside');drawer.id='sets-theory-toc';drawer.className='gfTheoryDrawer';drawer.inert=true;drawer.setAttribute('aria-label','სარჩევი');drawer.setAttribute('aria-hidden','true');nav.append(drawer);
+ const drawerTitle=document.createElement('h3');drawerTitle.textContent='სარჩევი';drawer.append(drawerTitle);
+ const chapter=document.createElement('p');chapter.className='gfTocChapter';chapter.textContent='I. სიმრავლე — სამყაროს აღქმიდან აბსტრაქციამდე';drawer.append(chapter);
+ const rail=document.createElement('div');rail.className='gfTocList';drawer.append(rail);
+ let drawerOpen=false;
+ function setDrawer(open){
+  drawerOpen=open;drawer.classList.toggle('isOpen',open);drawer.inert=!open;drawer.setAttribute('aria-hidden',String(!open));tocToggle.setAttribute('aria-expanded',String(open));
+  if(open){
+   let available=scroller.getBoundingClientRect().bottom-nav.getBoundingClientRect().bottom;
+   if(available<260){scroller.scrollTop=Math.max(scroller.scrollTop,readerTop());available=scroller.getBoundingClientRect().bottom-nav.getBoundingClientRect().bottom}
+   drawer.style.maxHeight=Math.max(80,available-8)+'px';
+  }
+ }
+ function outsideDrawer(e){if(drawerOpen&&!nav.contains(e.target))setDrawer(false)}
+ function drawerKey(e){if(drawerOpen&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();setDrawer(false);tocToggle.focus()}}
  root.append(nav);
+ if(typeof placeTheoryFocus==='function')placeTheoryFocus(actions);
  const panel=document.createElement('section');panel.className='snReadingPanel';
  panel.id='sets-active-subsection';panel.setAttribute('aria-labelledby','sets-active-title');
  panel.setAttribute('role','region');root.append(panel);
@@ -1292,25 +1313,20 @@ function renderSetsTheory(material,scroller){
  root.append(footer);
  const chips=[],contentCache=new Map();
  setsTheorySubsections.forEach((sub,i)=>{
-  const chip=el(rail,sub.number+' '+sub.short,()=>select(i,true),'snQuickChip');
-  chip.type='button';chip.setAttribute('aria-label',sub.number+'. '+sub.title);
-  chip.setAttribute('aria-controls',panel.id);chips.push(chip);
+  const chip=el(rail,sub.number+'. '+sub.title,()=>{select(i,true);setDrawer(false)},'gfTocItem');
+  chip.type='button';chip.setAttribute('aria-controls',panel.id);chips.push(chip);
  });
+ const historyToc=el(rail,'სიმრავლეთა თეორიის ისტორია',()=>{select(historyIndex,true);setDrawer(false)},'gfTocItem gfTocHistory');historyToc.type='button';
  function syncNav(){
-  chips.forEach((chip,i)=>chip.setAttribute('aria-pressed',String(i===activeIndex)));
+  chips.forEach((chip,i)=>{chip.setAttribute('aria-current',i===activeIndex?'page':'false');chip.setAttribute('aria-pressed',String(i===activeIndex))});
   const history=activeIndex===historyIndex;
+  historyToc.setAttribute('aria-current',history?'page':'false');
   historyButton.textContent=history?'← ქვეთავებში დაბრუნება':'სიმრავლეთა თეორიის ისტორია';
   historyButton.setAttribute('aria-pressed',String(history));
-  prev.disabled=bottomPrev.disabled=history||activeIndex===0;
-  next.disabled=bottomNext.disabled=history||activeIndex===chips.length-1;
-  bottomPrev.textContent=prev.disabled?'← წინა ქვეთემა':'← '+setsTheorySubsections[activeIndex-1].number+' · წინა ქვეთემა';
-  bottomNext.textContent=next.disabled?'შემდეგი ქვეთემა →':'შემდეგი ქვეთემა · '+setsTheorySubsections[activeIndex+1].number+' →';
-  const chip=chips[activeIndex];if(!chip)return;
-  const left=Math.max(0,chip.offsetLeft-(rail.clientWidth-chip.offsetWidth)/2);
-  if(Number.isFinite(left)){
-   if(rail.scrollTo)rail.scrollTo({left,behavior:'auto'});
-   else rail.scrollLeft=left;
-  }
+  bottomPrev.disabled=history||activeIndex===0;
+  bottomNext.disabled=history||activeIndex===chips.length-1;
+  bottomPrev.textContent=bottomPrev.disabled?'← წინა ქვეთემა':'← '+setsTheorySubsections[activeIndex-1].number+' · წინა ქვეთემა';
+  bottomNext.textContent=bottomNext.disabled?'შემდეგი ქვეთემა →':'შემდეგი ქვეთემა · '+setsTheorySubsections[activeIndex+1].number+' →';
  }
  function draw(){
   const sub=setsReaderSections[activeIndex];
@@ -1335,27 +1351,65 @@ function renderSetsTheory(material,scroller){
   if(typeof window!=='undefined'&&(sub.render||imported))window.GeFReFeedback?.makeTrigger(panel,{key:setsSubId(sub),title:setsSubTitle(sub,imported?.title||sub.title),path:'მათემატიკა › ეროვნულები › სიმრავლეები'});
   syncNav();
  }
- function save(){
-  if(restoring||root.isConnected===false)return;
-  const top=Math.max(0,(Number(scroller?.scrollTop)||0)+(Number(scroller?._gefreReadingOffset)||0));
-  const value=JSON.stringify({subsection:setsReaderSections[activeIndex].number,top});
-  if(value===lastWritten)return;
-  try{localStorage.setItem(key,value);lastWritten=value}catch{}
- }
  function readerTop(){
   if(!scroller?.getBoundingClientRect||!root.getBoundingClientRect)return 0;
   return Math.max(0,scroller.scrollTop+root.getBoundingClientRect().top-scroller.getBoundingClientRect().top);
  }
+ const anchorNodes=()=>Array.from(panel.querySelectorAll?.('h2,h3,h4,p,figure,.gcBlock')||[]);
+ let restoreToken=0;
+ function cancelPendingRestore(){restoreToken++}
+ function position(){
+  const top=cleanTop(scroller?.scrollTop),start=readerTop();
+  if(top<start)return {top,relative:false};
+  const value={top:top-start,relative:true};
+  const visibleTop=(scroller.getBoundingClientRect?.().top||0)+(nav.offsetHeight||0);
+  let best=null;
+  anchorNodes().forEach((n,i)=>{const r=n.getBoundingClientRect();if(r.height>0&&r.top<=visibleTop+1&&(!best||r.top>=best.top))best={i,top:r.top}});
+  if(best){value.anchor=best.i;value.offset=visibleTop-best.top}
+  return value;
+ }
+ function scrollToPosition(p,fallback=0){
+  const token=++restoreToken;
+  if(!scroller)return;
+  const apply=()=>{
+   scroller.scrollTop=p?(p.relative?readerTop()+p.top:p.top):fallback;
+   if(p?.relative&&Number.isInteger(p.anchor)){
+    const node=anchorNodes()[p.anchor],r=node?.getBoundingClientRect();
+    if(r?.height>0)scroller.scrollTop+=r.top-scroller.getBoundingClientRect().top-(nav.offsetHeight||0)+p.offset;
+   }
+  };
+  apply();
+  // Image dimensions can arrive after the first layout, particularly after a restart.
+  // Reapply the same text anchor only until the learner starts interacting.
+  if(p?.relative&&p.top>0){
+   const images=Array.from(panel.querySelectorAll?.('img')||[]).filter(img=>!img.complete&&typeof img.decode==='function');
+   if(images.length){
+    for(const img of images)img.loading='eager';
+    Promise.allSettled(images.map(img=>img.decode())).then(()=>{
+     if(token!==restoreToken||root.isConnected===false||setsReaderSession!==session)return;
+     apply();save();
+    });
+   }
+  }
+ }
+ function save(){
+  if(restoring||root.isConnected===false)return;
+  const subsection=setsReaderSections[activeIndex].number;
+  positions[subsection]=position();
+  const top=cleanTop(scroller?.scrollTop+(Number(scroller?._gefreReadingOffset)||0));
+  const value=JSON.stringify({subsection,top,positions});
+  if(value===lastWritten)return;
+  try{localStorage.setItem(key,value);lastWritten=value}catch{}
+ }
  function select(i,historyAction=false){
-  if(!Number.isInteger(i)||i<0||i>=setsReaderSections.length||i===activeIndex)return;
+  if(restoring||!Number.isInteger(i)||i<0||i>=setsReaderSections.length||i===activeIndex)return;
   if(i===historyIndex&&!historyAction)return;
   if(activeIndex===historyIndex&&!historyAction&&i===historyIndex-1)return;
   if(activeIndex!==historyIndex)lastChapterIndex=activeIndex;
-  // Keep the shortcuts in view; reset only the reading position, not the whole page.
+  save();
   const destination=Math.min(Math.max(0,Number(scroller?.scrollTop)||0),readerTop());
-  restoring=true;
-  activeIndex=i;draw();
-  if(scroller)scroller.scrollTop=destination;
+  restoring=true;activeIndex=i;draw();
+  scrollToPosition(positions[setsReaderSections[i].number],destination);
   restoring=false;save();
  }
  // The scrollable shortcuts and vertical reading are independent. Only a clear
@@ -1387,7 +1441,7 @@ function renderSetsTheory(material,scroller){
  function keyboard(e){
   if(e.defaultPrevented||e.isComposing||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||
      (e.key!=='ArrowLeft'&&e.key!=='ArrowRight')||
-     setsReaderSession!==session||root.isConnected===false||restoring||activeIndex===historyIndex)return;
+     setsReaderSession!==session||root.isConnected===false||restoring||drawerOpen||activeIndex===historyIndex)return;
   if(typeof inMenu!=='undefined'&&!inMenu)return;
   if((typeof isAnyModalOpen==='function'&&isAnyModalOpen())||
      document.querySelector?.('dialog[open]')||
@@ -1397,18 +1451,25 @@ function renderSetsTheory(material,scroller){
   e.preventDefault();
   if(!e.repeat)select(activeIndex+(e.key==='ArrowRight'?1:-1));
  }
- const session={save,dispose(){
-  save();scroller?.removeEventListener?.('scroll',save);
+ const session={save,closeDrawer(){if(!drawerOpen)return false;setDrawer(false);return true},position,scrollToPosition,dispose(){
+  save();cancelPendingRestore();scroller?.removeEventListener?.('scroll',save);
+  for(const event of ['wheel','pointerdown','touchstart','keydown'])scroller?.removeEventListener?.(event,cancelPendingRestore);
   document.removeEventListener?.('keydown',keyboard);
+  document.removeEventListener?.('keydown',drawerKey,true);
+  document.removeEventListener?.('pointerdown',outsideDrawer,true);
  }};
  setsReaderSession=session;
  draw();
  document.addEventListener?.('keydown',keyboard);
+ document.addEventListener?.('keydown',drawerKey,true);
+ document.addEventListener?.('pointerdown',outsideDrawer,true);
  scroller?.addEventListener?.('scroll',save,{passive:true});
+ for(const event of ['wheel','pointerdown','touchstart','keydown'])scroller?.addEventListener?.(event,cancelPendingRestore,{passive:true});
  function restore(){
   if(setsReaderSession!==session||!restoring||root.isConnected===false)return;
   if(scroller){
-   scroller.scrollTop=saved.top;
+   scrollToPosition(positions[setsReaderSections[activeIndex].number]);
+   if(target?.anchor)cancelPendingRestore();
    if(target?.anchor&&contentCache.get(activeIndex)?.querySelectorAll){
     const found=Array.from(contentCache.get(activeIndex).querySelectorAll('[data-gc-anchor],[data-block]')).find(n=>n.getAttribute('data-gc-anchor')===target.anchor||n.dataset?.block===target.anchor);
     if(found)scroller.scrollTop+=found.getBoundingClientRect().top-scroller.getBoundingClientRect().top-nav.offsetHeight-8;
@@ -1531,6 +1592,9 @@ function nationalScreen(body,path){
    label(article,'h2',[m.number,m.title].filter(Boolean).join('. '),'nationalMaterialHeading');editMaterialButton(article,m,()=>openStructured(m));window.GeFReContent.renderMaterial(m,article);
    window.GeFReFeedback?.makeTrigger(article,feedbackMaterialRef(m));
   }
+  if(body===byId('homeBody')&&!material.querySelector('.setsReader')&&(blocks.length||remoteBlocks.length)){
+   localTheoryTools(material,selectedMode.title,mode==='full'?Array.from(material.querySelectorAll('.nationalMaterialHeading,.gcBlock h3')):[]);
+  }
   if(nationalStreamTarget&&nationalStreamTarget.topic===topic.id&&remoteBlocks.length){
    const dest=nationalStreamTarget;nationalStreamTarget=null;
    requestAnimationFrame(()=>{const article=Array.from(material.querySelectorAll('[data-material-id]')).find(n=>n.getAttribute('data-material-id')===dest.id);
@@ -1562,11 +1626,16 @@ function nationalScreen(body,path){
  label(head,'p','2026 წლის ერთიანი ეროვნული საგამოცდო პროგრამა','nationalSub');
  const input=document.createElement('input');input.type='search';input.placeholder='საკითხის მოძებნა';input.className='nationalSearch';input.setAttribute('aria-label','საგამოცდო საკითხის მოძებნა');head.append(input);
  const filters=document.createElement('nav');filters.className='nationalTabs nationalFilters';filters.setAttribute('aria-label','საგამოცდო პროგრამის მიმართულებები');head.append(filters);
- let groupId='';
+ const filterKey='gefre.national.catalogue.v1.'+ownerId();
+ let filterState={};
+ try{filterState=JSON.parse(localStorage.getItem(filterKey))||{}}catch{}
+ let groupId=nationalSyllabus.some(g=>g.id===filterState.group)?filterState.group:'';
+ input.value=typeof filterState.query==='string'?filterState.query:'';
  const groups=[{id:'',name:'ყველა'},...nationalSyllabus];
  const list=document.createElement('div');list.className='nationalList';body.append(list);
  const buttons=groups.map(group=>el(filters,group.name,()=>{groupId=group.id;drawList()},'nationalTab'));
  function drawList(){
+  try{localStorage.setItem(filterKey,JSON.stringify({group:groupId,query:input.value}))}catch{}
   buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(groups[i].id===groupId)));
   list.replaceChildren();
   const q=searchable(input.value);
@@ -1598,7 +1667,7 @@ function pathOf(l){
 function belongs(l,path){if(labMode(path))return labs.some(x=>x.id===l.id);if(isCourse(path))return powersCourse.ids.includes(l.id);const p=pathOf(l);return path.every((x,i)=>p[i]===x)}
 function leave(){
  if(!homeUI)return;
- resetTheoryFocus();closeNewFeed();closeSetsReader();navChanged();if(inMenu)menuTop=byId('homeBody').scrollTop;inMenu=false;lobby.hidden=true;byId('mainApp').removeAttribute('inert');
+ resetTheoryFocus();closeHomePosition();closeNewFeed();closeSetsReader();navChanged();if(inMenu)menuTop=byId('homeBody').scrollTop;inMenu=false;lobby.hidden=true;byId('mainApp').removeAttribute('inert');
 }
 function runPath(p){
  if(isNationalRoute(p))p=nationalPath.slice(0,2);
@@ -3798,7 +3867,7 @@ function renderStructuredMaterial(body,path){
  const h=document.createElement('h1');h.className='nationalTitle';h.textContent=[m.number,m.title].filter(Boolean).join('. ');body.append(h);editMaterialButton(body,m,()=>openStructured(m));
  const card=document.createElement('article');card.className='gcReading';body.append(card);window.GeFReContent.renderMaterial(m,card);
  window.GeFReFeedback?.makeTrigger(card,feedbackMaterialRef(m));
- enableTheoryFocus(body);
+ enableTheoryFocus(body);localTheoryTools(card,'სასწავლო მასალა');
  if(path[1])requestAnimationFrame(()=>{const target=Array.from(card.querySelectorAll('[data-block]')).find(n=>n.dataset.block===path[1]);if(target)body.scrollTop+=target.getBoundingClientRect().top-body.getBoundingClientRect().top-10;});
 }
 function legacySetsPosts(){
@@ -3872,7 +3941,7 @@ function renderNewFeed(body,saved,path){
  });
  feedAdminRole=!!isAdminUser;const resume=feedResume;feedResume=false;
  newFeedSession=window.GeFReStream.mount(body,posts,{scope:path,owner:currentUser?.id||'guest',saved,admin:isAdminUser,resume});
- enableTheoryFocus(body);
+ enableTheoryFocus(body);const feed=body.querySelector('.gcHorizontalFeed');if(feed)localTheoryTools(feed,saved?'შენახული':'სტრიმი');
 }
 function renderContentChange(){
  searchCache=new WeakMap();if(!homeUI)return;if(!inMenu){if(!preview&&!empty)render();return;}
@@ -3887,9 +3956,31 @@ function renderContentChange(){
 window.GeFReContent?.connect({client:()=>sbClient,admin:()=>isAdminUser,owner:()=>currentUser?.id,validateDestination,changed:renderContentChange});
 window.GeFReFeedback?.connect({client:()=>sbClient,admin:()=>isAdminUser,owner:()=>currentUser?.id,login:()=>{document.getElementById('trig')?.close?.();if(homeUI)showHome('profile');else authMenuBtn.click()},nav:()=>navChanged()});
 
+// Local positions for catalogues and ordinary theory pages; sets has its own per-section store.
+let homePositionSession=null;
+function closeHomePosition(){if(homePositionSession){homePositionSession.dispose();homePositionSession=null}}
+function installHomePosition(body,next,path,query=''){
+ if(!['main','material','course'].includes(next)||body.querySelector('.setsReader'))return;
+ const key='gefre.home.positions.v1.'+ownerId();
+ const id=JSON.stringify([next,next==='material'?path.slice(0,1):path,query]);
+ let data={};
+ try{const v=JSON.parse(localStorage.getItem(key));if(v&&typeof v==='object'&&!Array.isArray(v))data=v}catch{}
+ let written=-1;
+ function save(){
+  const top=Math.max(0,Math.min(10000000,(Number(body.scrollTop)||0)+(Number(body._gefreReadingOffset)||0)));
+  if(top===written)return;written=top;data[id]={top,time:Date.now()};
+  const ordered=Object.entries(data).sort((a,b)=>(b[1]?.time||0)-(a[1]?.time||0)).slice(0,200);
+  try{localStorage.setItem(key,JSON.stringify(Object.fromEntries(ordered)))}catch{}
+ }
+ const old=data[id]?.top;
+ // A link to a specific block has priority over the automatic bookmark.
+ if(Number.isFinite(old)&&!(next==='material'&&path[1])&&!nationalStreamTarget)body.scrollTop=Math.max(0,old);
+ body.addEventListener('scroll',save,{passive:true});
+ homePositionSession={save,dispose(){save();body.removeEventListener('scroll',save)}};
+}
 function showHome(next='main',path=[]){
  if(!homeUI)return;
- resetTheoryFocus();closeNewFeed();closeSetsReader();navChanged();streamTopicReader=false;
+ resetTheoryFocus();closeHomePosition();closeNewFeed();closeSetsReader();navChanged();streamTopicReader=false;
  inMenu=true;route=path;screen=next;scopePath=[];trail=[];panel.close();
  byId('mainApp').setAttribute('inert','');lobby.hidden=false;
  const body=byId('homeBody');body.replaceChildren();body.scrollTop=0;
@@ -3999,7 +4090,8 @@ function showHome(next='main',path=[]){
   for(const m of materials.filter(m=>m.path.length===path.length))item(m.title,'სასწავლო მასალა',()=>openStructured(m));
   if(path.length===2&&labelOf(path[1])==='მათემატიკა')item('მათემატიკის სტრიმი','შერჩეული ამონარიდები',()=>window.GeFReStream?openNewFeed(path):runPath(path));
  }
- search.oninput=()=>{byId('backHome').hidden=!search.value&&!path.length&&next==='main';draw();navChanged()};draw();
+ const redraw=()=>{closeHomePosition();draw();installHomePosition(body,next,path,search.value)};
+ search.oninput=()=>{byId('backHome').hidden=!search.value&&!path.length&&next==='main';redraw();navChanged()};redraw();
 }
 // 1.5 — Vertical reading mode. This is a view state, never a change to material.
 let theoryFocusActive=false,theoryFocusClosing=false,theoryFocusStart=null,legacyFocusActive=false;
@@ -4009,6 +4101,28 @@ function syncTheoryFocusButton(){
  const text=theoryFocusActive?'ჩვეულებრივ ხედზე დაბრუნება':'გაშლილი კითხვა';
  b.title=text;b.setAttribute('aria-label',text);b.setAttribute('aria-pressed',String(theoryFocusActive));
  const icon=b.querySelector?.('path');if(icon)icon.setAttribute('d',theoryFocusActive?theoryFocusPaths.collapse:theoryFocusPaths.expand);
+}
+function placeTheoryFocus(actions){
+ const b=byId('theoryFocusToggle');if(b&&actions&&byId('homeBody')?.contains?.(actions)){actions.append(b);b.hidden=false;syncTheoryFocusButton()}
+}
+function localTheoryTools(parent,label,headings=[]){
+ const bar=document.createElement('div');bar.className='gfReaderTools gfLocalReaderTools';
+ const name=document.createElement('span');name.className='gfReaderLabel';name.textContent=label;bar.append(name);
+ const actions=document.createElement('div');actions.className='gfReaderActions';bar.append(actions);
+ parent.prepend(bar);
+ if(headings.length){
+  const toc=el(actions,'',()=>toggle(!open),'gfReaderIcon gfTocToggle');toc.type='button';toc.title='სარჩევი';toc.setAttribute('aria-label','სარჩევი');toc.setAttribute('aria-expanded','false');
+  toc.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h12M8 12h12M8 19h12M4 5h.01M4 12h.01M4 19h.01"/></svg>';
+  const drawer=document.createElement('aside');drawer.className='gfTheoryDrawer';drawer.inert=true;drawer.setAttribute('aria-label','სარჩევი');bar.append(drawer);
+  const heading=document.createElement('h3');heading.textContent='სარჩევი';drawer.append(heading);
+  let open=false;
+  function toggle(value){open=value;drawer.classList.toggle('isOpen',value);drawer.inert=!value;toc.setAttribute('aria-expanded',String(value));if(value)drawer.style.maxHeight=Math.max(80,byId('homeBody').getBoundingClientRect().bottom-bar.getBoundingClientRect().bottom-8)+'px'}
+  for(const h of headings)el(drawer,h.textContent,()=>{toggle(false);const body=byId('homeBody');body.scrollTop+=h.getBoundingClientRect().top-body.getBoundingClientRect().top-bar.offsetHeight-8},'gfTocItem');
+  bar._closeToc=()=>{if(!open)return false;toggle(false);toc.focus();return true};
+  bar.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){e.preventDefault();e.stopPropagation();bar._closeToc()}});
+ }
+ placeTheoryFocus(actions);
+ return bar;
 }
 function enableTheoryFocus(body){
  // Only the visible reading view, not a catalog or a detached preview.
@@ -4027,6 +4141,20 @@ function setTheoryFocus(active,notify=true){
  const anchor=theoryFocusAnchor(body);
  if(active&&(b.hidden||!anchor))return;
  const oldTop=body.scrollTop,oldStart=anchor?theoryFocusTop(body,anchor):0;
+ const localBar=body.querySelector('.gfReaderTools');
+ if(localBar&&setsReaderSession){
+  const before=setsReaderSession.position();
+  if(active)theoryFocusStart={top:oldTop,chapter:body.querySelector('.snReadingTitle')?.textContent||'',beforeContent:!before.relative};
+  theoryFocusActive=active;lobby.classList.toggle('theoryFocused',active);
+  body._gefreReadingOffset=0;
+  if(active&&!before.relative)body.scrollTop=0;
+  else if(!active&&oldTop===0&&theoryFocusStart?.beforeContent&&theoryFocusStart.chapter===body.querySelector('.snReadingTitle')?.textContent)body.scrollTop=theoryFocusStart.top;
+  else setsReaderSession.scrollToPosition(before);
+  if(!active)theoryFocusStart=null;
+  syncTheoryFocusButton();setsReaderSession.save();
+  if(notify){if(!active&&history.state?.gefre19?.overlay)theoryFocusClosing=true;navChanged()}
+  return;
+ }
  const rail=body.querySelector('.snQuickNav')||body.querySelector('.gcStreamNav');
  const oldRail=active&&rail&&rail.getBoundingClientRect().top<=body.getBoundingClientRect().top+1?rail.offsetHeight:0;
  const chapter=body.querySelector('.gcPost')?.dataset?.post||body.querySelector('.snReadingTitle')?.textContent||'';
@@ -4072,7 +4200,7 @@ function setLegacyFocus(active,notify=true){
 function resetTheoryFocus(){
  if(legacyFocusActive)setLegacyFocus(false,false);
  if(theoryFocusActive)setTheoryFocus(false,false);
- const b=byId('theoryFocusToggle');if(b)b.hidden=true;
+ const b=byId('theoryFocusToggle');if(b){b.hidden=true;const header=lobby.querySelector?.(':scope > header');if(header&&b.parentElement!==header)header.append(b)}
  theoryFocusClosing=false;
 }
 
@@ -4131,7 +4259,7 @@ function restoreNav(v){
    showHome(v?.view||'main',v?.route||[]);
    const input=byId('lookup');
    if(v?.q){input.value=v.q;input.oninput()}
-   byId('homeBody').scrollTop=v?.top||0;
+   if(!homePositionSession&&!setsReaderSession&&!newFeedSession)byId('homeBody').scrollTop=v?.top||0;
    const rail=lobby.querySelector('.recent');if(rail)rail.scrollLeft=v?.rail||0;
   }else{
    leave();streamTopicReader=v.view==='legacyTopic';reading=null;cat=v.cat;sub=v.sub;scopePath=v.path||[];
@@ -4208,7 +4336,7 @@ function initMenu(){
  if(legacyToggle)legacyToggle.onclick=()=>{if(!theoryFocusClosing)setLegacyFocus(!legacyFocusActive)};
  const focusToggle=byId('theoryFocusToggle');
  if(focusToggle)focusToggle.onclick=()=>{if(!theoryFocusClosing)setTheoryFocus(!theoryFocusActive)};
- lobby.addEventListener('keydown',e=>{if(e.key==='Escape'){if(theoryFocusActive){e.preventDefault();setTheoryFocus(false)}else byId('backHome').click()}});
+ lobby.addEventListener('keydown',e=>{if(e.key==='Escape'){if(setsReaderSession?.closeDrawer()||byId('homeBody').querySelector('.gfLocalReaderTools')?._closeToc?.()){e.preventDefault();return}if(theoryFocusActive){e.preventDefault();setTheoryFocus(false)}else byId('backHome').click()}});
  // Escape also works after a touch scroll, when the button no longer has keyboard focus.
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(theoryFocusActive||legacyFocusActive)&&!e.defaultPrevented&&!isAnyModalOpen()&&!panel.open&&!$('zoom').open&&!window.GeFReFeedback?.opened){e.preventDefault();if(legacyFocusActive)setLegacyFocus(false);else setTheoryFocus(false)}});
  byId('homeLogo').onclick=()=>showHome();
@@ -5268,7 +5396,7 @@ window.feed={refresh(){
 document.getElementById('myStudy').onclick=dashboard;
 window.addEventListener?.('hashchange',followLink);
 window.addEventListener?.('online',()=>{synchronize();catalog();window.GeFReContent?.refresh(true)});
-window.addEventListener?.('pagehide',()=>{newFeedSession?.save();setsReaderSession?.save();if(currentUser&&cloud){store(false);synchronize()}});
+window.addEventListener?.('pagehide',()=>{newFeedSession?.save();setsReaderSession?.save();homePositionSession?.save();if(currentUser&&cloud){store(false);synchronize()}});
 if(homeUI){
  const actions=byId('creatorActions');
  if(actions){

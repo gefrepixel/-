@@ -2665,3 +2665,51 @@ html[data-theme=dark]{
 #trig header .trigFocusToggle svg{max-width:none;margin:0}
 #trig.trigFocused header{justify-content:flex-end;padding-block:calc(4px + env(safe-area-inset-top)) 4px;border-bottom:0}
 #trig.trigFocused header>:not(.trigFocusToggle),#trig.trigFocused :is(.thTabs,.thBottom,.gfTrigger,.teBar){display:none!important}
+
+/* 1.8 — reader-local tools, right-side contents drawer and persistent bookmarks. */
+#lobby .gfReaderTools{
+ position:sticky;top:0;z-index:12;display:flex;align-items:center;justify-content:space-between;
+ gap:10px;min-width:0;min-height:48px;padding:2px 0;background:var(--bg);
+ border-block:1px solid var(--border);overscroll-behavior:contain;
+}
+#lobby .gfReaderLabel{min-width:0;color:var(--gold-bright);font-size:13px;font-weight:650}
+#lobby .gfReaderActions{display:flex;align-items:center;gap:4px;flex:none}
+#lobby .gfReaderTools :is(.gfReaderIcon,#theoryFocusToggle){
+ display:grid;place-items:center;flex:none;width:44px;height:44px;min-width:44px;
+ border:1px solid transparent;border-radius:6px;background:transparent;color:var(--gold-bright);padding:0;
+}
+#lobby .gfReaderTools :is(.gfReaderIcon,#theoryFocusToggle) svg{
+ width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;
+}
+#lobby .gfReaderTools :is(.gfReaderIcon,#theoryFocusToggle):is(:hover,[aria-expanded=true],[aria-pressed=true]){
+ border-color:var(--border);background:var(--academy-selected)
+}
+#lobby .gfReaderTools button:focus-visible{outline:2px solid var(--gold-bright);outline-offset:-2px}
+#lobby .gfTheoryDrawer{
+ position:absolute;top:100%;right:0;width:min(345px,100%);max-height:min(62dvh,540px);
+ background:var(--surface);border:1px solid var(--border);border-top:0;border-radius:0 0 9px 9px;
+ padding:18px 15px;box-shadow:-8px 14px 28px #0005;
+ overflow:auto;overscroll-behavior:contain;visibility:hidden;pointer-events:none;opacity:0;
+ transform:translateX(24px);transition:transform .22s ease,opacity .22s ease,visibility .22s;
+}
+#lobby .gfTheoryDrawer.isOpen{visibility:visible;pointer-events:auto;opacity:1;transform:translateX(0)}
+#lobby .gfTheoryDrawer h3{font:700 19px/1.5 var(--academy-heading);color:var(--gold-bright);margin:0 0 12px}
+#lobby .gfTocChapter{font-size:13px;line-height:1.6;color:var(--muted);margin:0 0 8px}
+#lobby .gfTocItem{
+ display:block;width:100%;min-height:44px;text-align:start;line-height:1.6;white-space:normal;
+ background:transparent;color:var(--text);border:0;border-bottom:1px solid var(--border);padding:10px 9px;font-size:13px;
+}
+#lobby .gfTocItem[aria-current=page]{color:var(--gold-bright);background:var(--academy-selected);box-shadow:inset 2px 0 var(--academy-gold)}
+#lobby .gfTocItem:hover{background:var(--academy-selected)}
+#lobby .gfTocHistory{margin-top:9px;color:var(--muted)}
+#lobby.theoryFocused:has(.gfReaderTools)>header{display:none!important}
+#lobby.theoryFocused .snReaderTools{margin-bottom:8px}
+#lobby.theoryFocused .gfReaderTools{display:flex!important}
+#lobby.theoryFocused #homeBody:has(.gfReaderTools){padding-top:0}
+#lobby .gcHorizontalFeed>.gfReaderTools{margin-bottom:8px}
+#lobby .nationalMaterial>.gfReaderTools,#lobby .gcReading>.gfReaderTools{margin-bottom:12px}
+#lobby .setsReader{overflow:visible}
+@media(prefers-reduced-motion:reduce){#lobby .gfTheoryDrawer{transition:none}}
+#lobby .gfTheoryDrawer{transform:translateX(100%)}
+#lobby .gfTheoryDrawer.isOpen{transform:translateX(0)}
+#lobby #homeBody:has(.gfReaderTools){overflow-x:hidden}
