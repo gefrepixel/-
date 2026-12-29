@@ -1246,6 +1246,18 @@ const setsSubTitle=(sub,title=sub.title)=>(sub.number==='history'?'':sub.number+
 const setsAnchorPrefix=sub=>sub.anchorPrefix||'sets-'+sub.number;
 const setsSourceKey=sub=>sub.sourceKey||'sets:'+sub.number;
 const setsSubForPatch=m=>setsReaderSections.find(sub=>sub.render&&setsSubId(sub)===m.id);
+// Subsequent chapters are discovered from published .gefre materials.
+// Keep legacy 1.1–1.5 slots, IDs and sources unchanged.
+const setsFutureNumber=n=>typeof n==='string'&&/^[1-9]\d{0,2}\.[1-9]\d{0,2}$/.test(n)&&Number(n.split('.')[0])>=2;
+function setsPublishedSections(){
+ const imported=typeof window!=='undefined'?(window.GeFReContent?.matching?.([...nationalPath,'algebra-01'])||[]):[];
+ const extra=imported.filter(m=>m.mode==='full'&&m.path?.length===4&&!m.layout&&setsFutureNumber(m.number)&&m.id==='national-algebra-01-full-'+m.number.replaceAll('.','-'))
+  .map(m=>({number:m.number,title:m.title,short:m.title}));
+ return [...setsTheorySubsections,...extra.sort((a,b)=>a.number.localeCompare(b.number,undefined,{numeric:true}))];
+}
+function setsAllReaderSections(){return [...setsPublishedSections(),setsHistorySubsection]}
+const setsChapterTitle=n=>n===1?'I. სიმრავლე — სამყაროს აღქმიდან აბსტრაქციამდე':n===2?'II. სიმრავლეები მათემატიკაში':'თავი '+n;
+
 
 // Reading position is local to this device and account. No database changes.
 let setsReaderSession=null,setsStreamTarget=null;
@@ -1254,29 +1266,31 @@ function closeSetsReader(){
 }
 function renderSetsTheory(material,scroller){
  closeSetsReader();
+ const theorySubsections=setsPublishedSections(),readerSections=[...theorySubsections,setsHistorySubsection];
  const root=document.createElement('section');
- root.className='setsReader';root.setAttribute('aria-label','I. სიმრავლე — სამყაროს აღქმიდან აბსტრაქციამდე');
+ root.className='setsReader';root.setAttribute('aria-label','სიმრავლეები — სრული თეორია');
  material.append(root);
  const account=(typeof currentUser!=='undefined'&&currentUser?.id||'guest');
  const key='gefre.sets.full.reader.v2.'+account;
  const positions=Object.create(null);
- let saved={subsection:'1.1',top:0};
+ let saved={subsection:'1.1',top:0},waitingForChapter=false;
  const cleanTop=n=>Number.isFinite(n)?Math.max(0,Math.min(n,10000000)):0;
  try{
   const current=localStorage.getItem(key),value=JSON.parse(current||localStorage.getItem('gefre.sets.full.reader.v1.'+account));
-  if(value&&setsReaderSections.some(sub=>sub.number===value.subsection)){
+  if(value&&(readerSections.some(sub=>sub.number===value.subsection)||setsFutureNumber(value.subsection))){
    saved={subsection:value.subsection,top:!current&&value.subsection==='1.2'?0:cleanTop(value.top)};
-   for(const sub of setsReaderSections){
-    const p=value.positions?.[sub.number];
-    if(p&&Number.isFinite(p.top))positions[sub.number]={top:cleanTop(p.top),relative:!!p.relative,...(Number.isInteger(p.anchor)&&p.anchor>=0&&Number.isFinite(p.offset)?{anchor:p.anchor,offset:Math.max(-10000000,Math.min(p.offset,10000000))}:{})};
+   for(const n of Object.keys(value.positions||{}).filter(n=>readerSections.some(sub=>sub.number===n)||setsFutureNumber(n))){
+    const p=value.positions?.[n];
+    if(p&&Number.isFinite(p.top))positions[n]={top:cleanTop(p.top),relative:!!p.relative,...(Number.isInteger(p.anchor)&&p.anchor>=0&&Number.isFinite(p.offset)?{anchor:p.anchor,offset:Math.max(-10000000,Math.min(p.offset,10000000))}:{})};
    }
    if(!positions[saved.subsection])positions[saved.subsection]={top:saved.top,relative:false};
+   if(!readerSections.some(sub=>sub.number===saved.subsection)){waitingForChapter=true;saved={subsection:'1.1',top:0}}
   }
  }catch{}
  const target=setsStreamTarget;setsStreamTarget=null;
- if(target&&setsReaderSections.some(sub=>sub.number===target.number))saved.subsection=target.number;
- const historyIndex=setsTheorySubsections.length;
- let activeIndex=setsReaderSections.findIndex(sub=>sub.number===saved.subsection),lastChapterIndex=activeIndex===historyIndex?1:activeIndex;
+ if(target&&readerSections.some(sub=>sub.number===target.number)){saved.subsection=target.number;waitingForChapter=false;}
+ const historyIndex=theorySubsections.length;
+ let activeIndex=readerSections.findIndex(sub=>sub.number===saved.subsection),lastChapterIndex=activeIndex===historyIndex?1:activeIndex;
  let restoring=true,lastWritten='';
  const nav=document.createElement('div');nav.className='gfReaderTools snReaderTools';
  const caption=document.createElement('span');caption.className='gfReaderLabel';caption.textContent='სრული თეორია';nav.append(caption);
@@ -1286,7 +1300,6 @@ function renderSetsTheory(material,scroller){
  tocToggle.setAttribute('aria-label','სარჩევი');tocToggle.title='სარჩევი';tocToggle.setAttribute('aria-expanded','false');tocToggle.setAttribute('aria-controls','sets-theory-toc');
  const drawer=document.createElement('aside');drawer.id='sets-theory-toc';drawer.className='gfTheoryDrawer';drawer.inert=true;drawer.setAttribute('aria-label','სარჩევი');drawer.setAttribute('aria-hidden','true');nav.append(drawer);
  const drawerTitle=document.createElement('h3');drawerTitle.textContent='სარჩევი';drawer.append(drawerTitle);
- const chapter=document.createElement('p');chapter.className='gfTocChapter';chapter.textContent='I. სიმრავლე — სამყაროს აღქმიდან აბსტრაქციამდე';drawer.append(chapter);
  const rail=document.createElement('div');rail.className='gfTocList';drawer.append(rail);
  let drawerOpen=false;
  function setDrawer(open){
@@ -1312,7 +1325,10 @@ function renderSetsTheory(material,scroller){
  const historyButton=el(footer,'სიმრავლეთა თეორიის ისტორია',()=>select(activeIndex===historyIndex?lastChapterIndex:historyIndex,true),'snReadingPage snHistoryLink');historyButton.type='button';
  root.append(footer);
  const chips=[],contentCache=new Map();
- setsTheorySubsections.forEach((sub,i)=>{
+ let previousChapter=0;
+ theorySubsections.forEach((sub,i)=>{
+  const chap=Number(sub.number.split('.')[0]);
+  if(chap!==previousChapter){const heading=document.createElement('p');heading.className='gfTocChapter';heading.textContent=setsChapterTitle(chap);rail.append(heading);previousChapter=chap;}
   const chip=el(rail,sub.number+'. '+sub.title,()=>{select(i,true);setDrawer(false)},'gfTocItem');
   chip.type='button';chip.setAttribute('aria-controls',panel.id);chips.push(chip);
  });
@@ -1325,11 +1341,11 @@ function renderSetsTheory(material,scroller){
   historyButton.setAttribute('aria-pressed',String(history));
   bottomPrev.disabled=history||activeIndex===0;
   bottomNext.disabled=history||activeIndex===chips.length-1;
-  bottomPrev.textContent=bottomPrev.disabled?'← წინა ქვეთემა':'← '+setsTheorySubsections[activeIndex-1].number+' · წინა ქვეთემა';
-  bottomNext.textContent=bottomNext.disabled?'შემდეგი ქვეთემა →':'შემდეგი ქვეთემა · '+setsTheorySubsections[activeIndex+1].number+' →';
+  bottomPrev.textContent=bottomPrev.disabled?'← წინა ქვეთემა':'← '+theorySubsections[activeIndex-1].number+' · წინა ქვეთემა';
+  bottomNext.textContent=bottomNext.disabled?'შემდეგი ქვეთემა →':'შემდეგი ქვეთემა · '+theorySubsections[activeIndex+1].number+' →';
  }
  function draw(){
-  const sub=setsReaderSections[activeIndex];
+  const sub=readerSections[activeIndex];
   const imported=typeof window!=='undefined'&&window.GeFReContent?.get(setsSubId(sub));
   let content=contentCache.get(activeIndex);
   if(!content){
@@ -1393,8 +1409,8 @@ function renderSetsTheory(material,scroller){
   }
  }
  function save(){
-  if(restoring||root.isConnected===false)return;
-  const subsection=setsReaderSections[activeIndex].number;
+  if(restoring||waitingForChapter||root.isConnected===false)return;
+  const subsection=readerSections[activeIndex].number;
   positions[subsection]=position();
   const top=cleanTop(scroller?.scrollTop+(Number(scroller?._gefreReadingOffset)||0));
   const value=JSON.stringify({subsection,top,positions});
@@ -1402,14 +1418,14 @@ function renderSetsTheory(material,scroller){
   try{localStorage.setItem(key,value);lastWritten=value}catch{}
  }
  function select(i,historyAction=false){
-  if(restoring||!Number.isInteger(i)||i<0||i>=setsReaderSections.length||i===activeIndex)return;
+  if(restoring||!Number.isInteger(i)||i<0||i>=readerSections.length||i===activeIndex)return;
   if(i===historyIndex&&!historyAction)return;
   if(activeIndex===historyIndex&&!historyAction&&i===historyIndex-1)return;
   if(activeIndex!==historyIndex)lastChapterIndex=activeIndex;
-  save();
+  waitingForChapter=false;save();
   const destination=Math.min(Math.max(0,Number(scroller?.scrollTop)||0),readerTop());
   restoring=true;activeIndex=i;draw();
-  scrollToPosition(positions[setsReaderSections[i].number],destination);
+  scrollToPosition(positions[readerSections[i].number],destination);
   restoring=false;save();
  }
  // The scrollable shortcuts and vertical reading are independent. Only a clear
@@ -1468,7 +1484,7 @@ function renderSetsTheory(material,scroller){
  function restore(){
   if(setsReaderSession!==session||!restoring||root.isConnected===false)return;
   if(scroller){
-   scrollToPosition(positions[setsReaderSections[activeIndex].number]);
+   scrollToPosition(positions[readerSections[activeIndex].number]);
    if(target?.anchor)cancelPendingRestore();
    if(target?.anchor&&contentCache.get(activeIndex)?.querySelectorAll){
     const found=Array.from(contentCache.get(activeIndex).querySelectorAll('[data-gc-anchor],[data-block]')).find(n=>n.getAttribute('data-gc-anchor')===target.anchor||n.dataset?.block===target.anchor);
@@ -1503,7 +1519,7 @@ const academyCourses=[{
  legacyVisit:()=>{
   const owner=ownerId();
   const old=JSON.parse(localStorage.getItem('gefre.sets.full.reader.v2.'+owner)||localStorage.getItem('gefre.sets.full.reader.v1.'+owner));
-  return old&&setsReaderSections.some(sub=>sub.number===old.subsection)?{path:[...nationalPath,'algebra-01','mode:full'],time:0}:null;
+  return old&&(setsAllReaderSections().some(sub=>sub.number===old.subsection)||setsFutureNumber(old.subsection))?{path:[...nationalPath,'algebra-01','mode:full'],time:0}:null;
  }
 }];
 function academyCourseVisit(course){
@@ -3838,7 +3854,7 @@ function validateDestination(m){
  if(path[2]==='ეროვნულები'){
   if(!nationalById.has(path[3]))throw Error('ასეთი საგამოცდო საკითხი არ არსებობს.');
   if(path[3]==='algebra-01'&&m.mode==='full'){
-   if(!['1.3','1.4','1.5'].includes(m.number))throw Error('არსებული 1.1 და 1.2 უცვლელად რჩება. აირჩიე 1.3, 1.4 ან 1.5.');
+   if(!['1.3','1.4','1.5'].includes(m.number)&&!setsFutureNumber(m.number))throw Error('არსებული 1.1 და 1.2 უცვლელად რჩება. აირჩიე 1.3–1.5 ან შემდეგი თავის ქვეთავი (მაგ. 2.1).');
   }
  }else{
   if(!fields.some(f=>f[0]===path[0])&&!lessons.some(l=>pathOf(l)[0]===path[0]))throw Error('აირჩიე არსებული მიმართულება.');

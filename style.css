@@ -2713,3 +2713,9 @@ html[data-theme=dark]{
 #lobby .gfTheoryDrawer{transform:translateX(100%)}
 #lobby .gfTheoryDrawer.isOpen{transform:translateX(0)}
 #lobby #homeBody:has(.gfReaderTools){overflow-x:hidden}
+
+/* 1.9 — chapter groups in the dynamic contents and readable highlighted definitions. */
+#lobby .gfTocList>.gfTocChapter:not(:first-child){margin-top:16px;padding-top:12px;border-top:1px solid var(--border)}
+#lobby .gcBlock[data-block^="cantor-definition-"]{border-inline-start:2px solid var(--academy-gold);padding:9px 13px;margin-block:10px;background:var(--surface)}
+#lobby .gcBlock[data-block="precise-definition"]{border-inline-start:3px solid var(--academy-gold);padding:14px 13px;background:var(--surface);border-radius:5px}
+#lobby .gcBlock[data-block="precise-definition"] p{font-weight:650;color:var(--text)}
