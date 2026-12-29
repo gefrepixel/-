@@ -1275,10 +1275,10 @@ function renderSetsTheory(material,scroller){
  const nav=document.createElement('nav');nav.className='snQuickNav';
  nav.setAttribute('aria-label','ქვეთემების სწრაფი ნავიგაცია');
  const prev=el(nav,'‹',()=>select(activeIndex-1),'snQuickArrow snQuickPrev');
- prev.type='button';prev.setAttribute('aria-label','წინა ქვეთემა');
+ prev.type='button';prev.setAttribute('aria-label','წინა ქვეთემა');prev.setAttribute('aria-keyshortcuts','ArrowLeft');
  const rail=document.createElement('div');rail.className='snQuickRail';nav.append(rail);
  const next=el(nav,'›',()=>select(activeIndex+1),'snQuickArrow snQuickNext');
- next.type='button';next.setAttribute('aria-label','შემდეგი ქვეთემა');
+ next.type='button';next.setAttribute('aria-label','შემდეგი ქვეთემა');next.setAttribute('aria-keyshortcuts','ArrowRight');
  root.append(nav);
  const panel=document.createElement('section');panel.className='snReadingPanel';
  panel.id='sets-active-subsection';panel.setAttribute('aria-labelledby','sets-active-title');
@@ -1382,11 +1382,28 @@ function renderSetsTheory(material,scroller){
   if(Math.abs(dx)<75||Math.abs(dx)<2*Math.abs(dy))return;
   select(activeIndex+(dx<0?1:-1));
  },{passive:true});
+ // A document-level shortcut works even while the reader has no focused control.
+ // Keep native arrows for scrolling, field editing, diagrams and open dialogs.
+ function keyboard(e){
+  if(e.defaultPrevented||e.isComposing||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||
+     (e.key!=='ArrowLeft'&&e.key!=='ArrowRight')||
+     setsReaderSession!==session||root.isConnected===false||restoring||activeIndex===historyIndex)return;
+  if(typeof inMenu!=='undefined'&&!inMenu)return;
+  if((typeof isAnyModalOpen==='function'&&isAnyModalOpen())||
+     document.querySelector?.('dialog[open]')||
+     (typeof window!=='undefined'&&window.GeFReFeedback?.opened))return;
+  if(e.target?.isContentEditable||e.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="textbox"],[role="slider"],[role="spinbutton"],[role="combobox"],[role="listbox"],[role="menu"],[role="tablist"]'))return;
+  if(typeof window!=='undefined'&&window.getSelection?.()?.isCollapsed===false)return;
+  e.preventDefault();
+  if(!e.repeat)select(activeIndex+(e.key==='ArrowRight'?1:-1));
+ }
  const session={save,dispose(){
   save();scroller?.removeEventListener?.('scroll',save);
+  document.removeEventListener?.('keydown',keyboard);
  }};
  setsReaderSession=session;
  draw();
+ document.addEventListener?.('keydown',keyboard);
  scroller?.addEventListener?.('scroll',save,{passive:true});
  function restore(){
   if(setsReaderSession!==session||!restoring||root.isConnected===false)return;
@@ -3264,11 +3281,32 @@ function editSlide(i){
  editor.showModal();feedback();editor.scrollTop=0
 }
 
+let trigFocused=false;
+function syncTrigFocus(){
+ const b=d.querySelector('.trigFocusToggle');if(!b)return;
+ const label=trigFocused?'ჩვეულებრივ ხედზე დაბრუნება':'გაშლილი კითხვა';
+ b.title=label;b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(trigFocused));
+ b.querySelector('path')?.setAttribute('d',trigFocused?theoryFocusPaths.collapse:theoryFocusPaths.expand);
+}
+function setTrigFocus(active){
+ if(excerpt||trigFocused===active)return;
+ const article=d.querySelector('article');if(!article)return;
+ const top=d.scrollTop,before=article.getBoundingClientRect().top+top;
+ trigFocused=active;d.classList.toggle('trigFocused',active);
+ const after=article.getBoundingClientRect().top+d.scrollTop;
+ d.scrollTop=top===0?0:Math.max(0,top+after-before);syncTrigFocus();
+}
+if(!excerpt)d.addEventListener('cancel',e=>{if(trigFocused){e.preventDefault();setTrigFocus(false)}});
 function frame(label,back=true){
+if(!back&&trigFocused){trigFocused=false;d.classList.remove('trigFocused')}
 d.innerHTML='<main><header></header><article class="thSlide"></article></main>';
 const h=d.querySelector('header');add(h,back?'‹ სარჩევი':'‹ დაბრუნება',()=>back?map():theory(index));
 const title=document.createElement('strong');title.textContent=label;h.append(title);
 add(h,'×',()=>d.close()).setAttribute('aria-label','დახურვა');
+if(back&&!excerpt){
+ const b=add(h,'',()=>setTrigFocus(!trigFocused),'trigFocusToggle');b.type='button';
+ b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+theoryFocusPaths.expand+'"/></svg>';syncTrigFocus();
+}
 d.scrollTop=0;return d.querySelector('article')
 }
 function map(){
@@ -3276,8 +3314,11 @@ const a=frame('ტრიგონომეტრია',false);
 titles.forEach((t,k)=>{let b=add(a,'',()=>theory(k),'thIndex');b.innerHTML='<span>'+String(k+1).padStart(2,'0')+'</span>'+esc(textAt((k+1)+'.title',t));if(k===index)b.setAttribute('aria-current','step')});
 a.querySelector('[aria-current]').scrollIntoView({block:'center'})
 }
-d.onkeydown=e=>{e.stopPropagation();if(e.target.matches('input')||d.querySelector('.thIndex'))return;
-if(e.key==='ArrowRight'&&index<42)theory(index+1);if(e.key==='ArrowLeft'&&index)theory(index-1)};
+d.onkeydown=e=>{e.stopPropagation();
+if(e.key==='Escape'&&trigFocused){e.preventDefault();setTrigFocus(false);return}
+if(e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.target.closest?.('input,textarea,select,[contenteditable],[role="slider"]')||d.querySelector('.thIndex')||window.getSelection?.()?.isCollapsed===false)return;
+if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();if(e.repeat)return;if(e.key==='ArrowRight'&&index<42)theory(index+1);if(e.key==='ArrowLeft'&&index)theory(index-1)}
+};
 function navigate(a,i){
 const bottom=a.querySelector('.thBottom');
 if(i)add(bottom,'‹ წინა',()=>theory(i-1));
@@ -3831,6 +3872,7 @@ function renderNewFeed(body,saved,path){
  });
  feedAdminRole=!!isAdminUser;const resume=feedResume;feedResume=false;
  newFeedSession=window.GeFReStream.mount(body,posts,{scope:path,owner:currentUser?.id||'guest',saved,admin:isAdminUser,resume});
+ enableTheoryFocus(body);
 }
 function renderContentChange(){
  searchCache=new WeakMap();if(!homeUI)return;if(!inMenu){if(!preview&&!empty)render();return;}
@@ -3870,6 +3912,8 @@ function showHome(next='main',path=[]){
  function topics(items){for(const l of items)item(l.name,labelOf(l.cat)+' · '+l.slides.length+' სლაიდი · '+progress(l),()=>jump(l))}
  function draw(){
   resetTheoryFocus();closeNewFeed();closeSetsReader();body.replaceChildren();body.scrollTop=0;
+  // All ordinary browsing/reading views can expand. Keep editing workspaces unchanged.
+  if(!['contentAdmin','streamAdmin','feedbackAdmin'].includes(next))enableTheoryFocus(body);
   if(next==='feed'||next==='feedSaved'){renderNewFeed(body,next==='feedSaved',path);return}
   if(next==='feedbackAdmin'||next==='feedbackMine'){window.GeFReFeedback?.show(body,next==='feedbackAdmin');return}
   if(next==='contentAdmin'){window.GeFReContent?.showAdmin(body,contentAdminAPI());return}
@@ -3958,7 +4002,7 @@ function showHome(next='main',path=[]){
  search.oninput=()=>{byId('backHome').hidden=!search.value&&!path.length&&next==='main';draw();navChanged()};draw();
 }
 // 1.5 — Vertical reading mode. This is a view state, never a change to material.
-let theoryFocusActive=false,theoryFocusClosing=false,theoryFocusStart=null;
+let theoryFocusActive=false,theoryFocusClosing=false,theoryFocusStart=null,legacyFocusActive=false;
 const theoryFocusPaths={expand:'M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5',collapse:'M3 8h5V3m13 5h-5V3M8 21v-5H3m13 5v-5h5'};
 function syncTheoryFocusButton(){
  const b=byId('theoryFocusToggle');if(!b)return;
@@ -3972,7 +4016,7 @@ function enableTheoryFocus(body){
  const b=byId('theoryFocusToggle');if(b){b.hidden=false;syncTheoryFocusButton()}
 }
 function theoryFocusAnchor(body){
- return body.querySelector('.snReadingContent')||body.querySelector('.nationalMaterial')||body.querySelector('.gcReading');
+ return body.querySelector('.snReadingContent')||body.querySelector('.nationalMaterial')||body.querySelector('.gcReading')||body.querySelector('.gcPostTitle')||body.querySelector('.gcHorizontalFeed')||body;
 }
 function theoryFocusTop(body,anchor){
  return anchor.getBoundingClientRect().top-body.getBoundingClientRect().top+body.scrollTop;
@@ -3983,9 +4027,9 @@ function setTheoryFocus(active,notify=true){
  const anchor=theoryFocusAnchor(body);
  if(active&&(b.hidden||!anchor))return;
  const oldTop=body.scrollTop,oldStart=anchor?theoryFocusTop(body,anchor):0;
- const rail=body.querySelector('.snQuickNav');
+ const rail=body.querySelector('.snQuickNav')||body.querySelector('.gcStreamNav');
  const oldRail=active&&rail&&rail.getBoundingClientRect().top<=body.getBoundingClientRect().top+1?rail.offsetHeight:0;
- const chapter=body.querySelector('.snReadingTitle')?.textContent||'';
+ const chapter=body.querySelector('.gcPost')?.dataset?.post||body.querySelector('.snReadingTitle')?.textContent||'';
  if(active)theoryFocusStart={top:oldTop,chapter,beforeContent:oldTop+oldRail<oldStart,railHeight:rail?.offsetHeight||0};
  theoryFocusActive=active;lobby.classList.toggle('theoryFocused',active);
  const newStart=anchor?theoryFocusTop(body,anchor):0;
@@ -3999,12 +4043,34 @@ function setTheoryFocus(active,notify=true){
  if(!active)theoryFocusStart=null;
  syncTheoryFocusButton();
  if(typeof setsReaderSession!=='undefined')setsReaderSession?.save();
+ if(typeof newFeedSession!=='undefined')newFeedSession?.save();
+ if(notify){
+  if(!active&&history.state?.gefre19?.overlay)theoryFocusClosing=true;
+  navChanged();
+ }
+}
+function syncLegacyFocusButton(){
+ const b=byId('legacyFocusToggle');if(!b)return;
+ const label=legacyFocusActive?'ჩვეულებრივ ხედზე დაბრუნება':'გაშლილი კითხვა';
+ b.title=label;b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(legacyFocusActive));
+ b.querySelector?.('path')?.setAttribute('d',legacyFocusActive?theoryFocusPaths.collapse:theoryFocusPaths.expand);
+}
+function setLegacyFocus(active,notify=true){
+ if(active===legacyFocusActive||(active&&(inMenu||preview)))return;
+ const shell=byId('mainApp'),scroller=savedMode?savedList:$('page');
+ const top=scroller?.scrollTop||0;
+ legacyFocusActive=active;
+ shell?.classList.toggle('legacyFocused',active);
+ host.classList?.toggle('readingFocused',active);
+ if(scroller)scroller.scrollTop=top;
+ syncLegacyFocusButton();
  if(notify){
   if(!active&&history.state?.gefre19?.overlay)theoryFocusClosing=true;
   navChanged();
  }
 }
 function resetTheoryFocus(){
+ if(legacyFocusActive)setLegacyFocus(false,false);
  if(theoryFocusActive)setTheoryFocus(false,false);
  const b=byId('theoryFocusToggle');if(b)b.hidden=true;
  theoryFocusClosing=false;
@@ -4020,7 +4086,7 @@ function viewSnapshot(){
 function screenKey(v){
  return JSON.stringify([v.view,v.route,v.cat,v.sub,v.path,!!v.q]);
 }
-function layerOpen(){return !!(theoryFocusActive||window.GeFReFeedback?.opened||panel.open||$('zoom').open||isAnyModalOpen()||preview)}
+function layerOpen(){return !!(theoryFocusActive||legacyFocusActive||window.GeFReFeedback?.opened||panel.open||$('zoom').open||isAnyModalOpen()||preview)}
 function writeNav(v,mode='replaceState',overlay=false){
  // The deferred Supabase client must consume the email confirmation fragment first.
  if(/(?:^#|&)(?:access_token|refresh_token|error_description)=/.test(location.hash))return;
@@ -4047,7 +4113,8 @@ function navChanged(){
    return;
   }
   if(prev?.overlay){
-   if(changed||v.slide?.k!==prev.slide?.k){writeNav(v);return}
+   if(theoryFocusClosing&&!changed){undoingLayer=true;history.back();return}
+   if(changed||v.slide?.k!==prev.slide?.k){theoryFocusClosing=false;writeNav(v);return}
    undoingLayer=true;history.back();return;
   }
   writeNav(v,changed?'pushState':'replaceState');
@@ -4091,8 +4158,9 @@ function installNav(){
  byId('dock').addEventListener('pointerdown',()=>{visited=true});
  window.addEventListener('popstate',e=>{
   const focusTarget=e.state?.gefre19;
-  if((theoryFocusActive||theoryFocusClosing)&&focusTarget&&!focusTarget.overlay&&screenKey(focusTarget)===screenKey(viewSnapshot())){
+  if((theoryFocusActive||legacyFocusActive||theoryFocusClosing)&&focusTarget&&!focusTarget.overlay&&screenKey(focusTarget)===screenKey(viewSnapshot())){
    if(theoryFocusActive)setTheoryFocus(false,false);
+   if(legacyFocusActive)setLegacyFocus(false,false);
    theoryFocusClosing=false;undoingLayer=false;writeNav(viewSnapshot());return;
   }
   theoryFocusClosing=false;
@@ -4136,11 +4204,13 @@ function initMenu(){
  byId('menuEntry').onclick=()=>{showHome();byId('homeBody').scrollTop=menuTop};
  byId('homeProfile').onclick=()=>showHome('profile');
  
+ const legacyToggle=byId('legacyFocusToggle');
+ if(legacyToggle)legacyToggle.onclick=()=>{if(!theoryFocusClosing)setLegacyFocus(!legacyFocusActive)};
  const focusToggle=byId('theoryFocusToggle');
  if(focusToggle)focusToggle.onclick=()=>{if(!theoryFocusClosing)setTheoryFocus(!theoryFocusActive)};
  lobby.addEventListener('keydown',e=>{if(e.key==='Escape'){if(theoryFocusActive){e.preventDefault();setTheoryFocus(false)}else byId('backHome').click()}});
  // Escape also works after a touch scroll, when the button no longer has keyboard focus.
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&theoryFocusActive&&!e.defaultPrevented&&!isAnyModalOpen()&&!$('zoom').open&&!window.GeFReFeedback?.opened){e.preventDefault();setTheoryFocus(false)}});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(theoryFocusActive||legacyFocusActive)&&!e.defaultPrevented&&!isAnyModalOpen()&&!panel.open&&!$('zoom').open&&!window.GeFReFeedback?.opened){e.preventDefault();if(legacyFocusActive)setLegacyFocus(false);else setTheoryFocus(false)}});
  byId('homeLogo').onclick=()=>showHome();
  lobby.addEventListener('pointerdown',()=>{visited=true});
  lobby.addEventListener('keydown',()=>{visited=true});
@@ -4554,6 +4624,9 @@ reader.addEventListener('wheel',e=>{
 });
 document.addEventListener('keydown',e=>{
  if(inMenu||root.activeElement?.matches?.('input,textarea,select')||panel.open||$('zoom').open||isAnyModalOpen()||savedMode)return;
+ if(legacyFocusActive&&(e.key==='ArrowUp'||e.key==='ArrowDown')){
+  e.preventDefault();$('page').scrollTop+=(e.key==='ArrowDown'?1:-1)*70;return;
+ }
  const commands={ArrowDown:()=>topic(1),ArrowUp:()=>topic(-1),ArrowLeft:()=>step(-1),ArrowRight:()=>step(1),Escape:()=>preview&&endPreview()};
  if(Object.prototype.hasOwnProperty.call(commands,e.key)){e.preventDefault();commands[e.key]()}
 });

@@ -274,3 +274,7 @@ input,textarea,select,label input,label textarea,label select{background:var(--s
 .primary{background:var(--academy-gold-fill,#e9bc58);color:var(--academy-on-gold,#241b0b);border-radius:7px}
 #zoom{background:#090909}
 #zoom .close{color:#fff}
+
+/* Focus changes only the surrounding slide navigation, never its contents. */
+:host(.readingFocused) :is(#meta,#return,#continue,#controls,#track,.slideDirectEdit,.gfTrigger){display:none!important}
+:host(.readingFocused) #page{flex:1;min-height:0}

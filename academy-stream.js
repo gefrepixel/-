@@ -24,7 +24,7 @@ function mount(scroller,posts,opt={}){
  const counter=node('span','gcStreamCounter');toolbar.append(counter);
  const next=btn(toolbar,'›',()=>go(1),'gcFeedNext');next.setAttribute('aria-label','შემდეგი პოსტი');
  function save(){
-  if(disposed||saved||restoring)return;const p=order[index];if(p)positions[p.id]=Math.max(0,scroller.scrollTop||0);
+  if(disposed||saved||restoring)return;const p=order[index];if(p)positions[p.id]=Math.max(0,(Number(scroller.scrollTop)||0)+(Number(scroller._gefreReadingOffset)||0));
   write(key,{anchor:p?.id||'',order:order.map(p=>p.id),positions});
  }
  function updateNav(){counter.textContent=order.length?(index+1)+' / '+order.length:'სტრიმი';prev.disabled=index===0;next.disabled=index===order.length-1||!order.length;toolbar.hidden=!order.length;}
@@ -47,16 +47,24 @@ function mount(scroller,posts,opt={}){
   if(index>0)btn(foot,'‹ წინა',()=>go(-1),'gcFeedPrev');
   if(index<order.length-1)btn(foot,'შემდეგი ›',()=>go(1),'gcFeedNext');
   else if(!saved&&order.length>1)btn(foot,'თავიდან, შემთხვევითი რიგით ›',()=>{save();const old=p.id;order=randomDeck();if(order[0]?.id===old&&order.length>1)[order[0],order[1]]=[order[1],order[0]];index=0;positions={};draw()},'gcFeedNext');
-  scroller.scrollTop=positions[p.id]||0;restoring=false;save();
+  scroller.scrollTop=Math.max(0,(Number(positions[p.id])||0)-(Number(scroller._gefreReadingOffset)||0));restoring=false;save();
  }
  function go(dir){const i=index+dir;if(disposed||restoring||i<0||i>=order.length)return;save();index=i;draw();}
  const touchStart=e=>{const t=e.touches?.[0];start=e.touches?.length===1&&!e.target.closest?.('input,textarea,select,button,a,summary,svg,.gcTableScroll,.gcImagePicker')?{x:t.clientX,y:t.clientY}:null;};
  const touchEnd=e=>{if(!start||e.touches?.length)return;const t=e.changedTouches?.[0],dx=t.clientX-start.x,dy=t.clientY-start.y;start=null;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.65)go(dx<0?1:-1);};
  const touchCancel=()=>{start=null;};
+ const keyboard=e=>{
+  if(disposed||restoring||feed.isConnected===false||e.defaultPrevented||e.isComposing||
+     e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||(e.key!=='ArrowLeft'&&e.key!=='ArrowRight'))return;
+  if(e.target?.isContentEditable||e.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="slider"],[role="textbox"]')||
+     document.querySelector?.('dialog[open],.modal-backdrop:not(.hidden)')||global.getSelection?.()?.isCollapsed===false)return;
+  e.preventDefault();if(!e.repeat)go(e.key==='ArrowRight'?1:-1);
+ };
+ document.addEventListener?.('keydown',keyboard);
  const onScroll=()=>{clearTimeout(recordTimer);recordTimer=setTimeout(save,120);};
  scroller.addEventListener('touchstart',touchStart,{passive:true});scroller.addEventListener('touchend',touchEnd,{passive:true});scroller.addEventListener('touchcancel',touchCancel,{passive:true});scroller.addEventListener('scroll',onScroll,{passive:true});
  draw();
- return {save,go,dispose(){save();disposed=true;version++;clearTimeout(recordTimer);scroller.removeEventListener('touchstart',touchStart);scroller.removeEventListener('touchend',touchEnd);scroller.removeEventListener('touchcancel',touchCancel);scroller.removeEventListener('scroll',onScroll);}};
+ return {save,go,dispose(){save();disposed=true;version++;document.removeEventListener?.('keydown',keyboard);clearTimeout(recordTimer);scroller.removeEventListener('touchstart',touchStart);scroller.removeEventListener('touchend',touchEnd);scroller.removeEventListener('touchcancel',touchCancel);scroller.removeEventListener('scroll',onScroll);}};
 }
 global.GeFReStream={mount,prioritize,comparePath,bookmarks,shuffle};
 if(typeof module!=='undefined')module.exports=global.GeFReStream;
