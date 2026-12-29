@@ -1414,10 +1414,46 @@ function openNational(topic,requirement,mode=defaultNationalMode){
 function nationalMatch(topic,q){
  return searchable([topic.title,topic.section,...topic.requirements.map(r=>r.title+' '+(r.detail||'')),...topic.source].join(' ')).includes(q)
 }
-function nationalCard(parent){
- const b=el(parent,'',()=>openNational(),'catalogItem nationalEntry');
- b.innerHTML='<span><b>ეროვნულები</b><small>2026 წლის საგამოცდო პროგრამა · '+nationalTopics.length+' თემა</small></span>'+ico('next');
+// The active course catalogue is separate from the older, still accessible lesson library.
+// Add future courses here; only a pinned course or one with a saved visit is featured at home.
+const academyCourses=[{
+ id:'national-math',title:'ეროვნულები',subject:'მათემატიკა',path:nationalPath.slice(0,2),pinned:true,
+ description:'2026 წლის საგამოცდო პროგრამა · '+nationalTopics.length+' საკითხი',
+ start:()=>openNational(),
+ valid:p=>Array.isArray(p)&&isNationalRoute(p)&&nationalById.has(p[3]),
+ recentTitle:p=>nationalById.get(p[3])?.title||'',
+ legacyVisit:()=>{
+  const owner=ownerId();
+  const old=JSON.parse(localStorage.getItem('gefre.sets.full.reader.v2.'+owner)||localStorage.getItem('gefre.sets.full.reader.v1.'+owner));
+  return old&&setsReaderSections.some(sub=>sub.number===old.subsection)?{path:[...nationalPath,'algebra-01','mode:full'],time:0}:null;
+ }
+}];
+function academyCourseVisit(course){
+ try{
+  const value=JSON.parse(localStorage.getItem('gefre.academy.course.v1.'+ownerId()+'.'+course.id));
+  return value&&course.valid(value.path)?value:course.legacyVisit?.()||null;
+ }catch{return null}
+}
+function rememberAcademyCourse(id,path){
+ const course=academyCourses.find(c=>c.id===id);
+ if(!course?.valid(path))return;
+ try{localStorage.setItem('gefre.academy.course.v1.'+ownerId()+'.'+id,JSON.stringify({path:[...path],time:Date.now()}))}catch{}
+}
+function academyCourseCard(parent,course,continueReading=false){
+ const visit=continueReading?academyCourseVisit(course):null;
+ const open=()=>visit?showHome('main',visit.path):course.start();
+ const b=el(parent,'',open,'catalogItem nationalEntry academyCourseCard');
+ b.setAttribute('aria-label',course.title+(visit?' · სწავლის გაგრძელება':' · კურსის გახსნა'));
+ b.innerHTML='<span class="academyCourseMark">'+ico('math')+'</span><span class="academyCourseInfo"><small>'+esc(course.subject)+' · კურსი</small><b>'+esc(course.title)+'</b><small>'+esc(visit?course.recentTitle(visit.path):course.description)+'</small>'+(visit?'<span class="academyCourseResume">გააგრძელე სწავლა</span>':'')+'</span>'+ico('next');
  return b;
+}
+function nationalCard(parent){return academyCourseCard(parent,academyCourses[0])}
+function academyCourseShelf(parent){
+ const courses=academyCourses.map(course=>({course,visit:academyCourseVisit(course)})).filter(({course,visit})=>course.pinned||visit).sort((a,b)=>(b.visit?.time||0)-(a.visit?.time||0));
+ if(!courses.length)return;
+ const shelf=document.createElement('section');shelf.className='academyCourseShelf';parent.append(shelf);
+ const h=document.createElement('h2');h.textContent=courses.some(c=>c.visit)?'გააგრძელე სწავლა':'კურსები';shelf.append(h);
+ courses.forEach(({course,visit})=>academyCourseCard(shelf,course,!!visit));
 }
 function nationalScreen(body,path){
  const topic=nationalById.get(path[3]);
@@ -1462,6 +1498,7 @@ function nationalScreen(body,path){
   material.setAttribute('aria-label',selectedMode.title);panel.append(material);
   const blocks=nationalStudyMaterials.get(nationalMaterialKey(topic,selected,mode))||[];
   const remoteBlocks=selected===-1&&window.GeFReContent?window.GeFReContent.matching([...nationalPath,topic.id]).filter(m=>m.path.length===4&&m.mode===mode&&!(topic.id==='algebra-01'&&mode==='full')):[];
+  if(blocks.length||remoteBlocks.length)rememberAcademyCourse('national-math',path);
   if(!blocks.length&&!remoteBlocks.length){
    label(material,'p',selectedMode.description,'nationalModePurpose');
    label(material,'p','ამ რეჟიმის სასწავლო მასალა ჯერ არ არის დამატებული.','nationalEmpty');
@@ -3886,25 +3923,19 @@ function showHome(next='main',path=[]){
   }
   let catalogueTitle=null;
   if(!path.length){
-   const recent=Object.values(state.homeRecent||{}).sort((a,b)=>b.time-a.time).map(locate).filter(Boolean);
-   if(!recent.length)recent.push(...Object.values(state.resume).map(locate).filter(Boolean));
    dailyCard(body);
-   if(recent.length){
-    section('გააგრძელე სწავლა');
-    const rail=document.createElement('div');rail.className='recent';body.append(rail);
-    for(const {l,i} of recent){
-     const b=item(l.name,labelOf(l.cat)+' · სლაიდი '+(i+1)+' / '+l.slides.length,()=>state.homeRecent?.['@'+l.cat]?.lab&&labs.some(x=>x.id===l.id)?enterLab(labs.findIndex(x=>x.id===l.id),i):state.homeRecent?.['@'+l.cat]?.course&&powersCourse.ids.includes(l.id)?openUnit({l,resume:i}):jump(l,i),rail,'resumeTile');
-     b.style.setProperty('--done',Math.round((i+1)*100/l.slides.length)+'%');
-    }
-   }
+   academyCourseShelf(body);
    hero('აღმოაჩინე','ყველა საგანი ერთად',()=>window.GeFReStream?openNewFeed([]):runPath([]));
    labShelf(body);
-   courseCard(body);
    catalogueTitle=section('მიმართულებები');
   }else{
    if(path.length>1&&labelOf(path[1])!==path[0])el(body,path.slice(0,-1).map(labelOf).join('  ›  '),()=>showHome('main',path.slice(0,-1)),'trail');
-   hero(labelOf(path.at(-1)),(list.length+materials.length)+' თემა · '+percent(list)+' ათვისებული',()=>window.GeFReStream?openNewFeed(path):runPath(path));
-   if(path.length===2&&path[1]==='მათემატიკა')courseCard(body);
+   const math=path.length===2&&labelOf(path[1])==='მათემატიკა';
+   if(math){
+    const title=document.createElement('h1');title.className='academySubjectTitle';title.textContent='მათემატიკა';body.append(title);
+    // The course is pinned above the existing algebra, geometry and reference material.
+    for(const course of academyCourses.filter(c=>c.path.every((part,i)=>path[i]===part)&&c.path.length===path.length&&(c.pinned||academyCourseVisit(c))))academyCourseCard(body,course);
+   }else hero(labelOf(path.at(-1)),(list.length+materials.length)+' თემა · '+percent(list)+' ათვისებული',()=>window.GeFReStream?openNewFeed(path):runPath(path));
    section(path.length===1?'საგნები':list.every(l=>pathOf(l).length===path.length)?'თემები':'ქვეკატეგორიები');
   }
   const children=[...new Set([...list.map(l=>pathOf(l)[path.length]),...materials.map(m=>m.path[path.length])].filter(Boolean))];
@@ -3918,9 +3949,10 @@ function showHome(next='main',path=[]){
   }
   // Library-first only on the root home screen. Every existing action is retained below it.
   if(!path.length&&catalogueTitle){body.prepend(grid);body.prepend(catalogueTitle);catalogueTitle.classList.add('academyCatalogueTitle');}
-  if(path.length===2&&labelOf(path[1])==='მათემატიკა'){nationalCard(grid);trigCard(grid)}
+  if(path.length===2&&labelOf(path[1])==='მათემატიკა')trigCard(grid);
   topics(list.filter(l=>pathOf(l).length===path.length));
   for(const m of materials.filter(m=>m.path.length===path.length))item(m.title,'სასწავლო მასალა',()=>openStructured(m));
+  if(path.length===2&&labelOf(path[1])==='მათემატიკა')item('მათემატიკის სტრიმი','შერჩეული ამონარიდები',()=>window.GeFReStream?openNewFeed(path):runPath(path));
  }
  search.oninput=()=>{byId('backHome').hidden=!search.value&&!path.length&&next==='main';draw();navChanged()};draw();
 }
