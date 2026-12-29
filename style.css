@@ -2600,3 +2600,41 @@ html[data-theme=dark]{
  #lobby .academyCourseCard,[data-theme=light] #lobby .academyCourseCard{grid-template-columns:54px minmax(0,1fr) 20px;padding:18px 20px}
  #lobby .academyCourseCard .academyCourseMark{width:54px;height:54px}
 }
+
+/* 1.5 — Reading mode: maximize height, keep the existing line width and content. */
+#lobby>header>#theoryFocusToggle{
+ display:grid;place-items:center;flex:none;width:36px;height:36px;min-width:36px;
+ border:1px solid var(--border);color:var(--gold-bright);border-radius:7px;padding:0;
+}
+#lobby>header>#theoryFocusToggle:focus-visible{outline:2px solid var(--gold-bright);outline-offset:2px}
+#lobby>header>#theoryFocusToggle:hover{background:var(--academy-selected)}
+/* Keep the original header functional at narrow phone widths. */
+@media(max-width:430px){
+ #lobby>header:has(#theoryFocusToggle:not([hidden])){gap:4px;padding-inline:10px}
+ #lobby>header:has(#theoryFocusToggle:not([hidden]))>button:not(#homeLogo){width:32px;min-width:32px}
+ #lobby>header:has(#theoryFocusToggle:not([hidden])) #homeLogo .name{min-width:0;overflow:hidden;text-overflow:ellipsis}
+ #lobby>header:has(#theoryFocusToggle:not([hidden])) #homeLogo.brand-title{font-size:clamp(10px,3.1vw,14px)}
+}
+#lobby.theoryFocused~#dock{display:none!important}
+#lobby.theoryFocused{overflow:hidden;background:var(--bg);height:auto;min-height:0}
+#lobby.theoryFocused>header{
+ justify-content:flex-end;min-height:46px;padding-block:4px;border:0;flex:0 0 auto;
+}
+#lobby.theoryFocused>header>:not(#theoryFocusToggle),
+#lobby.theoryFocused>label,#lobby.theoryFocused>#creatorActions,
+#lobby.theoryFocused :is(.nationalTrail,.nationalOverline,.nationalTabs,.nationalModes,.nationalPager,.nationalSource,.snQuickNav,.snReadingPager,.gcDirectEdit,.gfTrigger),
+#lobby.theoryFocused #homeBody>.trail{display:none!important}
+#lobby.theoryFocused #homeBody:has(.setsReader) .nationalHead,
+#lobby.theoryFocused #homeBody:has(.setsReader) .nationalDetailTitle{display:none!important}
+#lobby.theoryFocused .nationalDetail{border:0;margin-top:0;padding-top:0}
+#lobby.theoryFocused .setsReader{gap:0}
+#lobby.theoryFocused .snReadingPanel{min-height:0}
+#lobby #homeBody:has(.nationalMaterial,.gcReading){overflow-anchor:none}
+#lobby.theoryFocused #homeBody{
+ flex:1 1 0;min-height:0;overflow-y:auto;padding-bottom:calc(18px + env(safe-area-inset-bottom));
+}
+@media(min-width:960px),(min-width:510px) and (max-height:500px){
+ /* The sidebar disappears, but keep its former column width out of the reader.
+    Center the unchanged reading pane rather than stretching the lines. */
+ #lobby.theoryFocused{position:fixed;inset:0;margin:auto;width:min(calc(100% - var(--rail)),1120px);height:100dvh}
+}

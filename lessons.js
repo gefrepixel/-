@@ -1337,7 +1337,7 @@ function renderSetsTheory(material,scroller){
  }
  function save(){
   if(restoring||root.isConnected===false)return;
-  const top=Math.max(0,Number(scroller?.scrollTop)||0);
+  const top=Math.max(0,(Number(scroller?.scrollTop)||0)+(Number(scroller?._gefreReadingOffset)||0));
   const value=JSON.stringify({subsection:setsReaderSections[activeIndex].number,top});
   if(value===lastWritten)return;
   try{localStorage.setItem(key,value);lastWritten=value}catch{}
@@ -1498,7 +1498,7 @@ function nationalScreen(body,path){
   material.setAttribute('aria-label',selectedMode.title);panel.append(material);
   const blocks=nationalStudyMaterials.get(nationalMaterialKey(topic,selected,mode))||[];
   const remoteBlocks=selected===-1&&window.GeFReContent?window.GeFReContent.matching([...nationalPath,topic.id]).filter(m=>m.path.length===4&&m.mode===mode&&!(topic.id==='algebra-01'&&mode==='full')):[];
-  if(blocks.length||remoteBlocks.length)rememberAcademyCourse('national-math',path);
+  if(blocks.length||remoteBlocks.length){rememberAcademyCourse('national-math',path);enableTheoryFocus(body);}
   if(!blocks.length&&!remoteBlocks.length){
    label(material,'p',selectedMode.description,'nationalModePurpose');
    label(material,'p','ამ რეჟიმის სასწავლო მასალა ჯერ არ არის დამატებული.','nationalEmpty');
@@ -1581,7 +1581,7 @@ function pathOf(l){
 function belongs(l,path){if(labMode(path))return labs.some(x=>x.id===l.id);if(isCourse(path))return powersCourse.ids.includes(l.id);const p=pathOf(l);return path.every((x,i)=>p[i]===x)}
 function leave(){
  if(!homeUI)return;
- closeNewFeed();closeSetsReader();navChanged();if(inMenu)menuTop=byId('homeBody').scrollTop;inMenu=false;lobby.hidden=true;byId('mainApp').removeAttribute('inert');
+ resetTheoryFocus();closeNewFeed();closeSetsReader();navChanged();if(inMenu)menuTop=byId('homeBody').scrollTop;inMenu=false;lobby.hidden=true;byId('mainApp').removeAttribute('inert');
 }
 function runPath(p){
  if(isNationalRoute(p))p=nationalPath.slice(0,2);
@@ -3757,6 +3757,7 @@ function renderStructuredMaterial(body,path){
  const h=document.createElement('h1');h.className='nationalTitle';h.textContent=[m.number,m.title].filter(Boolean).join('. ');body.append(h);editMaterialButton(body,m,()=>openStructured(m));
  const card=document.createElement('article');card.className='gcReading';body.append(card);window.GeFReContent.renderMaterial(m,card);
  window.GeFReFeedback?.makeTrigger(card,feedbackMaterialRef(m));
+ enableTheoryFocus(body);
  if(path[1])requestAnimationFrame(()=>{const target=Array.from(card.querySelectorAll('[data-block]')).find(n=>n.dataset.block===path[1]);if(target)body.scrollTop+=target.getBoundingClientRect().top-body.getBoundingClientRect().top-10;});
 }
 function legacySetsPosts(){
@@ -3846,7 +3847,7 @@ window.GeFReFeedback?.connect({client:()=>sbClient,admin:()=>isAdminUser,owner:(
 
 function showHome(next='main',path=[]){
  if(!homeUI)return;
- closeNewFeed();closeSetsReader();navChanged();streamTopicReader=false;
+ resetTheoryFocus();closeNewFeed();closeSetsReader();navChanged();streamTopicReader=false;
  inMenu=true;route=path;screen=next;scopePath=[];trail=[];panel.close();
  byId('mainApp').setAttribute('inert','');lobby.hidden=false;
  const body=byId('homeBody');body.replaceChildren();body.scrollTop=0;
@@ -3868,7 +3869,7 @@ function showHome(next='main',path=[]){
  }
  function topics(items){for(const l of items)item(l.name,labelOf(l.cat)+' · '+l.slides.length+' სლაიდი · '+progress(l),()=>jump(l))}
  function draw(){
-  closeNewFeed();closeSetsReader();body.replaceChildren();body.scrollTop=0;
+  resetTheoryFocus();closeNewFeed();closeSetsReader();body.replaceChildren();body.scrollTop=0;
   if(next==='feed'||next==='feedSaved'){renderNewFeed(body,next==='feedSaved',path);return}
   if(next==='feedbackAdmin'||next==='feedbackMine'){window.GeFReFeedback?.show(body,next==='feedbackAdmin');return}
   if(next==='contentAdmin'){window.GeFReContent?.showAdmin(body,contentAdminAPI());return}
@@ -3956,17 +3957,70 @@ function showHome(next='main',path=[]){
  }
  search.oninput=()=>{byId('backHome').hidden=!search.value&&!path.length&&next==='main';draw();navChanged()};draw();
 }
+// 1.5 — Vertical reading mode. This is a view state, never a change to material.
+let theoryFocusActive=false,theoryFocusClosing=false,theoryFocusStart=null;
+const theoryFocusPaths={expand:'M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5',collapse:'M3 8h5V3m13 5h-5V3M8 21v-5H3m13 5v-5h5'};
+function syncTheoryFocusButton(){
+ const b=byId('theoryFocusToggle');if(!b)return;
+ const text=theoryFocusActive?'ჩვეულებრივ ხედზე დაბრუნება':'გაშლილი კითხვა';
+ b.title=text;b.setAttribute('aria-label',text);b.setAttribute('aria-pressed',String(theoryFocusActive));
+ const icon=b.querySelector?.('path');if(icon)icon.setAttribute('d',theoryFocusActive?theoryFocusPaths.collapse:theoryFocusPaths.expand);
+}
+function enableTheoryFocus(body){
+ // Only the visible reading view, not a catalog or a detached preview.
+ if(body!==byId('homeBody'))return;
+ const b=byId('theoryFocusToggle');if(b){b.hidden=false;syncTheoryFocusButton()}
+}
+function theoryFocusAnchor(body){
+ return body.querySelector('.snReadingContent')||body.querySelector('.nationalMaterial')||body.querySelector('.gcReading');
+}
+function theoryFocusTop(body,anchor){
+ return anchor.getBoundingClientRect().top-body.getBoundingClientRect().top+body.scrollTop;
+}
+function setTheoryFocus(active,notify=true){
+ const b=byId('theoryFocusToggle'),body=byId('homeBody');
+ if(active===theoryFocusActive||!b||!body||!lobby)return;
+ const anchor=theoryFocusAnchor(body);
+ if(active&&(b.hidden||!anchor))return;
+ const oldTop=body.scrollTop,oldStart=anchor?theoryFocusTop(body,anchor):0;
+ const rail=body.querySelector('.snQuickNav');
+ const oldRail=active&&rail&&rail.getBoundingClientRect().top<=body.getBoundingClientRect().top+1?rail.offsetHeight:0;
+ const chapter=body.querySelector('.snReadingTitle')?.textContent||'';
+ if(active)theoryFocusStart={top:oldTop,chapter,beforeContent:oldTop+oldRail<oldStart,railHeight:rail?.offsetHeight||0};
+ theoryFocusActive=active;lobby.classList.toggle('theoryFocused',active);
+ const newStart=anchor?theoryFocusTop(body,anchor):0;
+ const restoredRail=!active&&rail?rail.offsetHeight:0;
+ // Preserve the top visible line, accounting for the restored sticky navigation.
+ let target=oldTop+newStart-oldStart+oldRail-restoredRail;
+ if(active&&theoryFocusStart.beforeContent)target=0;
+ if(!active&&oldTop===0&&theoryFocusStart?.beforeContent&&chapter===theoryFocusStart.chapter)target=theoryFocusStart.top;
+ body._gefreReadingOffset=active?oldStart-newStart-theoryFocusStart.railHeight:0;
+ body.scrollTop=Math.max(0,target);
+ if(!active)theoryFocusStart=null;
+ syncTheoryFocusButton();
+ if(typeof setsReaderSession!=='undefined')setsReaderSession?.save();
+ if(notify){
+  if(!active&&history.state?.gefre19?.overlay)theoryFocusClosing=true;
+  navChanged();
+ }
+}
+function resetTheoryFocus(){
+ if(theoryFocusActive)setTheoryFocus(false,false);
+ const b=byId('theoryFocusToggle');if(b)b.hidden=true;
+ theoryFocusClosing=false;
+}
+
 // One browser entry per view, never one entry per swipe.
 let navReady=false,replaying=false,pendingNav=false,undoingLayer=false;
 function viewSnapshot(){
- if(inMenu)return {view:screen,route:[...route],q:byId('lookup').value,top:byId('homeBody').scrollTop,rail:lobby.querySelector('.recent')?.scrollLeft||0};
+ if(inMenu)return {view:screen,route:[...route],q:byId('lookup').value,top:Math.max(0,byId('homeBody').scrollTop+(Number(byId('homeBody')._gefreReadingOffset)||0)),rail:lobby.querySelector('.recent')?.scrollLeft||0};
  return {view:savedMode?'saved':reading?'item':streamTopicReader?'legacyTopic':'stream',cat,sub,path:[...scopePath],
   slide:empty?null:address(),single:isSingle(),filter:savedSearchInput.value,top:savedMode?savedList.scrollTop:$('page').scrollTop};
 }
 function screenKey(v){
  return JSON.stringify([v.view,v.route,v.cat,v.sub,v.path,!!v.q]);
 }
-function layerOpen(){return !!(window.GeFReFeedback?.opened||panel.open||$('zoom').open||isAnyModalOpen()||preview)}
+function layerOpen(){return !!(theoryFocusActive||window.GeFReFeedback?.opened||panel.open||$('zoom').open||isAnyModalOpen()||preview)}
 function writeNav(v,mode='replaceState',overlay=false){
  // The deferred Supabase client must consume the email confirmation fragment first.
  if(/(?:^#|&)(?:access_token|refresh_token|error_description)=/.test(location.hash))return;
@@ -4036,6 +4090,12 @@ function installNav(){
  else history.replaceState({gefre19:{view:'main',route:[],q:'',depth:0}},'');
  byId('dock').addEventListener('pointerdown',()=>{visited=true});
  window.addEventListener('popstate',e=>{
+  const focusTarget=e.state?.gefre19;
+  if((theoryFocusActive||theoryFocusClosing)&&focusTarget&&!focusTarget.overlay&&screenKey(focusTarget)===screenKey(viewSnapshot())){
+   if(theoryFocusActive)setTheoryFocus(false,false);
+   theoryFocusClosing=false;undoingLayer=false;writeNav(viewSnapshot());return;
+  }
+  theoryFocusClosing=false;
   if(window.GeFReFeedback?.opened&&screenKey(e.state?.gefre19||{})===screenKey(viewSnapshot())){replaying=true;window.GeFReFeedback.close();replaying=false;writeNav(viewSnapshot());return}
   const closing=undoingLayer||panel.open||$('zoom').open;
   undoingLayer=false;
@@ -4076,7 +4136,11 @@ function initMenu(){
  byId('menuEntry').onclick=()=>{showHome();byId('homeBody').scrollTop=menuTop};
  byId('homeProfile').onclick=()=>showHome('profile');
  
- lobby.addEventListener('keydown',e=>{if(e.key==='Escape')byId('backHome').click()});
+ const focusToggle=byId('theoryFocusToggle');
+ if(focusToggle)focusToggle.onclick=()=>{if(!theoryFocusClosing)setTheoryFocus(!theoryFocusActive)};
+ lobby.addEventListener('keydown',e=>{if(e.key==='Escape'){if(theoryFocusActive){e.preventDefault();setTheoryFocus(false)}else byId('backHome').click()}});
+ // Escape also works after a touch scroll, when the button no longer has keyboard focus.
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&theoryFocusActive&&!e.defaultPrevented&&!isAnyModalOpen()&&!$('zoom').open&&!window.GeFReFeedback?.opened){e.preventDefault();setTheoryFocus(false)}});
  byId('homeLogo').onclick=()=>showHome();
  lobby.addEventListener('pointerdown',()=>{visited=true});
  lobby.addEventListener('keydown',()=>{visited=true});
