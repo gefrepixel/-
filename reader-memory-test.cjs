@@ -1,0 +1,18 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const src=fs.readFileSync('lessons.js','utf8'),map=new Map();
+let owner='guest',sets=false;
+const body={scrollTop:0,_gefreReadingOffset:0,listeners:{},querySelector(){return sets?{}:null},addEventListener(k,f){this.listeners[k]=f},removeEventListener(k,f){if(this.listeners[k]===f)delete this.listeners[k]}};
+const ctx=vm.createContext({body,ownerId:()=>owner,nationalStreamTarget:null,localStorage:{getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v)}});
+vm.runInContext(src.slice(src.indexOf('// Local positions for catalogues'),src.indexOf("function showHome(next='main'")),ctx);
+const run=code=>vm.runInContext(code,ctx);
+const mount=(view='main',path=['math','national'],q='')=>{body.scrollTop=0;run('installHomePosition(body,'+JSON.stringify(view)+','+JSON.stringify(path)+','+JSON.stringify(q)+')')};
+const unmount=()=>run('closeHomePosition()');
+mount();body.scrollTop=2338;body.listeners.scroll();unmount();
+mount('main',['math','national','algebra-02']);body.scrollTop=875;unmount();
+mount();assert.equal(body.scrollTop,2338);unmount();mount('main',['math','national','algebra-02']);assert.equal(body.scrollTop,875);unmount();
+mount('main',['math','national'],'test');assert.equal(body.scrollTop,0);body.scrollTop=130;unmount();
+mount();assert.equal(body.scrollTop,2338);unmount();
+owner='student';mount();assert.equal(body.scrollTop,0);unmount();owner='guest';mount();assert.equal(body.scrollTop,2338);unmount();
+sets=true;mount();assert.equal(body.listeners.scroll,undefined);sets=false;
+mount('material',['material-001']);body.scrollTop=300;unmount();mount('material',['material-001','paragraph-7']);assert.equal(body.scrollTop,0);unmount();
+console.log('PASS • independent catalogue and topic positions, search-specific state, user isolation, sets session separation, excerpt priority');

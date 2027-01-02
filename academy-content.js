@@ -193,7 +193,7 @@ async function startEdit(material,returnTo){
 function showAdmin(parent,api){
  const owner=config?.owner?.();if(!admin()){parent.append(node('p','gcStatus','მასალების მართვა მხოლოდ ადმინისტრატორისთვისაა.'));return;}
  const root=node('div','gcAdmin');parent.append(root);let busy=false,session=activeEditor&&activeEditor.owner===owner?activeEditor:null;
- let shelfHost=null,initialPending=true,archive=null,query='',archiveOpen=false,legacyOpen=false;
+ let shelfHost=null,initialPending=true,archive=null,query='',archiveOpen=false,legacyOpen=false,pathFilter='';
  const alive=()=>root.isConnected&&owner===config?.owner?.()&&admin();
  const sameOwner=()=>root.isConnected&&owner===config?.owner?.();
  function status(text,kind=''){const el=root.querySelector('.gcStatus');if(el){el.textContent=text;el.dataset.kind=kind;el.setAttribute('role',kind==='error'?'alert':'status');if(kind==='error')el.scrollIntoView?.({block:'nearest'});}}
@@ -202,7 +202,7 @@ function showAdmin(parent,api){
  function reset(){session=activeEditor=null;draw();}
  function renderShelves(){
   if(!shelfHost||!shelfHost.isConnected||session)return;
-  const filtered=m=>!query||[m.title,m.number,m.id,m.path&&api.pathLabel?.(m.path),m.path?.join(' ')].filter(Boolean).join(' ').toLocaleLowerCase().includes(query.toLocaleLowerCase());
+  const filtered=m=>(!pathFilter||m.path?.join(' › ')===pathFilter)&&(!query||[m.title,m.number,m.id,m.path&&api.pathLabel?.(m.path),m.path?.join(' ')].filter(Boolean).join(' ').toLocaleLowerCase().includes(query.toLocaleLowerCase()));
   const ordered=rows=>rows.slice().sort((a,b)=>(a.body.path.join(' › ').localeCompare(b.body.path.join(' › '))||a.body.number.localeCompare(b.body.number,undefined,{numeric:true})||a.body.title.localeCompare(b.body.title)));
   const normal=r=>r.body.layout!=='stream-excerpt-v1';
   const modeName={full:'სრული თეორია',short:'მოკლე თეორია',review:'სწრაფი გამეორება'};
@@ -226,11 +226,12 @@ function showAdmin(parent,api){
   }
   const drafts=node('div','gcShelf');const draftItems=ordered(draftRows.filter(normal)).filter(r=>filtered(r.body));
   drafts.append(node('h3','','მონახაზები ('+draftRows.filter(normal).length+')'));
-  for(const r of draftItems)entry(drafts,r,'draft');
+  function entries(parent,rows,kind){let last='';for(const r of rows){const path=r.body.path.join(' › ');if(last!==path){parent.append(node('h4','v2ManagePath',api.pathLabel?.(r.body.path)||path));last=path;}entry(parent,r,kind);}}
+  entries(drafts,draftItems,'draft');
   if(!draftItems.length)drafts.append(node('p','gcMuted',initialPending?'იტვირთება…':query?'მონახაზი ვერ მოიძებნა.':'მონახაზი ჯერ არ არის.'));
   const shelf=node('div','gcShelf'),liveItems=ordered(published.filter(normal)).filter(r=>filtered(r.body));
   shelf.append(node('h3','','გამოქვეყნებული მასალები ('+published.filter(normal).length+')'));
-  for(const r of liveItems)entry(shelf,r,'live');
+  entries(shelf,liveItems,'live');
   if(!liveItems.length)shelf.append(node('p','gcMuted',initialPending?'იტვირთება…':query?'მასალა ვერ მოიძებნა.':'გამოქვეყნებული მასალა ჯერ არ არის.'));
   const sections=[drafts,shelf];
   const embedded=(api.legacyMaterials?.()||[]).filter(m=>!publishedRow(m.id)&&!rowFor(m.id));
@@ -252,7 +253,7 @@ function showAdmin(parent,api){
    }
    sections.push(history);
   }
-  shelfHost.replaceChildren(...sections);
+  const filter=node('select','v2ManageFilter');filter.setAttribute('aria-label','მასალის კატეგორია');const paths=[...new Set([...draftRows.filter(normal).map(r=>r.body),...published.filter(normal).map(r=>r.body),...embedded].map(m=>m.path.join(' › ')))].sort();const all=node('option','','ყველა კატეგორია');all.value='';filter.append(all);for(const path of paths){const o=node('option','',api.pathLabel?.(path.split(' › '))||path);o.value=path;filter.append(o);}filter.value=pathFilter;filter.onchange=()=>{pathFilter=filter.value;renderShelves()};shelfHost.replaceChildren(filter,...sections);
  }
  function openImported(m,filename){
   config?.validateDestination?.(m);

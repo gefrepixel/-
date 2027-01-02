@@ -109,11 +109,11 @@ body.replaceChildren();nationalScreen(body,[...nationalPath,first.id,'mode:full'
 assert.equal(walk(body,'nationalPager').length,0);
 assert.equal(walk(body,'snReadingPager').length,1);
 const countBefore=nav.length;
-const quick=walk(body,'snQuickChip');
+const quick=walk(body,'gfTocItem');
 quick[0].onclick();
 assert.equal(walk(body,'snReadingTitle')[0].textContent,'1.1. სიმრავლის საჭიროება');
 walk(body,'snReadingNext')[0].onclick();
-assert.equal(walk(body,'snReadingTitle')[0].textContent,'1.2. სიმრავლეთა თეორიის წარმოშობა');
+assert.equal(walk(body,'snReadingTitle')[0].textContent,'1.2. ობიექტების გაერთიანება');
 assert.equal(quick[1]['aria-pressed'],'true');
 walk(body,'snReadingPrev')[0].onclick();
 assert.equal(walk(body,'snReadingTitle')[0].textContent,'1.1. სიმრავლის საჭიროება');

@@ -60,6 +60,6 @@ fb.connect({owner:()=>actor,admin:()=>admin,client:()=>db,login:()=>{}});
  actor=null;fb.authChanged();assert(!fb.opened);
  const sql=fs.readFileSync('GeFRe-Feedback.sql','utf8');assert.equal((sql.match(/enable row level security/g)||[]).length,2);assert(!/security definer/i.test(sql));assert(sql.includes('unique(user_id,lesson_key)'));assert(sql.includes('reply_insert'));assert(sql.includes('grant update(lesson_title,lesson_path,rating,message)'));
  const source=fs.readFileSync('lessons.js','utf8');for(const s of ['national-algebra-01-full-','feedbackMaterialRef(m)','trig-slide-','feedbackAdmin','feedbackMine','legacySlideId(l,i)'])assert(source.includes(s));
- assert(fs.readFileSync('sw.js','utf8').includes('academy-feedback.js?v=academy-1.1'));
+ assert(fs.readFileSync('sw.js','utf8').includes('academy-feedback.js?v=academy-2.0'));
  console.log('PASS • one rating per account and subsection, update, input validation, failed send, guest gate, account isolation, admin reply, student inbox, source and migration guards (mock database/DOM).');
 })().catch(e=>{console.error(e);process.exitCode=1})
