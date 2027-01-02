@@ -2893,3 +2893,84 @@ html[data-theme=light] .cat-btn.active,html[data-theme=light] .primary-btn{color
 html[data-theme=light] #lobby .snReadingPanel{background:white;border-color:#cedbed}
 html[data-theme=light] #lobby .v21Audio audio{color-scheme:light}
 @media(max-width:420px){#lobby .v21HeaderShare{width:30px;flex-basis:30px;padding:4px}#lobby .v21Audio{padding:10px;gap:6px}#lobby .v2Preview{flex-basis:132px}}
+
+/* GEFRE 2.2 – separate, tactile surfaces and a consistent academic shell. */
+#lobby .tiles{gap:12px;border-top:0}
+@media(min-width:900px){#lobby .tiles{gap:18px 22px}}
+#lobby .tile{margin:0;min-height:76px}
+.v22Actions,.v22Segments,.v22RowActions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.v22StreamConfig{display:grid;gap:12px;padding:15px;margin:0 0 16px;border-radius:16px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--academy-shadow)}
+.v22Segments{flex-wrap:nowrap;gap:5px;background:var(--surface-2);padding:4px;border-radius:11px}
+.v22Segments button{flex:1;min-width:0;white-space:normal;padding:10px 6px;line-height:1.45;border:none;border-radius:8px;background:transparent;color:var(--muted);font-weight:600}
+.v22Segments button[aria-pressed=true]{background:var(--academy-selected);color:var(--gold-bright);box-shadow:0 1px 5px #00000013;outline:1px solid color-mix(in srgb,var(--academy-gold) 35%,var(--border))}
+.v22StreamConfig select,.v22RowActions select{width:100%;min-width:0;max-width:100%;font:inherit;color:var(--text);padding:10px;background:var(--surface-2);border:1px solid var(--border);border-radius:9px}
+.v22StreamCount{margin:0;color:var(--muted);font-size:.82rem}
+.v22FolderList{display:grid;gap:10px;margin-top:16px}
+#lobby .v22FolderCard{padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);display:flex;justify-content:space-between;text-align:left}
+.v22FolderCard small{color:var(--muted);font-size:.78rem}
+.v22Catalogue .v22TreeRow{flex-wrap:wrap;overflow:visible;padding:4px}
+.v22Catalogue .v22TreeRow .v21Category{flex:1;min-width:0;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.v22RowActions{width:100%;padding:3px 4px 8px;gap:5px}
+.v22RowActions button{padding:7px 9px;font-size:12px;min-height:35px}
+.v22RowActions .v22Drag{touch-action:none;cursor:grab;color:var(--gold-bright);border:1px solid var(--border);background:var(--surface);border-radius:7px;font-size:23px}
+.v22TreeRow.v22Moving{opacity:.55;outline:2px dashed var(--academy-gold)}
+.v22Exercise{display:grid;gap:13px;padding:14px;background:var(--surface);border-radius:12px}
+.v22Exercise .v22Question:empty,.v22Exercise .v22Answer:empty{display:none}
+.v22ExerciseControls{display:grid;gap:10px}
+.v22ExerciseControls input,.v22ExerciseControls textarea,.v22ExerciseControls select{width:100%;min-width:0;border:1px solid var(--border);background:var(--bg);color:var(--text);padding:12px;border-radius:9px;font:inherit}
+.v22ExerciseControls button{white-space:normal;text-align:left;padding:12px;min-height:43px}
+.v22Answer{padding:10px;border-radius:8px;background:var(--surface-2);color:var(--text);white-space:pre-wrap}
+.v22Answer[data-correct=true]{background:#235c4029;color:var(--text)}
+.v22Answer[data-correct=false]{background:#ad47402b;color:var(--text)}
+/* Old category ribbons are superseded by the contextual catalogue. Keep slide navigation and gestures. */
+#mainApp .category-row,#mainApp #categoryPad{display:none!important}
+#mainApp .top-bar{display:block;padding:calc(7px + env(safe-area-inset-top)) 13px 7px;background:var(--bg);border-bottom:1px solid var(--border)}
+#mainApp .brand-row{display:flex;align-items:center;justify-content:flex-start;gap:7px;margin:0}
+#mainApp .brand-heading{display:block!important;container-type:normal;flex:1;min-width:0;text-align:left;justify-content:flex-start;margin:0}
+#mainApp #brandHomeLink{display:flex;justify-content:flex-start;align-items:center;font-size:clamp(11px,3.2vw,17px);gap:6px;letter-spacing:.01em;text-align:left;white-space:nowrap}
+#mainApp .brand-actions{margin-left:auto;display:flex;gap:5px;align-items:center}
+#mainApp .brand-actions .chip-btn{border:0;background:transparent;box-shadow:none;border-radius:8px;min-height:36px;padding:6px;font-size:11px}
+#mainApp #authMenuBtn{display:none}
+#mainApp #menuEntry{border:0;background:transparent}
+#mainApp .brand-title .name{white-space:normal;text-align:left}
+#mainApp .brand-title .name .tail{display:inline}
+#mainApp .bottom-bar{border-top:1px solid var(--border);background:var(--bg);box-shadow:none}
+#mainApp .bottom-bar .tab-btn,#mainApp .bottom-bar .primary-btn{border:0;background:var(--surface-2);border-radius:9px}
+#mainApp.legacyFocused .brand-heading{display:none!important}
+@media(max-width:380px){#mainApp .brand-title .academy-emblem{width:20px;height:28px}#mainApp #brandHomeLink{font-size:11px}#mainApp .brand-row{gap:4px}}
+/* Daylight editorial palette: distinct warm ivory, eucalyptus and stone panels. */
+html[data-theme=light]{
+ --bg:#f4f1ea;--paper:#fffcf7;--surface:#fdfaf3;--surface-2:#e9e5da;--surface-card:#f5f3ea;
+ --text:#202d29;--copy:#26352e;--muted:#59665e;--silver:#25332e;--silver-muted:#59665e;
+ --academy-canvas:#e3e8df;--academy-gold:#265c4b;--academy-gold-fill:#dce8dd;--academy-on-gold:#204c3e;
+ --academy-selected:#e0e9dc;--gold:#265c4b;--gold-bright:#265c4b;--sun:#265c4b;--accent:#265c4b;--accent-hover:#1c4639;
+ --border:#c9d1c2;--silver-border:#c9d1c2;--line:#c9d1c2;--progress:#d5dfd0;--action:#dfe8df;
+ --academy-shadow:0 7px 24px #435a4520
+}
+html[data-theme=light] #lobby,html[data-theme=light] .app-shell{background:radial-gradient(ellipse at 96% 0%,#e0e9db80,transparent 47%),var(--bg)}
+html[data-theme=light] #lobby>header,html[data-theme=light] #dock,html[data-theme=light] #mainApp .top-bar{background:#f9f6ed;box-shadow:0 2px 16px #3b4c3812}
+html[data-theme=light] #lobby .brand-title .academy-emblem>.crest,html[data-theme=light] #lobby .brand-title .academy-emblem>.emblem-pillar,html[data-theme=light] #mainApp .brand-title .academy-emblem,html[data-theme=light] #gefreLaunch :is(.letter,.pillar){filter:grayscale(1) brightness(.69) sepia(.8) saturate(2.4) hue-rotate(104deg)}
+html[data-theme=light] #gefreLaunch,html[data-theme=light] #gefreLaunch .artboard{background:#f4f1ea}
+html[data-theme=light] #gefreLaunch .wordmark{color:#265c4b}
+html[data-theme=light] #lobby .tile{border-color:#c5d1c2;background:linear-gradient(130deg,#fffcf7,#e4ecdf);box-shadow:0 4px 16px #42594012}
+html[data-theme=light] #lobby .tile:nth-child(3n+2){background:linear-gradient(130deg,#fffcf7,#e9e4d7);border-color:#d8d1c0}
+html[data-theme=light] #lobby .tile:nth-child(3n){background:linear-gradient(130deg,#fdfcf8,#e3e8e7);border-color:#c8d4d0}
+html[data-theme=light] #lobby .academyCourseCard{background:linear-gradient(115deg,#e4ede1,#fffcf6 78%);border-color:#becdbd;box-shadow:var(--academy-shadow)}
+html[data-theme=light] #lobby .discover{background:linear-gradient(115deg,#d7e6db,#f0e9d7);border-color:#bbcbbb;box-shadow:var(--academy-shadow)}
+html[data-theme=light] #lobby .discover :is(b,small){color:#204b3c}
+html[data-theme=light] #lobby .discover em{background:#265c4b;color:#fff}
+html[data-theme=light] #lobby .planet g{stroke:#38705a}
+html[data-theme=light] #lobby .planet :is(circle[fill],path[fill]){fill:#7d9f88}
+html[data-theme=light] #lobby .planet circle[r="35"]{fill:#e5ebdd}
+html[data-theme=light] #lobby :is(.snReadingPanel,.gcReading,.gcPost,.gcCard,.nationalMaterial,.v22StreamConfig){background:var(--paper);border-color:var(--border);box-shadow:0 6px 21px #435a4511}
+html[data-theme=light] #lobby :is(.nationalModes,.snNumberRow,.v22Segments,.gcStreamNav){background:#e5ebdf}
+html[data-theme=light] #lobby :is(.snCard,.gcBlock,.nationalRow,.v22FolderCard,.resumeTile){background:#f9f7ef;border-color:#d5d7c8}
+html[data-theme=light] #lobby .snCard:nth-of-type(even){background:#edf1e8}
+html[data-theme=light] #lobby .snNumberRow b{color:#265c4b}
+html[data-theme=light] #lobby :is(.catalogItem,.pref,.v22FolderCard):hover{background:#e3ebdf}
+html[data-theme=light] #lobby .nationalEntry{background:#e4ecdf}
+html[data-theme=light] #lobby .gcPrimary,html[data-theme=light] .primary-btn,html[data-theme=light] .cat-btn.active{background:#dce8dd;color:#204c3e;border-color:#a7bdad}
+html[data-theme=light] #v21Catalogue{background:#faf7ef;border-color:#c5d1c2}
+html[data-theme=light] #v21Catalogue .v21CatalogueRow{background:#f2f4ec;border-color:#d0d8c8}
+.v22Catalogue .v21Category:has(img){display:flex;align-items:center;gap:10px}
+.v22Catalogue .v21Category img{width:58px;height:42px;object-fit:cover;flex:none;border-radius:7px}

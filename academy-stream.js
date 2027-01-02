@@ -14,8 +14,8 @@ function prioritize(posts,path){if(!path?.length)return posts.slice();return [..
 function mount(scroller,posts,opt={}){
  const owner=opt.owner||'guest',saved=!!opt.saved,scope=opt.scope||[],key=keyFor(owner,scope),state=opt.resume&&!saved?read(key,{}):{},marks=bookmarks(owner);
  const byId=new Map(posts.map(p=>[p.id,p])),available=(saved?posts.filter(p=>marks.has(p.id)):posts).slice(),restored=(Array.isArray(state.order)?state.order:[]).filter(id=>byId.has(id)&&available.some(p=>p.id===id));
- const randomDeck=()=>scope.length?[...shuffle(available.filter(p=>comparePath(scope,p.path))),...shuffle(available.filter(p=>!comparePath(scope,p.path)))]:shuffle(available);
- let order=saved?available:opt.resume?[...restored.map(id=>byId.get(id)),...shuffle(available.filter(p=>!restored.includes(p.id)))]:randomDeck();
+ const randomDeck=()=>opt.ordered?available.slice():scope.length?[...shuffle(available.filter(p=>comparePath(scope,p.path))),...shuffle(available.filter(p=>!comparePath(scope,p.path)))]:shuffle(available);
+ let order=saved?available:opt.resume?[...restored.map(id=>byId.get(id)),...(opt.ordered?available:shuffle(available)).filter(p=>!restored.includes(p.id))]:randomDeck();
  let index=Math.max(0,order.findIndex(p=>p.id===(opt.initialPost||state.anchor))),positions=state.positions&&typeof state.positions==='object'?state.positions:{};
  let disposed=false,version=0,recordTimer=null,start=null,restoring=false;
  const feed=node('div','gcFeed gcHorizontalFeed');scroller.append(feed);
@@ -30,7 +30,7 @@ function mount(scroller,posts,opt={}){
  function updateNav(){counter.textContent=order.length?(index+1)+' / '+order.length:'სტრიმი';prev.disabled=index===0;next.disabled=index===order.length-1||!order.length;toolbar.hidden=!order.length;}
  async function draw(){
   const token=++version;updateNav();view.replaceChildren();restoring=true;
-  const p=order[index];opt.onChange?.(p?.id||'');if(!p){view.append(node('p','gcSentinel',saved?'შენახული ამონარიდები აქ გამოჩნდება.':'სტრიმში ამონარიდი ჯერ არ არის გამოქვეყნებული.'));restoring=false;return;}
+  const p=order[index];opt.onChange?.(p?.id||'');if(!p){view.append(node('p','gcSentinel',saved?'შენახული ამონარიდები აქ გამოჩნდება.':(opt.emptyText||'სტრიმში ამონარიდი ჯერ არ არის გამოქვეყნებული.')));restoring=false;return;}
   const article=node('article','gcPost');article.dataset.post=p.id;view.append(article);
   const top=node('div','gcPostTop');top.append(node('small','gcPostPath',p.label));
   if(opt.admin&&p.edit){const edit=btn(top,'✎',()=>p.edit(edit),'gcPostEdit');edit.setAttribute('aria-label','ამონარიდის რედაქტირება');}
@@ -46,7 +46,7 @@ function mount(scroller,posts,opt={}){
   const foot=node('div','gcStreamEndNav');article.append(foot);
   if(index>0)btn(foot,'‹ წინა',()=>go(-1),'gcFeedPrev');
   if(index<order.length-1)btn(foot,'შემდეგი ›',()=>go(1),'gcFeedNext');
-  else if(!saved&&order.length>1)btn(foot,'თავიდან, შემთხვევითი რიგით ›',()=>{save();const old=p.id;order=randomDeck();if(order[0]?.id===old&&order.length>1)[order[0],order[1]]=[order[1],order[0]];index=0;positions={};draw()},'gcFeedNext');
+  else if(!saved&&order.length>1)btn(foot,opt.ordered?'თავიდან ›':'თავიდან, შემთხვევითი რიგით ›',()=>{save();const old=p.id;order=randomDeck();if(!opt.ordered&&order[0]?.id===old&&order.length>1)[order[0],order[1]]=[order[1],order[0]];index=0;positions={};draw()},'gcFeedNext');
   scroller.scrollTop=Math.max(0,(Number(positions[p.id])||0)-(Number(scroller._gefreReadingOffset)||0));restoring=false;save();
  }
  function go(dir){const i=index+dir;if(disposed||restoring||i<0||i>=order.length)return;save();index=i;draw();}

@@ -71,7 +71,7 @@ const sw=file('sw.js'),index=file('index.html'),css=file('style.css');
 for(const asset of ['gefre-georgian-regular.ttf','gefre-georgian-bold.ttf','gefre-georgian-title.ttf']){
  assert(fs.statSync(asset).size>1024);assert(sw.includes(asset));assert(css.includes(asset));
 }
-assert(index.includes('GEFRE - ACADEMY'));assert(index.includes('--crest-shape:polygon('));assert(sw.includes('shell-academy-2.1'));
+assert(index.includes('GEFRE - ACADEMY'));assert(index.includes('--crest-shape:polygon('));assert(sw.includes('shell-academy-2.2'));
 assert(index.includes("localStorage.getItem('gefre.theme')==='dark'?'dark':'light'"));
 assert(css.includes('--academy-gold:#FFDF00'));
 assert(css.includes('--gold:#806018;--gold-bright:#806018;--sun:#806018'));

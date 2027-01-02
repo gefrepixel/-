@@ -15,3 +15,10 @@
 - blocks: დამტკიცებული ბლოკები.
 1.4/1.5-ში შესაბამისად იცვლება ნომერი და ID.
 სხვა საგნის მასალას მიეცი უცვლელი უნიკალური ID და შესაბამისი არსებული კატეგორიის გზა.
+
+## V2.2 – exercise
+Exercise blocks are automatically indexed after material publication. Example:
+
+    {"id":"q1","type":"exercise","text":"რამდენია 2 + 2?","kind":"choice","options":["3","4","5"],"correct":1,"solution":"2 + 2 = 4","stream":false}
+
+correct is a zero-based option index. Other kinds: input with accepted (array of accepted answer strings), and open with optional solution (no automatic grading). All kinds accept an optional embedded PNG/JPEG/WebP src and alt. Existing version 1 material IDs and layouts stay compatible.

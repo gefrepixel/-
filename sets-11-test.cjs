@@ -146,6 +146,6 @@ for(const [value,expect] of [[0,'rgb(255,130,205)'],[24,'rgb(255,55,125)'],[43,'
 const css=fs.readFileSync('style.css','utf8');
 assert.ok(!css.includes('.snCarousel'));assert.ok(!css.includes('.snSubchapterButton'));
 assert.ok(css.includes('background-image:var(--sn-botanical-image)'));
-assert.ok(fs.readFileSync('sw.js','utf8').includes('shell-academy-2.1'));
+assert.ok(fs.readFileSync('sw.js','utf8').includes('shell-academy-2.2'));
 assert.ok(css.includes('.gfTheoryDrawer.isOpen'));assert.ok(css.includes('.gfReaderTools'));
 console.log('PASS • keyboard shortcuts, focus mode session, protected input/selection/modal, repeat, cleanup, bottom arrows and subsequent swipes, single direct reading panel, initial 1.1, navigation, horizontal gesture filtering, scroll reset/resume, stored subsection, account isolation, cleanup, exact original PNG and color preview');
