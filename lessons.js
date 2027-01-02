@@ -1754,6 +1754,7 @@ function leave(){
  resetTheoryFocus();closeHomePosition();closeNewFeed();closeSetsReader();navChanged();if(inMenu)menuTop=byId('homeBody').scrollTop;inMenu=false;lobby.hidden=true;byId('mainApp').removeAttribute('inert');
 }
 function runPath(p){
+ if(homeUI&&window.GeFReStream&&window.GeFReCatalogue&&window.GeFReTasks&&window.GeFReContent)return openNewFeed(p);
  if(isNationalRoute(p))p=nationalPath.slice(0,2);
  leave();trail=[];reading=null;scopePath=p.slice();
  cat=p[1]||'';sub='';barSignature='';
@@ -3728,7 +3729,17 @@ let newFeedSession=null,lastFeedScope=[],nationalStreamTarget=null,streamTopicRe
 function savedFeedScope(){try{const x=JSON.parse(localStorage.getItem('gefre.feed.scope.'+(currentUser?.id||'guest')));return Array.isArray(x)&&x.every(v=>typeof v==='string')?x:[]}catch{return []}}
 function closeNewFeed(){if(newFeedSession){newFeedSession.dispose();newFeedSession=null}if(excerptComposer){excerptComposer.dispose();excerptComposer=null}}
 function returnFromFeed(){const view=screen==='feedSaved'?'feedSaved':'feed',path=[...route];return ()=>{feedResume=true;showHome(view,path)};}
-function openNewFeed(path=savedFeedScope()){if(JSON.stringify(path)!==JSON.stringify(lastFeedScope))feedResume=false;lastFeedScope=path.slice();try{localStorage.setItem('gefre.feed.scope.'+(currentUser?.id||'guest'),JSON.stringify(lastFeedScope))}catch{}showHome('feed',lastFeedScope)}
+function v23FeedRoute(path,tree,type='theory'){
+ if(path[0]==='@stream')return ['@stream',path[1]==='exercise'?'exercise':'theory',path[2]==='category'?'category':'random',tree.nodes.has(path[3])?path[3]:'root'];
+ return ['@stream',type==='exercise'?'exercise':'theory',path.length?'category':'random',path.length?v22Scope(tree,path):'root'];
+}
+function openNewFeed(path=savedFeedScope()){
+ if(window.GeFReCatalogue&&window.GeFReTasks&&window.GeFReContent){
+  let type='theory';try{type=JSON.parse(localStorage.getItem('gefre.v22.stream.prefs.'+ownerId())||'{}').type||'theory'}catch{}
+  path=v23FeedRoute(path,v22Tree(),type);
+ }
+ if(JSON.stringify(path)!==JSON.stringify(lastFeedScope))feedResume=false;lastFeedScope=path.slice();try{localStorage.setItem('gefre.feed.scope.'+(currentUser?.id||'guest'),JSON.stringify(lastFeedScope))}catch{}showHome('feed',lastFeedScope)
+}
 function displayMaterialPath(path){return path.map(p=>nationalById.get(p)?.title||labelOf(p)).join(' › ')}
 function directMaterialEdit(material,back,button){
  if(!isAdminUser||!window.GeFReContent)return;
@@ -4117,7 +4128,7 @@ function v22FolderView(body,id){
  if(n.parent)el(body,'‹ '+tree.nodes.get(n.parent).title,()=>showHome('main',['@catalog',n.parent]),'trail');
  const controls=document.createElement('div');controls.className='v22Actions';body.append(controls);
  if(n.open&&n.path[2]==='ეროვნულები')el(controls,'კურსის გახსნა',n.open,'gcBtn');
- el(controls,'თეორიული სტრიმი',()=>openNewFeed(['@stream','theory','category',n.id]),'gcBtn');
+ el(controls,'სტრიმის გახსნა',()=>openNewFeed(['@catalog',n.id]),'gcBtn');
  const num=[...tree.nodes.values()].filter(x=>x.task&&tree.contains(n.id,x.id)).length;el(controls,'ამოცანები · '+num,()=>openNewFeed(['@stream','exercise','category',n.id]),'gcBtn');
  if(isAdminUser)el(controls,'მართვა',v22Catalogue,'gcBtn');
  const list=document.createElement('div');list.className='v22FolderList';body.append(list);
@@ -4128,7 +4139,7 @@ function v22Catalogue(){
  const old=document.getElementById('v21Catalogue');if(old?.open){old.close();return}
  const C=window.GeFReCatalogue;let tree=v22Tree(),scope=v22Scope(tree,!inMenu?(!empty?pathOf(active):[]):screen==='material'?(window.GeFReContent.get(route[0])?.path||[]):route),manage=false,busy=false,notice='',held=null;
  const dialog=document.createElement('dialog');dialog.id='v21Catalogue';dialog.className='v22Catalogue';dialog.setAttribute('aria-label','სარჩევი');document.body.append(dialog);
- const close=()=>dialog.close();dialog.onclose=()=>{dialog.remove();document.getElementById('v21CatalogueButton')?.setAttribute('aria-expanded','false')};
+ const close=()=>dialog.close();dialog.onclose=()=>{dialog.remove();['v21CatalogueButton','v23HeaderCatalogue','v23LegacyCatalogue','contentsBtn'].forEach(id=>document.getElementById(id)?.setAttribute('aria-expanded','false'))};
  const open=fn=>{close();fn()};
  async function commit(next){if(busy)return;busy=true;notice='ინახება…';draw();try{await C.save(next);notice='შენახულია.'}catch(e){notice=e.message}finally{busy=false;tree=v22Tree();draw()}}
  function action(fn){try{commit(fn())}catch(e){notice=e.message;draw()}}
@@ -4185,7 +4196,7 @@ function v22Catalogue(){
    }
   }
  }
- draw();dialog.showModal();document.getElementById('v21CatalogueButton')?.setAttribute('aria-expanded','true');C.refresh().then(()=>{tree=v22Tree();draw()});
+ draw();dialog.showModal();['v21CatalogueButton','v23HeaderCatalogue','v23LegacyCatalogue','contentsBtn'].forEach(id=>document.getElementById(id)?.setAttribute('aria-expanded','true'));C.refresh().then(()=>{tree=v22Tree();draw()});
 }
 function v22RenderStream(body,path,saved=false){
  const tree=v22Tree(),C=window.GeFReCatalogue,stream=window.GeFReStream;
@@ -4199,8 +4210,7 @@ function v22RenderStream(body,path,saved=false){
  const apply=patch=>{const next={...pref,...patch};try{localStorage.setItem(key,JSON.stringify(next))}catch{}feedResume=false;openNewFeed(['@stream',next.type,next.mode,next.scope])};
  const pair=(parent,label,options,value,change)=>{const row=document.createElement('div');row.className='v22Segments';row.setAttribute('role','group');row.setAttribute('aria-label',label);parent.append(row);for(const [v,t] of options){const b=el(row,t,()=>change(v),'gcBtn');b.setAttribute('aria-pressed',String(v===value))}};
  if(!saved){pair(config,'მასალის სახე',[['theory','თეორია'],['exercise','ამოცანები']],pref.type,type=>apply({type}));pair(config,'შერჩევის წესი',[['random','შემთხვევითი'],['category','კატეგორიების მიხედვით']],pref.mode,mode=>apply({mode}));
-  const scope=document.createElement('select');scope.setAttribute('aria-label','სტრიმის კატეგორია');scope.add(new Option('ყველა მიმართულება','root'));for(const n of tree.nodes.values())if(n.folder&&n.id!=='root')scope.add(new Option(tree.lineage(n.id).slice(1).map(x=>x.title).join(' › '),n.id));
-  scope.value=pref.scope;scope.hidden=pref.mode!=='category';scope.onchange=()=>apply({scope:scope.value});config.append(scope);
+  if(pref.mode==='category')C.renderScopePicker(config,tree,pref.scope,scope=>apply({scope}));
   if(isAdminUser&&pref.type==='theory')el(config,'＋ სტრიმის შექმნა',()=>showHome('streamAdmin'),'gcCreateExcerpt');
   if(isAdminUser&&pref.type==='exercise')el(config,'＋ ამოცანის დამატება',v22Catalogue,'gcBtn');
  }else el(config,'← შენახულები',()=>showHome('feedSaved'),'gcBtn');
@@ -4313,6 +4323,7 @@ function showHome(next='main',path=[]){
     const title=document.createElement('h1');title.className='academySubjectTitle';title.textContent='მათემატიკა';body.append(title);
     // The course is pinned above the existing algebra, geometry and reference material.
     for(const course of academyCourses.filter(c=>c.path.every((part,i)=>path[i]===part)&&c.path.length===path.length&&(c.pinned||academyCourseVisit(c))))if(!window.GeFReCatalogue?.metadata().overrides[window.GeFReCatalogue.id(nationalPath)])academyCourseCard(body,course);
+    item('მათემატიკის სტრიმი','თეორია და ამოცანები',()=>window.GeFReStream?openNewFeed(path):runPath(path));
    }else hero(labelOf(path.at(-1)),(list.length+materials.length)+' თემა · '+percent(list)+' ათვისებული',()=>window.GeFReStream?openNewFeed(path):runPath(path));
    section(path.length===1?'საგნები':list.every(l=>pathOf(l).length===path.length)?'თემები':'ქვეკატეგორიები');
   }
@@ -4339,7 +4350,6 @@ function showHome(next='main',path=[]){
   if(path.length===2&&labelOf(path[1])==='მათემატიკა')trigCard(grid);
   topics(list.filter(l=>pathOf(l).length===path.length));
   for(const m of materials.filter(m=>m.path.length===path.length))item(m.title,'სასწავლო მასალა',()=>openStructured(m));
-  if(path.length===2&&labelOf(path[1])==='მათემატიკა')item('მათემატიკის სტრიმი','შერჩეული ამონარიდები',()=>window.GeFReStream?openNewFeed(path):runPath(path));
  }
  const redraw=()=>{closeHomePosition();draw();installHomePosition(body,next,path,search.value)};
  search.oninput=()=>{byId('backHome').hidden=!search.value&&!path.length&&next==='main';redraw();navChanged()};redraw();
@@ -4630,7 +4640,7 @@ function v21Catalogue(){
   return [];
  };
  let scope=getScope();const close=()=>dialog.close();
- dialog.onclose=()=>{dialog.remove();document.getElementById('v21CatalogueButton')?.setAttribute('aria-expanded','false')};
+ dialog.onclose=()=>{dialog.remove();['v21CatalogueButton','v23HeaderCatalogue','v23LegacyCatalogue','contentsBtn'].forEach(id=>document.getElementById(id)?.setAttribute('aria-expanded','false'))};
  const open=fn=>{close();fn()};
  function titleFor(p){return p.length?(nationalById.get(p.at(-1))?.title||labelOf(p.at(-1))):'ყველა მიმართულება'}
  function draw(){
@@ -4670,7 +4680,7 @@ function v21Catalogue(){
    for(const m of links.filter(m=>JSON.stringify(m.path)===JSON.stringify(scope)))row(m.title,()=>open(()=>openStructured(m)));
   }
  }
- draw();dialog.showModal();document.getElementById('v21CatalogueButton')?.setAttribute('aria-expanded','true');
+ draw();dialog.showModal();['v21CatalogueButton','v23HeaderCatalogue','v23LegacyCatalogue','contentsBtn'].forEach(id=>document.getElementById(id)?.setAttribute('aria-expanded','true'));
 }
 function initMenu(){
  const dock=byId('dock');
@@ -4688,6 +4698,7 @@ function initMenu(){
   },'dockBtn');
   b.dataset.go=id;b.innerHTML=(id==='catalogue'?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5v5H4zM4 15h5v5H4zM9 6.5h5m-2.5 0v11H9m5-2.5h6m-6 5h6m-6-13h6"/></svg>':ico(icon))+label;if(id==='catalogue'){b.id='v21CatalogueButton';b.setAttribute('aria-expanded','false');}
  }
+ for(const id of ['v23HeaderCatalogue','v23LegacyCatalogue']){const b=byId(id);if(b)b.onclick=()=>v21Catalogue()}
  byId('menuEntry').onclick=()=>{showHome();byId('homeBody').scrollTop=menuTop};
  byId('homeProfile').onclick=()=>showHome('profile');
  const shareButton=v21LinkButton(lobby.querySelector('header'),()=>viewSnapshot(),'v21HeaderShare');shareButton.id='v21HeaderShare';

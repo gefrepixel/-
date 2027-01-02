@@ -1,0 +1,47 @@
+const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm'),C=require('./academy-catalogue');
+const field=['ზუსტი მეცნიერებები'],math=[...field,'მათემატიკა'],alg=[...math,'ალგებრა'],national=[...math,'ეროვნულები'],lang=['უცხო ენები'],esp=[...lang,'ესპანური'];
+const folder=(p,parent=C.id(p.slice(0,-1)))=>({id:C.id(p),parent,folder:true,path:p,title:p.at(-1)});
+const entries=[folder(field),folder(math),folder(alg),folder(national),folder(lang),folder(esp),{id:'lesson:a',parent:C.id(alg),title:'თემა',folder:true,path:alg},{id:'slide:a',parent:'lesson:a',title:'ქვეთემა',path:alg}];
+let meta=C.clean(),tree=C.build(entries,meta);
+const fieldId=C.id(field),mathId=C.id(math),algId=C.id(alg),nationalId=C.id(national),langId=C.id(lang),espId=C.id(esp);
+const levels=id=>C.scopeLevels(tree,id).map(l=>({parent:l.parent.id,value:l.value,children:l.children.map(n=>n.id)}));
+assert.deepEqual(levels('root'),[{parent:'root',value:'root',children:[fieldId,langId]}]);
+assert.deepEqual(levels(fieldId),[{parent:'root',value:fieldId,children:[fieldId,langId]},{parent:fieldId,value:fieldId,children:[mathId]}]);
+assert.deepEqual(levels(mathId).at(-1),{parent:mathId,value:mathId,children:[algId,nationalId]});
+assert.equal(levels('slide:a').length,5);assert.equal(levels('slide:a').at(-1).value,'slide:a');
+assert.deepEqual(levels(espId).at(-1),{parent:langId,value:espId,children:[espId]});
+assert.deepEqual(levels('unknown'),levels('root'));
+meta=C.move(meta,tree,nationalId,mathId,0);tree=C.build(entries,meta);assert.deepEqual(levels(mathId).at(-1).children,[nationalId,algId]);
+class E{constructor(tag){this.tag=tag;this.children=[];this.attrs={};this.dataset={};this.value=''}append(...c){this.children.push(...c)}setAttribute(k,v){this.attrs[k]=v}}
+global.document={createElement:t=>new E(t)};
+let selected='';const parent=new E('div');let picker=C.renderScopePicker(parent,tree,mathId,id=>selected=id);
+assert.equal(picker.children.length,3);const last=picker.children.at(-1).children[0];assert.equal(last.value,mathId);
+assert.deepEqual(last.children.map(o=>o.value),[mathId,nationalId,algId]);
+last.value=algId;last.onchange();assert.equal(selected,algId);
+picker=C.renderScopePicker(parent,tree,selected,id=>selected=id);assert.equal(picker.children.length,4);
+const first=picker.children[0].children[0];first.value=langId;first.onchange();assert.equal(selected,langId);
+picker=C.renderScopePicker(parent,tree,selected,id=>selected=id);assert.equal(picker.children.length,2);assert.deepEqual(picker.children[1].children[0].children.map(o=>o.value),[langId,espId]);
+const src=fs.readFileSync('lessons.js','utf8');
+const ctx=vm.createContext({window:{GeFReCatalogue:C},tree});
+vm.runInContext(src.slice(src.indexOf('function v22Scope('),src.indexOf('function v22Go(')),ctx);
+vm.runInContext(src.slice(src.indexOf('function v23FeedRoute('),src.indexOf('function openNewFeed(')),ctx);
+function route(p,type){ctx.p=p;ctx.type=type;return JSON.parse(JSON.stringify(vm.runInContext('v23FeedRoute(p,tree,type)',ctx)))}
+assert.deepEqual(route(math,'theory'),['@stream','theory','category',mathId]);
+assert.deepEqual(route(math,'exercise'),['@stream','exercise','category',mathId]);
+assert.deepEqual(route(['@catalog',mathId],'theory'),['@stream','theory','category',mathId]);
+assert.deepEqual(route([],'exercise'),['@stream','exercise','random','root']);
+assert.deepEqual(route(['@stream','exercise','category',algId],'theory'),['@stream','exercise','category',algId]);
+assert.deepEqual(route(['@stream','theory','random',algId],'exercise'),['@stream','theory','random',algId]);
+// The actual entry point, including old runPath callers, must use the new view.
+let opened=null;const data=new Map([['gefre.v22.stream.prefs.guest',JSON.stringify({type:'exercise'})]]);
+Object.assign(ctx,{homeUI:true,savedFeedScope:()=>[],v22Tree:()=>tree,ownerId:()=> 'guest',currentUser:null,lastFeedScope:[],feedResume:false,localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)},showHome:(view,path)=>{opened={view,path:JSON.parse(JSON.stringify(path))}}});
+Object.assign(ctx.window,{GeFReStream:{},GeFReTasks:{},GeFReContent:{}});
+vm.runInContext(src.slice(src.indexOf('function openNewFeed('),src.indexOf('function displayMaterialPath(')),ctx);
+vm.runInContext(src.slice(src.indexOf('function runPath('),src.indexOf('function jump(')),ctx);
+ctx.math=math;vm.runInContext('runPath(math)',ctx);assert.deepEqual(opened,{view:'feed',path:['@stream','exercise','category',mathId]});
+vm.runInContext('openNewFeed([])',ctx);assert.deepEqual(opened,{view:'feed',path:['@stream','exercise','random','root']});
+const html=fs.readFileSync('index.html','utf8'),css=fs.readFileSync('style.css','utf8');
+assert(html.indexOf('id="v23HeaderCatalogue"')<html.indexOf('id="homeLogo"'));
+assert(html.indexOf('id="v23LegacyCatalogue"')<html.indexOf('id="menuEntry"'));
+assert(css.includes('#dock #v21CatalogueButton{display:none}'));assert(css.includes('#dock{grid-template-columns:repeat(4,minmax(0,1fr))}'));
+console.log('PASS • hierarchical choices, ancestor reset, exact leaf, reordered categories, math and virtual-folder stream routes, mobile catalogue placement');

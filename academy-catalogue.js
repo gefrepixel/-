@@ -19,6 +19,30 @@ function build(entries,metadata=clean()){
  return {nodes,children,contains,lineage};
 }
 function scopePosts(tree,posts,scope){const order=[];function walk(id){order.push(id);tree.children(id).forEach(n=>walk(n.id))}walk(scope);const rank=new Map(order.map((k,i)=>[k,i]));return posts.filter(p=>tree.contains(scope,p.node)).sort((a,b)=>(rank.get(a.node)??0)-(rank.get(b.node)??0))}
+// Each level contains only the immediate children of the preceding selection.
+function scopeLevels(tree,selected='root'){
+ const chain=tree.nodes.has(selected)?tree.lineage(selected):tree.lineage('root');
+ const levels=[];
+ for(let i=0;i<chain.length;i++){
+  const parent=chain[i],children=tree.children(parent.id);
+  if(!children.length)break;
+  levels.push({parent,value:chain[i+1]?.id||parent.id,children});
+ }
+ return levels;
+}
+function renderScopePicker(parent,tree,selected,onSelect){
+ const container=document.createElement('div');container.className='v23ScopePicker';container.setAttribute('role','group');container.setAttribute('aria-label','სტრიმის კატეგორიის არჩევა');
+ for(const [i,level] of scopeLevels(tree,selected).entries()){
+  const wrap=document.createElement('div');wrap.className='v23ScopeLevel';wrap.dataset.parent=level.parent.id;
+  const select=document.createElement('select');select.className='v23ScopeSelect';select.setAttribute('aria-label',i===0?'მიმართულება':level.parent.title+' — ქვეკატეგორია');
+  function option(value,title){const o=document.createElement('option');o.value=value;o.textContent=title;select.append(o)}
+  option(level.parent.id,i===0?'ყველა მიმართულება':'ყველა ქვეთემა');
+  for(const n of level.children)option(n.id,n.title);
+  select.value=level.value;select.onchange=()=>onSelect(select.value);
+  wrap.append(select);container.append(wrap);
+ }
+ parent.append(container);return container;
+}
 function move(meta,tree,child,parent,pos){
  if(child==='root'||!tree.nodes.has(child)||!tree.nodes.get(parent)?.folder||tree.contains(child,parent))throw Error('აქ გადატანა შეუძლებელია.');
  const out=clone(meta),ids=tree.children(parent).map(n=>n.id).filter(id=>id!==child);ids.splice(Math.max(0,Math.min(ids.length,pos)),0,child);
@@ -30,5 +54,5 @@ let meta=clean(),revision=0,ready=false,config,loading;
 function connect(c){config=c}
 async function refresh(){if(loading)return loading;const db=config?.client?.();if(!db)return false;loading=(async()=>{try{const {data,error}=await db.from('gefre_catalogue').select('body,revision').eq('id',1).single();if(error||!data)throw error||Error('missing');if(data.body?.version!==1||!Array.isArray(data.body.folders)||!data.body.overrides)throw Error('format');const changed=JSON.stringify(meta)!==JSON.stringify(data.body);meta=data.body;revision=data.revision;ready=true;if(changed)config.changed?.();return true}catch{ready=false;return false}finally{loading=null}})();return loading}
 async function save(next){if(!config?.admin?.()||!ready)throw Error('საჭიროა ადმინისტრატორი და GeFRe-Catalogue-v2.2.sql-ის გაშვება.');const {data,error}=await config.client().rpc('gefre_save_catalogue',{p_body:next,p_expected:revision});if(error||!Number.isInteger(data)){await refresh();throw Error('ცვლილება ვერ შეინახა. გადაამოწმე კავშირი და სცადე თავიდან.')}meta=next;revision=data;config.changed?.();return true}
-g.GeFReCatalogue={id,build,scopePosts,move,rename,add,clean,connect,refresh,save,metadata:()=>meta,ready:()=>ready};if(typeof module!=='undefined')module.exports=g.GeFReCatalogue;
+g.GeFReCatalogue={id,build,scopePosts,scopeLevels,renderScopePicker,move,rename,add,clean,connect,refresh,save,metadata:()=>meta,ready:()=>ready};if(typeof module!=='undefined')module.exports=g.GeFReCatalogue;
 })(typeof window!=='undefined'?window:globalThis);
