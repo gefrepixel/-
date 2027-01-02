@@ -16,7 +16,7 @@ function mount(scroller,posts,opt={}){
  const byId=new Map(posts.map(p=>[p.id,p])),available=(saved?posts.filter(p=>marks.has(p.id)):posts).slice(),restored=(Array.isArray(state.order)?state.order:[]).filter(id=>byId.has(id)&&available.some(p=>p.id===id));
  const randomDeck=()=>scope.length?[...shuffle(available.filter(p=>comparePath(scope,p.path))),...shuffle(available.filter(p=>!comparePath(scope,p.path)))]:shuffle(available);
  let order=saved?available:opt.resume?[...restored.map(id=>byId.get(id)),...shuffle(available.filter(p=>!restored.includes(p.id)))]:randomDeck();
- let index=Math.max(0,order.findIndex(p=>p.id===state.anchor)),positions=state.positions&&typeof state.positions==='object'?state.positions:{};
+ let index=Math.max(0,order.findIndex(p=>p.id===(opt.initialPost||state.anchor))),positions=state.positions&&typeof state.positions==='object'?state.positions:{};
  let disposed=false,version=0,recordTimer=null,start=null,restoring=false;
  const feed=node('div','gcFeed gcHorizontalFeed');scroller.append(feed);
  const toolbar=node('div','gcStreamNav'),view=node('div','gcStreamView');feed.append(toolbar,view);
@@ -30,7 +30,7 @@ function mount(scroller,posts,opt={}){
  function updateNav(){counter.textContent=order.length?(index+1)+' / '+order.length:'სტრიმი';prev.disabled=index===0;next.disabled=index===order.length-1||!order.length;toolbar.hidden=!order.length;}
  async function draw(){
   const token=++version;updateNav();view.replaceChildren();restoring=true;
-  const p=order[index];if(!p){view.append(node('p','gcSentinel',saved?'შენახული ამონარიდები აქ გამოჩნდება.':'სტრიმში ამონარიდი ჯერ არ არის გამოქვეყნებული.'));restoring=false;return;}
+  const p=order[index];opt.onChange?.(p?.id||'');if(!p){view.append(node('p','gcSentinel',saved?'შენახული ამონარიდები აქ გამოჩნდება.':'სტრიმში ამონარიდი ჯერ არ არის გამოქვეყნებული.'));restoring=false;return;}
   const article=node('article','gcPost');article.dataset.post=p.id;view.append(article);
   const top=node('div','gcPostTop');top.append(node('small','gcPostPath',p.label));
   if(opt.admin&&p.edit){const edit=btn(top,'✎',()=>p.edit(edit),'gcPostEdit');edit.setAttribute('aria-label','ამონარიდის რედაქტირება');}
@@ -64,7 +64,7 @@ function mount(scroller,posts,opt={}){
  const onScroll=()=>{clearTimeout(recordTimer);recordTimer=setTimeout(save,120);};
  scroller.addEventListener('touchstart',touchStart,{passive:true});scroller.addEventListener('touchend',touchEnd,{passive:true});scroller.addEventListener('touchcancel',touchCancel,{passive:true});scroller.addEventListener('scroll',onScroll,{passive:true});
  draw();
- return {save,go,dispose(){save();disposed=true;version++;document.removeEventListener?.('keydown',keyboard);clearTimeout(recordTimer);scroller.removeEventListener('touchstart',touchStart);scroller.removeEventListener('touchend',touchEnd);scroller.removeEventListener('touchcancel',touchCancel);scroller.removeEventListener('scroll',onScroll);}};
+ return {save,go,current:()=>order[index]?.id||'',dispose(){save();disposed=true;version++;document.removeEventListener?.('keydown',keyboard);clearTimeout(recordTimer);scroller.removeEventListener('touchstart',touchStart);scroller.removeEventListener('touchend',touchEnd);scroller.removeEventListener('touchcancel',touchCancel);scroller.removeEventListener('scroll',onScroll);}};
 }
 global.GeFReStream={mount,prioritize,comparePath,bookmarks,shuffle};
 if(typeof module!=='undefined')module.exports=global.GeFReStream;

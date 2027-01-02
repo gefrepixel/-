@@ -1,5 +1,5 @@
-const version='gefre-academy-shell-academy-2.0';
-const files=['./','./index.html','./app.js?v=academy-2.0','./style.css?v=academy-2.0','./manifest.json','./icon-192.png?v=academy-2.0','./icon-512.png?v=academy-2.0','./academy-content.js?v=academy-2.0','./academy-stream.js?v=academy-2.0','./academy-excerpts.js?v=academy-2.0','./academy-feedback.js?v=academy-2.0','./lessons.js?v=academy-2.0','./lessons.css?v=academy-2.0','./gefre-georgian-regular.ttf','./gefre-georgian-bold.ttf','./gefre-georgian-title.ttf'];
+const version='gefre-academy-shell-academy-2.1';
+const files=['./','./index.html','./app.js?v=academy-2.1','./style.css?v=academy-2.1','./manifest.json','./icon-192.png?v=academy-2.1','./icon-512.png?v=academy-2.1','./academy-content.js?v=academy-2.1','./academy-stream.js?v=academy-2.1','./academy-excerpts.js?v=academy-2.1','./academy-feedback.js?v=academy-2.1','./lessons.js?v=academy-2.1','./lessons.css?v=academy-2.1','./gefre-georgian-regular.ttf','./gefre-georgian-bold.ttf','./gefre-georgian-title.ttf'];
 const urls=new Set(files.map(f=>new URL(f,self.location.href).href));
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(files.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('gefre-academy-shell-')&&k!==version).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

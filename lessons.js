@@ -1311,7 +1311,7 @@ function renderSetsTheory(material,scroller){
    if(!readerSections.some(sub=>sub.number===saved.subsection)){waitingForChapter=true;saved={subsection:'1.1',top:0}}
   }
  }catch{}
- const target=setsStreamTarget;setsStreamTarget=null;
+ const target=setsStreamTarget;setsStreamTarget=null;let linkAnchor=target?.anchor||'';
  if(target&&readerSections.some(sub=>sub.number===target.number)){saved.subsection=target.number;waitingForChapter=false;if(target.fresh){delete positions[target.number];saved.top=0}}
  const historyIndex=theorySubsections.length;
  let activeIndex=readerSections.findIndex(sub=>sub.number===saved.subsection),lastChapterIndex=activeIndex===historyIndex?1:activeIndex;
@@ -1328,7 +1328,7 @@ function renderSetsTheory(material,scroller){
  const reading=v2Reading();
  const bookmark=el(actions,'',()=>{const id=setsSubId(readerSections[activeIndex]);if(reading.saved[id])delete reading.saved[id];else reading.saved[id]=true;v2Write(reading);syncNav()},'gfReaderIcon v2Bookmark');
  bookmark.type='button';bookmark.innerHTML='<svg viewBox="0 0 24 24"><path d="M5 3h14v18l-7-5-7 5Z"/></svg>';bookmark.setAttribute('aria-label','ქვეთემის შენახვა');bookmark.title='ქვეთემის შენახვა';
- const share=el(actions,'',async()=>{const url=new URL(location.href);url.hash='theory='+encodeURIComponent(readerSections[activeIndex].number);try{await navigator.clipboard.writeText(url.href);share.title='ბმული დაკოპირდა';share.setAttribute('aria-label','ბმული დაკოპირდა');share.classList.add('v2Copied');setTimeout(()=>{share.title='ქვეთემის ბმული';share.setAttribute('aria-label','ქვეთემის ბმული');share.classList.remove('v2Copied')},1800)}catch{window.prompt('ქვეთემის ბმული',url.href)}},'gfReaderIcon v2Share');
+ const share=el(actions,'',async()=>{const url=new URL(location.href);url.hash=typeof v21Hash==='function'?v21Hash({view:'main',route:[...nationalPath,'algebra-01','mode:full'],chapter:readerSections[activeIndex].number,anchor:linkAnchor}):'theory='+encodeURIComponent(readerSections[activeIndex].number);try{await navigator.clipboard.writeText(url.href);share.title='ბმული დაკოპირდა';share.setAttribute('aria-label','ბმული დაკოპირდა');share.classList.add('v2Copied');setTimeout(()=>{share.title='ქვეთემის ბმული';share.setAttribute('aria-label','ქვეთემის ბმული');share.classList.remove('v2Copied')},1800)}catch{window.prompt('ქვეთემის ბმული',url.href)}},'gfReaderIcon v2Share');
  share.type='button';share.innerHTML='<svg viewBox="0 0 24 24"><path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2M14 11a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/></svg>';share.title='ქვეთემის ბმული';share.setAttribute('aria-label','ქვეთემის ბმული');
  const desktop=document.createElement('aside');desktop.className='v2ReaderRail';desktop.setAttribute('aria-label','ქვეთემების სარჩევი');
  const desktopLabel=document.createElement('h3');desktopLabel.textContent='სარჩევი';desktop.append(desktopLabel);
@@ -1416,7 +1416,14 @@ function renderSetsTheory(material,scroller){
   }
   const title=document.createElement('h2');title.className='snReadingTitle';
   title.id='sets-active-title';title.textContent=setsSubTitle(sub,imported?.title||sub.title);
+  panel.querySelector?.('audio')?.pause?.();
   panel.replaceChildren(title,content);
+  if(sub.number==='1.1'&&typeof HTMLAudioElement!=='undefined'){
+   const audioBox=document.createElement('section');audioBox.className='v21Audio';const label=document.createElement('strong');label.textContent='მოუსმინე თეორიას';audioBox.append(label);
+   const audio=document.createElement('audio');audio.controls=true;audio.preload='metadata';audio.src='./sets-1-1.mp3';audio.setAttribute('aria-label','სიმრავლის საჭიროება — აუდიო');audioBox.append(audio);
+   const speed=document.createElement('select');speed.setAttribute('aria-label','კითხვის სიჩქარე');for(const rate of [0.75,1,1.25,1.5,2]){const opt=document.createElement('option');opt.value=rate;opt.textContent=rate+'×';speed.append(opt)}speed.value='1';speed.onchange=()=>audio.playbackRate=Number(speed.value);audioBox.append(speed);
+   panel.insertBefore(audioBox,content);
+  }
   const draft=typeof isAdminUser!=='undefined'&&isAdminUser?(imported||(sub.render?setsPatch(sub):window.GeFReContent?.make?.([...nationalPath,'algebra-01'],'full',sub.number))):null;
   if(draft){if(!draft.title)draft.title=sub.title;const edit=editMaterialButton(panel,draft,()=>{setsStreamTarget={number:sub.number};openNational(nationalById.get('algebra-01'),-1,'full')});if(edit)panel.insertBefore(edit,content);}
   if(typeof window!=='undefined'&&(sub.render||imported))window.GeFReFeedback?.makeTrigger(panel,{key:setsSubId(sub),title:setsSubTitle(sub,imported?.title||sub.title),path:'მათემატიკა › ეროვნულები › სიმრავლეები'});
@@ -1479,9 +1486,9 @@ function renderSetsTheory(material,scroller){
   if(activeIndex!==historyIndex)lastChapterIndex=activeIndex;
   waitingForChapter=false;save();
   const destination=Math.min(Math.max(0,Number(scroller?.scrollTop)||0),readerTop());
-  restoring=true;activeIndex=i;draw();
+  restoring=true;activeIndex=i;linkAnchor='';draw();
   scrollToPosition(positions[readerSections[i].number],destination);
-  restoring=false;save();
+  restoring=false;save();if(typeof navChanged==='function')navChanged();
  }
  // The scrollable shortcuts and vertical reading are independent. Only a clear
  // horizontal gesture over non-interactive reading content changes subsection.
@@ -1522,8 +1529,8 @@ function renderSetsTheory(material,scroller){
   e.preventDefault();
   if(!e.repeat)select(activeIndex+(e.key==='ArrowRight'?1:-1));
  }
- const session={save,closeDrawer(){if(!drawerOpen)return false;setDrawer(false);return true},position,scrollToPosition,dispose(){
-  save();cancelPendingRestore();scroller?.removeEventListener?.('scroll',save);
+ const session={save,current(){return {chapter:readerSections[activeIndex].number,anchor:linkAnchor}},closeDrawer(){if(!drawerOpen)return false;setDrawer(false);return true},position,scrollToPosition,dispose(){
+  save();panel.querySelector?.('audio')?.pause?.();cancelPendingRestore();scroller?.removeEventListener?.('scroll',save);
   for(const event of ['wheel','pointerdown','touchstart','keydown'])scroller?.removeEventListener?.(event,cancelPendingRestore);
   document.removeEventListener?.('keydown',keyboard);
   document.removeEventListener?.('keydown',drawerKey,true);
@@ -1627,6 +1634,9 @@ function nationalScreen(body,path){
   choices.forEach((req,i)=>{
    const n=i-1;
    const b=el(tabs,req.title,()=>{if(n!==selected)openNational(topic,n,mode)},'nationalTab');
+   if(topic.id==='algebra-01'){
+    tabs.classList?.add?.('v21VisualTabs');const art=document.createElement('span');art.className='v21SetIcon '+(req.title.includes('თანაკვეთ')?'is-intersection':req.title.includes('გაერთიანებ')?'is-union':req.title.includes('დამატებ')||req.title.includes('სხვაობ')?'is-complement':'');art.setAttribute('aria-hidden','true');art.append(document.createElement('span'));b.prepend?.(art);
+   }
    if(n===selected){b.setAttribute('aria-current','page');activeTab=b}
   });
   const modeNav=document.createElement('nav');modeNav.className='nationalModes';
@@ -1663,14 +1673,14 @@ function nationalScreen(body,path){
   }
   for(const m of remoteBlocks.sort((a,b)=>a.number.localeCompare(b.number,undefined,{numeric:true}))){
    const article=document.createElement('article');article.className='gcReading';article.setAttribute('data-material-id',m.id);material.append(article);
-   label(article,'h2',[m.number,m.title].filter(Boolean).join('. '),'nationalMaterialHeading');editMaterialButton(article,m,()=>openStructured(m));window.GeFReContent.renderMaterial(m,article);
+   label(article,'h2',[m.number,m.title].filter(Boolean).join('. '),'nationalMaterialHeading');if(typeof v21LinkButton==='function')v21LinkButton(article,()=>({view:'main',route:[...nationalPath,topic.id,...(mode!==defaultNationalMode?['mode:'+mode]:[])],material:m.id}));editMaterialButton(article,m,()=>openStructured(m));window.GeFReContent.renderMaterial(m,article);
    window.GeFReFeedback?.makeTrigger(article,feedbackMaterialRef(m));
   }
   if(body===byId('homeBody')&&!material.querySelector('.setsReader')&&(blocks.length||remoteBlocks.length)){
    localTheoryTools(material,selectedMode.title,mode==='full'?Array.from(material.querySelectorAll('.nationalMaterialHeading,.gcBlock h3')):[]);
   }
   if(nationalStreamTarget&&nationalStreamTarget.topic===topic.id&&remoteBlocks.length){
-   const dest=nationalStreamTarget;nationalStreamTarget=null;
+   const dest=nationalStreamTarget;nationalStreamTarget=null;v21NationalLink={material:dest.id,anchor:dest.anchor||''};
    requestAnimationFrame(()=>{const article=Array.from(material.querySelectorAll('[data-material-id]')).find(n=>n.getAttribute('data-material-id')===dest.id);
     const target=article&&Array.from(article.querySelectorAll('[data-block]')).find(n=>n.dataset.block===dest.anchor)||article;
     if(target)body.scrollTop+=target.getBoundingClientRect().top-body.getBoundingClientRect().top-10;
@@ -3257,7 +3267,7 @@ function refresh(){card.innerHTML='<span><b>ტრიგონომეტრი
 refresh();
 if(collect)collect(titles,pages,(i,edit=false)=>{index=i;showHome('main',['ზუსტი მეცნიერებები','მათემატიკა']);open(edit)},(i,target)=>open(false,{index:i,target}));
 async function open(editDirect=false,excerpt=null){
-const d=document.createElement('dialog');d.id='trig';d.setAttribute('aria-label','ტრიგონომეტრია');if(!excerpt){document.body.append(d);d.onclose=()=>d.remove();d.showModal();}
+const d=document.createElement('dialog');d.id='trig';d.setAttribute('aria-label','ტრიგონომეტრია');if(!excerpt){document.body.append(d);d.onclose=()=>{d.remove();if(!document.getElementById('trig')&&v21TrigPage!=null){v21TrigPage=null;navChanged()}};d.showModal();v21TrigPage=index;navChanged();}
 const add=(p,s,f,c='')=>el(p,s,f,c);
 const actor=currentUser?.id||'guest';
 const allowed=()=>!excerpt&&(!!window.homeDemo||!!(isAdminUser&&currentUser?.id===actor));
@@ -3447,6 +3457,7 @@ const h=d.querySelector('header');add(h,back?'‹ სარჩევი':'‹ �
 const title=document.createElement('strong');title.textContent=label;h.append(title);
 add(h,'×',()=>d.close()).setAttribute('aria-label','დახურვა');
 if(back&&!excerpt){
+ v21LinkButton(h,()=>({view:'main',trig:index}),'v21TrigLink');
  const b=add(h,'',()=>setTrigFocus(!trigFocused),'trigFocusToggle');b.type='button';
  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+theoryFocusPaths.expand+'"/></svg>';syncTrigFocus();
 }
@@ -3569,6 +3580,7 @@ svg.onpointermove=e=>{if(svg.hasPointerCapture(e.pointerId))drag(e)};draw()
 const captions=['კუთხეები და გვერდები','ტრიგონომეტრიული თანაფარდობები','ურთიერთდამატებითი კუთხეები'];
 let height=6,ratioIndex=0;
 function theory(i){
+if(!excerpt){v21TrigPage=i;navChanged()};
 const a=frame('თეორია · '+(i+1)+' / 43',true);
 index=i;try{localStorage.setItem(key,i)}catch{}refresh();paint(a,i);applyText(a,i);attachWhy(a,i);
 if(!excerpt){const b=window.GeFReFeedback?.makeTrigger(a,{key:'trig-slide-'+(i+1),title:(i+1)+'. '+textAt((i+1)+'.title',titles[i]),path:'მათემატიკა › ტრიგონომეტრია'});const bottom=a.querySelector('.thBottom');if(b&&bottom)a.insertBefore(b,bottom)}
@@ -4019,16 +4031,18 @@ function renderNewFeed(body,saved,path){
   return [{id:m.id,path:m.path,label:displayMaterialPath(m.path),title:m.title,topic:source.title,render:parent=>renderExcerpt(source,m,parent),edit:()=>{newFeedSession?.save();showHome('streamAdmin',[m.id])},open:()=>{feedResume=true;source.open(m.units)}}];
  });
  feedAdminRole=!!isAdminUser;const resume=feedResume;feedResume=false;
- newFeedSession=window.GeFReStream.mount(body,posts,{scope:path,owner:currentUser?.id||'guest',saved,admin:isAdminUser,resume});
+ const initialPost=v21FeedTarget;v21FeedTarget='';newFeedSession=window.GeFReStream.mount(body,posts,{scope:path,owner:currentUser?.id||'guest',saved,admin:isAdminUser,resume,initialPost,onChange:()=>navChanged()});
  enableTheoryFocus(body);const feed=body.querySelector('.gcHorizontalFeed');if(feed)localTheoryTools(feed,saved?'შენახული':'სტრიმი');
 }
 function renderContentChange(){
  v2IndexCache.clear();
+ if(v21Waiting&&window.GeFReContent?.isLoaded?.()){const v=v21Waiting;v21Waiting=null;restoreNav(v);return}
  if(v2PendingLink&&window.GeFReContent?.isLoaded?.()&&homeUI&&inMenu){const n=v2PendingLink;v2PendingLink=null;if(screen==='main'&&route[3]==='algebra-01'&&setsAllReaderSections().some(s=>s.number===n)){v2OpenSection(n);return}}
  searchCache=new WeakMap();if(!homeUI)return;if(!inMenu){if(!preview&&!empty)render();return;}
  if(screen==='feed'||screen==='feedSaved'||screen==='main'||screen==='material'){
   if(screen==='feed'||screen==='feedSaved')feedResume=true;
   const body=byId('homeBody'),top=body.scrollTop,next=screen,p=[...route],q=byId('lookup').value;
+  if(v21NationalLink&&p[3])nationalStreamTarget={topic:p[3],id:v21NationalLink.material,anchor:v21NationalLink.anchor};
   showHome(next,p);
   if(q&&next==='main'){byId('lookup').value=q;byId('lookup').oninput();}
   if(next==='main'&&!isNationalRoute(p))body.scrollTop=top;
@@ -4061,11 +4075,12 @@ function installHomePosition(body,next,path,query=''){
 }
 function showHome(next='main',path=[]){
  if(!homeUI)return;
- resetTheoryFocus();closeHomePosition();closeNewFeed();closeSetsReader();navChanged();streamTopicReader=false;
+ resetTheoryFocus();closeHomePosition();closeNewFeed();closeSetsReader();navChanged();streamTopicReader=false;if(typeof v21NationalLink!=='undefined')v21NationalLink=null;if(typeof v21Waiting!=='undefined'&&v21Waiting&&!replaying)v21Waiting=null;
  inMenu=true;route=path;screen=next;scopePath=[];trail=[];panel.close();
  byId('mainApp').setAttribute('inert','');lobby.hidden=false;
  const body=byId('homeBody');body.replaceChildren();body.scrollTop=0;
  const search=byId('lookup');search.value='';search.parentElement.hidden=next!=='main';
+ const globalShare=document.getElementById?.('v21HeaderShare');if(globalShare)globalShare.hidden=!['main','feed','material','course'].includes(next);
  if(byId('creatorActions'))byId('creatorActions').hidden=next!=='main'||(!canEditLessons&&!window.homeDemo);
  body.classList?.toggle('gcFeedScreen',next==='feed'||next==='feedSaved');
  byId('backHome').hidden=!path.length&&next==='main';
@@ -4194,6 +4209,7 @@ function localTheoryTools(parent,label,headings=[]){
  const name=document.createElement('span');name.className='gfReaderLabel';name.textContent=label;bar.append(name);
  const actions=document.createElement('div');actions.className='gfReaderActions';bar.append(actions);
  parent.prepend(bar);
+ if(typeof v21LinkButton==='function')v21LinkButton(actions);
  if(headings.length){
   const toc=el(actions,'',()=>toggle(!open),'gfReaderIcon gfTocToggle');toc.type='button';toc.title='სარჩევი';toc.setAttribute('aria-label','სარჩევი');toc.setAttribute('aria-expanded','false');
   toc.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h12M8 12h12M8 19h12M4 5h.01M4 12h.01M4 19h.01"/></svg>';
@@ -4289,21 +4305,66 @@ function resetTheoryFocus(){
 }
 
 // One browser entry per view, never one entry per swipe.
-let navReady=false,replaying=false,pendingNav=false,undoingLayer=false;
+let navReady=false,replaying=false,pendingNav=false,undoingLayer=false,v21Booting=false,v21Waiting=null;
+let v21FeedTarget='',v21NationalLink=null,v21TrigPage=null;
+// Static hosting: all addresses stay inside the existing index.html, with stable encoded segments.
+const v21Views=new Set(['main','feed','feedSaved','profile','course','plan','material','saved','stream','item','legacyTopic','trig']);
+function v21Hash(v){
+ const view=v.trig!=null?'trig':v21Views.has(v.view)?v.view:'profile';
+ const segments=view==='trig'?[String(v.trig)]:['stream','item','legacyTopic'].includes(view)?[v.slide?.k||v.slideKey||'']:['main','feed','feedSaved','material'].includes(view)?v.route||[]:[];
+ const query=new URLSearchParams();
+ if(view==='main'&&v.chapter)query.set('chapter',v.chapter);
+ if(view==='main'&&v.material)query.set('material',v.material);
+ if(view==='main'&&v.anchor)query.set('anchor',v.anchor);
+ if(view==='feed'&&v.post)query.set('post',v.post);
+ if(['stream','item','legacyTopic'].includes(view)&&v.single)query.set('single','1');
+ const qs=query.toString();
+ return '#/'+view+(segments.length?'/'+segments.map(encodeURIComponent).join('/'):'')+(qs?'?'+qs:'');
+}
+function v21Parse(hash){
+ if(typeof hash!=='string'||hash.length>4096)return null;
+ if(hash.startsWith('#theory=')){try{const chapter=decodeURIComponent(hash.slice(8));if(chapter==='history'||/^[1-9]\d{0,2}\.[1-9]\d{0,2}$/.test(chapter))return {view:'main',route:['ზუსტი მეცნიერებები','მათემატიკა','ეროვნულები','algebra-01','mode:full'],chapter}}catch{}return null}
+ if(hash.startsWith('#slide=')){try{return {view:'stream',slideKey:decodeURIComponent(hash.slice(7))}}catch{return null}}
+ if(!hash.startsWith('#/'))return null;
+ try{
+  const [raw,...tail]=hash.slice(2).split('?'),parts=raw.split('/').map(decodeURIComponent),view=parts.shift()||'main',q=new URLSearchParams(tail.join('?'));
+  if(!v21Views.has(view)||parts.length>12||parts.some(p=>p.length>400||/[\x00-\x1f]/.test(p)))return null;
+  if(view==='trig'){const n=Number(parts[0]);return Number.isInteger(n)&&n>=0&&n<43?{view:'main',route:['ზუსტი მეცნიერებები','მათემატიკა'],trig:n}:null}
+  const result={view,route:parts};
+  if(['stream','item','legacyTopic'].includes(view)){if(parts[0])result.slideKey=parts[0];result.single=q.get('single')==='1';result.route=[]}
+  const chapter=q.get('chapter');if(chapter&&(chapter==='history'||/^[1-9]\d{0,2}\.[1-9]\d{0,2}$/.test(chapter)))result.chapter=chapter;
+  for(const key of ['material','anchor','post']){const value=q.get(key);if(value&&value.length<=160)result[key]=value;}
+  return result;
+ }catch{return null}
+}
+function v21LinkButton(parent,getView=()=>viewSnapshot(),cls='gfReaderIcon v21Share'){
+ const b=el(parent,'',async()=>{const url=new URL(location.href);url.hash=v21Hash(getView());try{await navigator.clipboard.writeText(url.href);b.title='ბმული დაკოპირდა';b.setAttribute('aria-label',b.title);setTimeout(()=>{b.title='ბმულის კოპირება';b.setAttribute('aria-label',b.title)},1600)}catch{window.prompt('ბმულის კოპირება',url.href)}},cls);
+ b.type='button';b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2M14 11a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/></svg>';b.title='ბმულის კოპირება';b.setAttribute('aria-label',b.title);return b
+}
+function v21OpenHash(hash){
+ const v=v21Parse(hash);if(!v)return false;
+ v21Booting=false;v21Waiting=null;
+ if(v.slideKey){const l=lessons.find(l=>l.slides.some((_,i)=>keyOf(l,i)===v.slideKey));if(!l){message('სლაიდი ვერ მოიძებნა.');showHome();return false}const i=l.slides.findIndex((_,i)=>keyOf(l,i)===v.slideKey);v.slide=address(l,i);v.cat=l.cat;v.sub='';v.path=[];}
+ if(v.chapter&&!setsAllReaderSections().some(x=>x.number===v.chapter)&&!window.GeFReContent?.isLoaded?.()||v.view==='material'&&!window.GeFReContent?.get(v.route[0])&&!window.GeFReContent?.isLoaded?.()||v.post&&!window.GeFReContent?.isLoaded?.()||v.material&&!window.GeFReContent?.isLoaded?.()){
+  v21Waiting=v;restoreNav(v);window.GeFReContent?.refresh?.();return true
+ }
+ restoreNav(v);return true
+}
 function viewSnapshot(){
- if(inMenu)return {view:screen,route:[...route],q:byId('lookup').value,top:Math.max(0,byId('homeBody').scrollTop+(Number(byId('homeBody')._gefreReadingOffset)||0)),rail:lobby.querySelector('.recent')?.scrollLeft||0};
+ if(inMenu)return {view:screen,route:[...route],...(setsReaderSession?.current?.()||{}),...(v21NationalLink||{}),...(newFeedSession?.current?.()?{post:newFeedSession.current()}:{}),...(v21TrigPage!=null?{trig:v21TrigPage}:{}),q:byId('lookup').value,top:Math.max(0,byId('homeBody').scrollTop+(Number(byId('homeBody')._gefreReadingOffset)||0)),rail:lobby.querySelector('.recent')?.scrollLeft||0};
  return {view:savedMode?'saved':reading?'item':streamTopicReader?'legacyTopic':'stream',cat,sub,path:[...scopePath],
   slide:empty?null:address(),single:isSingle(),filter:savedSearchInput.value,top:savedMode?savedList.scrollTop:$('page').scrollTop};
 }
 function screenKey(v){
- return JSON.stringify([v.view,v.route,v.cat,v.sub,v.path,!!v.q]);
+ return JSON.stringify([v.view,v.route,v.cat,v.sub,v.path,!!v.q,v.chapter,v.material,v.trig!=null]);
 }
-function layerOpen(){return !!(theoryFocusActive||legacyFocusActive||window.GeFReFeedback?.opened||panel.open||$('zoom').open||isAnyModalOpen()||preview)}
+function layerOpen(){return !!(v21TrigPage!=null||theoryFocusActive||legacyFocusActive||window.GeFReFeedback?.opened||panel.open||$('zoom').open||isAnyModalOpen()||preview)}
 function writeNav(v,mode='replaceState',overlay=false){
  // The deferred Supabase client must consume the email confirmation fragment first.
  if(/(?:^#|&)(?:access_token|refresh_token|error_description)=/.test(location.hash))return;
  const depth=(history.state?.gefre19?.depth||0)+(mode==='pushState'?1:0);
- const url=(location.hash.startsWith('#slide=')||location.hash.startsWith('#theory='))&&!visited&&inMenu?location.href:location.href.split('#')[0];
+ if(v21Booting||v21Waiting)return;
+ const url=location.href.split('#')[0]+v21Hash(v);
  try{history[mode]({gefre19:{...v,depth,overlay}},'',url)}catch{}
 }
 function navChanged(){
@@ -4321,10 +4382,11 @@ function navChanged(){
   byId('dock').inert=!!preview;
   const changed=!prev||screenKey(prev)!==screenKey(v);
   if(layerOpen()){
-   if(!prev?.overlay)writeNav(v,'pushState',true);
+   if(!prev?.overlay)writeNav(v,'pushState',true);else if(v.trig!=null)writeNav(v,'replaceState',true);
    return;
   }
   if(prev?.overlay){
+   if(prev.trig!=null&&v.trig==null&&prev.depth>0){undoingLayer=true;history.back();return}
    if(theoryFocusClosing&&!changed){undoingLayer=true;history.back();return}
    if(changed||v.slide?.k!==prev.slide?.k){theoryFocusClosing=false;writeNav(v);return}
    undoingLayer=true;history.back();return;
@@ -4335,14 +4397,19 @@ function navChanged(){
 function restoreNav(v){
  replaying=true;
  try{
-  window.GeFReFeedback?.close();panel.close();$('zoom').close();closeNote();
+  window.GeFReFeedback?.close();document.getElementById('v21Catalogue')?.close?.();panel.close();$('zoom').close();closeNote();
   if(!authModal.classList.contains('hidden'))closeAuthModal();
   if(preview){preview=null;lock(false)}
   trail=[];visited=true;
+  const dialog=document.getElementById('trig');if(dialog?.open){dialog.close();v21TrigPage=null}
+  if(v?.chapter)setsStreamTarget={number:v.chapter,anchor:v.anchor||'',fresh:v.top==null};
+  if(v?.material&&v.route?.[3])nationalStreamTarget={topic:v.route[3],id:v.material,anchor:v.anchor||''};
+  if(v?.post)v21FeedTarget=v.post;
   if(!v||['main','profile','course','plan','feed','feedSaved','contentAdmin','streamAdmin','material','feedbackAdmin','feedbackMine'].includes(v.view)){
    showHome(v?.view||'main',v?.route||[]);
    const input=byId('lookup');
    if(v?.q){input.value=v.q;input.oninput()}
+   if(v?.trig!=null){trigCard(document.createElement('div'),(titles,pages,open)=>open(v.trig));}
    if(!homePositionSession&&!setsReaderSession&&!newFeedSession)byId('homeBody').scrollTop=v?.top||0;
    const rail=lobby.querySelector('.recent');if(rail)rail.scrollLeft=v?.rail||0;
   }else{
@@ -4357,16 +4424,16 @@ function restoreNav(v){
     }else{showStream();paintBar();showEmpty()}
    }
   }
- }finally{replaying=false;writeNav(viewSnapshot());navChanged()}
+ }finally{replaying=false;writeNav(viewSnapshot(),'replaceState',v?.trig!=null);navChanged()}
 }
 function installNav(){
  if(!homeUI)return;
  history.scrollRestoration='manual';
  navReady=true;
  const initial=history.state?.gefre19;
- if(initial&&initial.depth&&!location.hash&&performance.getEntriesByType('navigation')[0]?.type==='back_forward')restoreNav(initial);
- else if(!location.hash)history.replaceState({gefre19:{...viewSnapshot(),depth:0}},'');
- else history.replaceState({gefre19:{view:'main',route:[],q:'',depth:0}},'');
+ v21Booting=!!v21Parse(location.hash);
+ if(!location.hash)history.replaceState({gefre19:{...viewSnapshot(),depth:0}},'');
+ else if(!initial)history.replaceState({gefre19:{view:'main',route:[],q:'',depth:0}},'');
  byId('dock').addEventListener('pointerdown',()=>{visited=true});
  window.addEventListener('popstate',e=>{
   const focusTarget=e.state?.gefre19;
@@ -4384,8 +4451,8 @@ function installNav(){
      target.slide?.k===keyOf()&&screenKey(target)===screenKey(viewSnapshot())){
    panel.close();$('zoom').close();navChanged();return;
   }
-  if(!e.state?.gefre19&&location.hash.startsWith('#slide='))return;
-  restoreNav(e.state?.gefre19);
+  if(!e.state?.gefre19&&v21Parse(location.hash)){v21OpenHash(location.hash);return}
+  v21Waiting=null;restoreNav(e.state?.gefre19);
  });
  const observer=new MutationObserver(navChanged);
  for(const el of [panel,$('zoom'),authModal,saveVideoModal])observer.observe(el,{attributes:true,attributeFilter:['open','class']});
@@ -4398,10 +4465,65 @@ function installNav(){
  navChanged();
 }
 
+function v21Catalogue(){
+ const previous=document.getElementById('v21Catalogue');if(previous?.open){previous.close();return}
+ const dialog=document.createElement('dialog');dialog.id='v21Catalogue';dialog.setAttribute('aria-label','სარჩევი');document.body.append(dialog);
+ const links=(window.GeFReContent?.list?.()||[]).filter(m=>m.path[2]!=='ეროვნულები');
+ const sourcePaths=[...lessons.map(pathOf),...links.map(m=>m.path),nationalPath,['ზუსტი მეცნიერებები','მათემატიკა','ტრიგონომეტრია']];
+ const getScope=()=>{
+  if(!inMenu)return !empty?pathOf(active):[];
+  if(screen==='material')return window.GeFReContent?.get(route[0])?.path||[];
+  if(['main','feed','feedSaved'].includes(screen))return route.slice(0,route.findIndex(x=>x.startsWith('mode:')||x.startsWith('requirement:'))<0?route.length:route.findIndex(x=>x.startsWith('mode:')||x.startsWith('requirement:')));
+  return [];
+ };
+ let scope=getScope();const close=()=>dialog.close();
+ dialog.onclose=()=>{dialog.remove();document.getElementById('v21CatalogueButton')?.setAttribute('aria-expanded','false')};
+ const open=fn=>{close();fn()};
+ function titleFor(p){return p.length?(nationalById.get(p.at(-1))?.title||labelOf(p.at(-1))):'ყველა მიმართულება'}
+ function draw(){
+  dialog.replaceChildren();
+  const header=document.createElement('header');dialog.append(header);
+  const h=document.createElement('h2');h.textContent='სარჩევი';header.append(h);el(header,'×',close,'v21CatalogueClose').setAttribute('aria-label','დახურვა');
+  const crumb=document.createElement('nav');crumb.className='v21Crumbs';dialog.append(crumb);
+  el(crumb,'ყველა',()=>{scope=[];draw()},'v21Crumb');
+  scope.forEach((part,i)=>el(crumb,titleFor(scope.slice(0,i+1)),()=>{scope=scope.slice(0,i+1);draw()},'v21Crumb'));
+  const head=document.createElement('h3');head.textContent=titleFor(scope);dialog.append(head);
+  if(scope.length){const a=el(dialog,'← მშობელი კატეგორია',()=>{scope=scope.slice(0,-1);draw()},'v21Parent');a.type='button';}
+  const list=document.createElement('div');list.className='v21CatalogueItems';dialog.append(list);
+  const row=(label,fn,go=null,detail='')=>{
+   const wrapper=document.createElement('div');wrapper.className='v21CatalogueRow';list.append(wrapper);
+   const b=el(wrapper,'',fn,'v21Category');const name=document.createElement('b');name.textContent=label;b.append(name);if(detail){const t=document.createElement('small');t.textContent=detail;b.append(t);}
+   if(go){const arrow=el(wrapper,'↗',()=>open(go),'v21CategoryGo');arrow.title='განყოფილების გახსნა';arrow.setAttribute('aria-label',label+' · გახსნა');}
+   return b
+  };
+  const national=scope[2]==='ეროვნულები';
+  if(national){
+   const topic=nationalById.get(scope[3]);
+   if(topic){
+    row('თემის გახსნა',()=>open(()=>openNational(topic)));
+    if(topic.id==='algebra-01'){
+     for(const sub of setsAllReaderSections()){const b=row(setsSubTitle(sub),()=>open(()=>v2OpenSection(sub.number)));const image=window.GeFReContent?.get(setsSubId(sub))?.blocks?.find(x=>x.type==='image')?.src||(sub.number==='1.1'?setsNeedImages.hero:sub.number==='1.2'?setsGroupingImages.hero:'');if(image){const img=document.createElement('img');img.src=image;img.alt='';img.loading='lazy';b.prepend(img)}}
+    }else for(const mode of nationalModes)row(mode.title,()=>open(()=>openNational(topic,-1,mode.id)));
+   }else{
+    row('ეროვნულების კურსი',()=>open(()=>openNational()));
+    for(const group of nationalSyllabus){const g=document.createElement('details');g.className='v21CatalogueGroup';const summary=document.createElement('summary');summary.textContent=group.name+' · '+group.topics.length;g.append(summary);list.append(g);for(const t of group.topics){const topic=nationalById.get(t.id);el(g,topic.title,()=>{scope=[...nationalPath,topic.id];draw()},'v21Topic');}}
+   }
+  }else{
+   const next=[...new Set(sourcePaths.filter(p=>scope.every((x,i)=>p[i]===x)).map(p=>p[scope.length]).filter(Boolean))];
+   if(!scope.length)next.sort((a,b)=>fields.findIndex(x=>x[0]===a)-fields.findIndex(x=>x[0]===b));
+   for(const item of next){const child=[...scope,item];row(titleFor(child),()=>{scope=child;draw()},()=>showHome('main',child))}
+   if(scope.at(-1)==='ტრიგონომეტრია')trigCard(document.createElement('div'),(titles,pages,openTrig)=>titles.forEach((title,i)=>row((i+1)+'. '+title,()=>open(()=>openTrig(i)))));
+   for(const l of lessons.filter(l=>JSON.stringify(pathOf(l))===JSON.stringify(scope)))row(l.name,()=>open(()=>jump(l)),null,l.slides.length+' სლაიდი');
+   for(const m of links.filter(m=>JSON.stringify(m.path)===JSON.stringify(scope)))row(m.title,()=>open(()=>openStructured(m)));
+  }
+ }
+ draw();dialog.showModal();document.getElementById('v21CatalogueButton')?.setAttribute('aria-expanded','true');
+}
 function initMenu(){
  const dock=byId('dock');
- for(const [id,label,icon] of [['main','მთავარი','home'],['stream','სტრიმი','play'],['saved','შენახული','save'],['profile','პროფილი','person']]){
+ for(const [id,label,icon] of [['main','მთავარი','home'],['catalogue','სარჩევი','catalogue'],['stream','სტრიმი','play'],['saved','შენახული','save'],['profile','პროფილი','person']]){
   const b=el(dock,'',()=>{
+   if(id==='catalogue'){v21Catalogue();return}
    if(id==='stream'){
     if(window.GeFReStream){if(!inMenu||screen!=='feed')openNewFeed(savedFeedScope());return}
     if(inMenu)runPath(route);
@@ -4411,10 +4533,11 @@ function initMenu(){
    else if(id==='saved'){if(window.GeFReStream){showHome('feedSaved');return}if(savedMode)return;leave();scopePath=[];cat=sub='';savedSearchInput.value='';paintBar();showSaved()}
    else showHome(id);
   },'dockBtn');
-  b.dataset.go=id;b.innerHTML=ico(icon)+label;
+  b.dataset.go=id;b.innerHTML=(id==='catalogue'?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5v5H4zM4 15h5v5H4zM9 6.5h5m-2.5 0v11H9m5-2.5h6m-6 5h6m-6-13h6"/></svg>':ico(icon))+label;if(id==='catalogue'){b.id='v21CatalogueButton';b.setAttribute('aria-expanded','false');}
  }
  byId('menuEntry').onclick=()=>{showHome();byId('homeBody').scrollTop=menuTop};
  byId('homeProfile').onclick=()=>showHome('profile');
+ const shareButton=v21LinkButton(lobby.querySelector('header'),()=>viewSnapshot(),'v21HeaderShare');shareButton.id='v21HeaderShare';
  
  const legacyToggle=byId('legacyFocusToggle');
  if(legacyToggle)legacyToggle.onclick=()=>{if(!theoryFocusClosing)setLegacyFocus(!legacyFocusActive)};
@@ -4429,6 +4552,7 @@ function initMenu(){
  showHome();
 }
 function launch(){
+ if(v21Booting&&homeUI){v21OpenHash(location.hash);return}
  if(!homeUI||visited||!inMenu)return;
  if(location.hash.startsWith('#theory=')){
   let number;try{number=decodeURIComponent(location.hash.slice(8))}catch{return}
@@ -5485,7 +5609,7 @@ window.feed={refresh(){
  paintBar();paintBottom();
 }};
 document.getElementById('myStudy').onclick=dashboard;
-window.addEventListener?.('hashchange',followLink);
+window.addEventListener?.('hashchange',()=>{if(homeUI&&v21Parse(location.hash)){if(history.state?.gefre19&&v21Hash(history.state.gefre19)===location.hash)return;v21OpenHash(location.hash)}else followLink()});
 window.addEventListener?.('online',()=>{synchronize();catalog();window.GeFReContent?.refresh(true)});
 window.addEventListener?.('pagehide',()=>{newFeedSession?.save();setsReaderSession?.save();homePositionSession?.save();if(currentUser&&cloud){store(false);synchronize()}});
 if(homeUI){
